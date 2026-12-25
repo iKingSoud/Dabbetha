@@ -69,28 +69,29 @@ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
 const ic=(n,s=22,c='')=>`<svg class="${c}" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]||I.wrench}</svg>`;
 
 /* ---------- state ---------- */
-const S={lang:'ar',stack:['home'],cars:[{b:'dod',m:0,y:2014}],car:0,
+const S={lang:'ar',stack:['home'],cars:[],car:0,
  rep:null,pre:null,cat:'periodic',part:'oil',tier:null,inst:true,plan:'p4',day:0,time:null,vid:false,
  add:{b:null,m:null,y:null,q:'',custom:null,cm:''},contact:{name:'',phone:'',area:'',address:''},
  mine:[],remote:[],loaded:false,view:null,sub:null,sq:''};
 const SAVE=['lang','cars','car','contact','mine','sub'];
 function save(){SAVE.forEach(k=>LS.set('dab_'+k,S[k]))}
-function load(){SAVE.forEach(k=>{const v=LS.get('dab_'+k,undefined);if(v!==undefined&&v!==null)S[k]=v});if(!Array.isArray(S.cars)||!S.cars.length){S.cars=[{b:'dod',m:0,y:2014}];S.car=0}if(!S.cars[S.car])S.car=0}
+function load(){SAVE.forEach(k=>{const v=LS.get('dab_'+k,undefined);if(v!==undefined&&v!==null)S[k]=v});if(!Array.isArray(S.cars))S.cars=[];if(!S.cars[S.car])S.car=0}
 
 const ar=()=>S.lang==='ar';
 const L=(a,e)=>ar()?a:e;
 const X=a=>Array.isArray(a)?(a[ar()?0:1]||a[0]):a;
 const P=n=>ar()?`${n} ر.س`:`SAR ${n}`;
 const both=f=>{const l=S.lang;S.lang='ar';const a=f();S.lang='en';const e=f();S.lang=l;return [a,e]};
-const car=()=>S.cars[S.car]||S.cars[0];
+const car=()=>S.cars[S.car]||S.cars[0]||null;
+const hasCar=()=>!!car();
 const brand=c=>c.c?{k:'x',n:c.bn,f:1,m:[{n:c.mn}]}:(BR.find(b=>b.k===c.b)||BR[0]);
 const model=c=>c.c?{n:c.mn}:(brand(c).m[c.m]||brand(c).m[0]);
-const cname=(c=car())=>`${X(brand(c).n)} ${X(model(c).n)} ${c.y}`;
-const cen=(c=car())=>`${brand(c).n[1]} ${model(c).n[1]}`;
-const isLow=(c=car())=>!!model(c).low;
+const cname=(c=car())=>c?`${X(brand(c).n)} ${X(model(c).n)} ${c.y}`:L('مركبتي','My vehicle');
+const cen=(c=car())=>c?`${brand(c).n[1]} ${model(c).n[1]}`:'';
+const isLow=(c=car())=>!!c&&!!model(c).low;
 const recTow=()=>isLow()?'hyd':'flat';
-const recTier=()=>car().y>=2023?2:1;
-const fac=()=>brand(car()).f||1;
+const recTier=()=>hasCar()&&car().y>=2023?2:1;
+const fac=()=>hasCar()?brand(car()).f||1:1;
 const r5=n=>Math.round(n/5)*5;
 const norm=s=>String(s??'').toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
 const LOGO='<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#F2A33A"/><path d="M9 16.5l4.5 4.5L23 11" stroke="#1A1206" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -167,7 +168,7 @@ const RT=t=>`<header class="rtop">${MB()}<h1 class="ttl">${t}</h1></header>`;
 const pushed=n=>S.stack.indexOf(n)>0;
 const TOP=(n,t,extra='')=>{$('#s-'+n).classList.toggle('sub',pushed(n));return pushed(n)?HD(t,'',extra):RT(t).replace('</header>',extra+'</header>')};
 const HD=(t,s,extra='')=>`<header class="hd"><button class="ib" data-a="back" aria-label="${L('رجوع','Back')}">${ic('back',22,'flip')}</button><h1>${t}${s?` <span class="mute xs">${s}</span>`:''}</h1>${extra}</header>`;
-const carLine=pre=>`<div class="card carline">${ic('car',26)}<span>${pre?`<span class="mute xs">${pre}</span>`:''}<b>${esc(cname())}</b><bdi class="en">${esc(cen())}</bdi></span><button class="lnk" data-a="go" data-v="garage">${L('غيّر','Change')}</button></div>`;
+const carLine=pre=>!hasCar()?`<button class="card carline" data-a="addCar">${ic('car',26)}<span><b>${L('مركبتي','My vehicle')}</b><span class="mute xs">${L('أضف سيارتك عشان نطلع لك اللي يناسبها','Add your car so we show what fits it')}</span></span><span class="lnk" style="display:flex;align-items:center">${L('أضف','Add')}</span></button>`:`<div class="card carline">${ic('car',26)}<span>${pre?`<span class="mute xs">${pre}</span>`:''}<b>${esc(cname())}</b><bdi class="en">${esc(cen())}</bdi></span><button class="lnk" data-a="go" data-v="garage">${L('غيّر','Change')}</button></div>`;
 const isDone=o=>o.step>=(STEPS[o.type]||STEPS.service).length-1;
 const stepT=o=>X(((STEPS[o.type]||STEPS.service)[o.step]||{}).t);
 const activeOrder=()=>S.remote.find(o=>!o.cancelled&&!isDone(o));
@@ -179,7 +180,7 @@ const washPromo=()=>`<button class="card promo" data-a="go" data-v="wash">${ic('
 R.home=()=>{const c=car();
 $('#s-home').innerHTML=`<header class="top">${MB()}<div class="brand">${LOGO}<span>${L('ضبّطها','Dabbetha')}</span></div>
 <button class="lang" data-a="lang" aria-label="${L('Switch to English','التبديل إلى العربية')}">${L('EN','عربي')}</button>
-<button class="carchip" data-a="go" data-v="garage">${ic('car',18)}<span>${esc(X(brand(c).n))} ${esc(X(model(c).n))}</span></button></header>
+<button class="carchip" data-a="${c?'go':'addCar'}" data-v="garage">${ic(c?'car':'plus',18)}<span>${c?`${esc(X(brand(c).n))} ${esc(X(model(c).n))}`:L('مركبتي','My vehicle')}</span></button></header>
 <h1 class="hi">${L('هلا، وش نضبّط لسيارتك اليوم؟','Hi, what can we fix for your car today?')}</h1>
 <div class="search" id="search"><div class="sbox">${ic('search',22)}<input id="sq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${L('ابحث: زيت، كفرات، تظليل، كامري…','Search: oil, tyres, tint, Camry…')}" aria-label="${L('ابحث عن خدمة أو قطعة أو سيارة','Search for a service, part or car')}" value="${esc(S.sq)}" role="combobox" aria-expanded="false" aria-controls="sres"><button class="sx" data-a="sclear" aria-label="${L('امسح','Clear')}" ${S.sq?'':'hidden'}>${ic('x',18)}</button></div><div class="sres" id="sres" role="listbox"></div></div>
 <section class="hero"><p class="k">${L('الصيانة والإصلاح','Maintenance and repair')}</p>
@@ -219,13 +220,14 @@ ${pre?`<div class="card carline" style="margin-top:10px">${ic(pre.i,26)}<span><s
 <textarea id="note" class="field" rows="3" maxlength="300" placeholder="${L('اكتب لنا أكثر (اختياري)','Tell us more (optional)')}" aria-label="${L('ملاحظات','Notes')}" style="margin-top:12px">${esc(r.note)}</textarea>
 <h3 class="sec">${L('كيف توصل السيارة للورشة؟','How does the car get there?')}</h3>
 <div class="seg"><button class="${r.mode==='tow'?'sel':''}" data-a="rmode" data-v="tow">${L('السطحة تاخذها','We tow it')}<br><span class="xs">${L('من عنوانك','From your address')}</span></button><button class="${r.mode==='self'?'sel':''}" data-a="rmode" data-v="self">${L('أوصلها بنفسي','I drive it in')}<br><span class="xs">${L('بدون سطحة','No tow')}</span></button></div>
-${r.mode==='tow'?`<h3 class="sec">${L('نوع السطحة','Tow truck type')}</h3>
+${r.mode==='tow'&&!hasCar()?`<h3 class="sec">${L('نوع السطحة','Tow truck type')}</h3><p class="note">${ic('info',18)}<span>${L('أضف مركبتك فوق، ونقترح لك نوع السطحة اللي يناسبها.','Add your car above and we will suggest the right tow truck.')}</span></p>`:''}
+${r.mode==='tow'&&hasCar()?`<h3 class="sec">${L('نوع السطحة','Tow truck type')}</h3>
 <p class="mute sm" style="margin:-4px 0 10px">${L('اخترنا لك المناسب لسيارتك، وتقدر تغيّر.','We picked the right one for your car. You can change it.')}</p>
 <div id="tows" class="stack">${towsHTML()}</div>`:''}
 <h3 class="sec">${L('متى؟','When?')}</h3>
 <div class="chips">${WHEN.map((x,i)=>`<button class="chip${r.when===i?' sel':''}" data-a="rpick" data-v="when:${i}" aria-pressed="${r.when===i}">${X(x)}</button>`).join('')}</div>
 <h3 class="sec">${L('الورشة','Workshop')}</h3>
-<div class="stack">${SHOPS.map((s,i)=>`<button class="opt${r.shop===i?' sel':''}" data-a="rpick" data-v="shop:${i}" aria-pressed="${r.shop===i}"><span class="opt-h"><b>${X(s.n)}</b>${i===0?`<span class="badge">${L('الأقرب لك','Closest')}</span>`:''}</span><span class="mute sm">${X(s.a)} · ${s.spec?`${L('متخصصة في','Specialist in')} ${esc(X(brand(car()).n))}`:L('كل الماركات','All brands')} · ★ ${s.r}</span></button>`).join('')}</div>
+<div class="stack">${SHOPS.map((s,i)=>`<button class="opt${r.shop===i?' sel':''}" data-a="rpick" data-v="shop:${i}" aria-pressed="${r.shop===i}"><span class="opt-h"><b>${X(s.n)}</b>${i===0?`<span class="badge">${L('الأقرب لك','Closest')}</span>`:''}</span><span class="mute sm">${X(s.a)} · ${s.spec&&hasCar()?`${L('متخصصة في','Specialist in')} ${esc(X(brand(car()).n))}`:L('كل الماركات','All brands')} · ★ ${s.r}</span></button>`).join('')}</div>
 <div class="card gets"><b>${L('وش يوصلك معنا','What you get')}</b>${GETS.map(g=>`<span>${ic('check',18)}${X(g)}</span>`).join('')}</div>
 </div><div class="foot"><span class="tot"><span class="mute xs" id="totl">${repTotLabel()}</span><b id="towp">${repTotal()?P(repTotal()):L('بعد الفحص','After check')}</b></span><button class="btn" style="flex:1" data-a="confirmRepair">${L('كمّل الطلب','Continue')}</button></div>`;
  const n=$('#note');n&&n.addEventListener('input',()=>{S.rep.note=n.value})};
@@ -276,17 +278,17 @@ ${CATS.map(C=>`<h3 class="sec"><span style="display:flex;gap:8px;align-items:cen
 </div>`};
 
 /* parts in three grades */
-const recWhy=rt=>rt===2?L('سيارتك جديدة وغالباً تحت ضمان الوكالة، والأصلي يحافظ عليه.','Your car is new and likely under dealer warranty, and genuine keeps it valid.'):L(`سيارتك موديل ${car().y}، والمتوسط يعطيك عمر زين بسعر معقول.`,`For a ${car().y} car, mid range gives good life at a fair price.`);
-const pn=i=>`${S.part.toUpperCase()}-${brand(car()).k.toUpperCase()}${car().y%100}-${'EMG'[i]}${417+i*36}`;
+const recWhy=rt=>!hasCar()?'':rt===2?L('سيارتك جديدة وغالباً تحت ضمان الوكالة، والأصلي يحافظ عليه.','Your car is new and likely under dealer warranty, and genuine keeps it valid.'):L(`سيارتك موديل ${car().y}، والمتوسط يعطيك عمر زين بسعر معقول.`,`For a ${car().y} car, mid range gives good life at a fair price.`);
+const pn=i=>hasCar()?`${S.part.toUpperCase()}-${brand(car()).k.toUpperCase()}${car().y%100}-${'EMG'[i]}${417+i*36}`:'—';
 const curTier=()=>S.tier??recTier();
 const partTotal=()=>{const p=PT[S.part];return partPrice(S.part,curTier())+(S.inst?p.inst:0)};
 const tierHTML=(p,i,t,rt)=>{const pr=partPrice(S.part,i),mk=r5(pr*1.17);return `<button class="opt tier${i===t?' sel':''}" data-a="tier" data-v="${i}" aria-pressed="${i===t}"><span class="opt-h"><b>${X(TN[i])}</b>${i===rt?`<span class="badge">${L('ننصح فيه','Recommended')}</span>`:''}<span class="pr">${P(pr)}</span></span><span class="mute sm">${X(TD[i])}</span><span class="mkt">${L('متوسط سعر السوق','Market average')} ${P(mk)} · <span class="save">${L('أوفر ','Save ')}${P(mk-pr)}</span></span><span class="spec"><span>${L('العمر التقريبي','Approx. life')}<b>${X(p.life[i])}</b></span><span>${L('الضمان','Warranty')}<b>${X(p.war[i])}</b></span></span><span class="more"><span><span class="boxr">${BOXSVG}<span><span class="mute xs">${L('الماركة','Brand')}</span><b>${X(TB[i])}</b><span class="mute xs">${L('رقم القطعة (مثال)','Part number (sample)')}</span><bdi class="pn">${pn(i)}</bdi></span></span></span></span></button>`};
 R.tiers=()=>{const p=PT[S.part],rt=recTier(),t=curTier();
 $('#s-tiers').innerHTML=HD(X(p.s))+`<div class="body">
-<div class="card carline">${ic(p.i,26)}<span><b>${X(p.n)}</b><span class="mute xs">${L('تناسب','Fits')} ${esc(cname())} · <bdi>${esc(cen())}</bdi></span></span><button class="lnk" data-a="go" data-v="garage">${L('غيّر','Change')}</button></div>
+${hasCar()?`<div class="card carline">${ic(p.i,26)}<span><b>${X(p.n)}</b><span class="mute xs">${L('تناسب','Fits')} ${esc(cname())} · <bdi>${esc(cen())}</bdi></span></span><button class="lnk" data-a="go" data-v="garage">${L('غيّر','Change')}</button></div>`:carLine()}
 <h3 class="sec">${L('اختر الدرجة','Choose a grade')}</h3>
 <div class="stack" id="tiersL">${[0,1,2].map(i=>tierHTML(p,i,t,rt)).join('')}</div>
-<p class="why">${ic('spark',18)}<span><b>${L('ليش ننصح بالـ','Why')} ${X(TN[rt])}${L('؟',' is recommended:')}</b> ${recWhy(rt)}</span></p>
+${hasCar()?'':'<!--'}<p class="why">${ic('spark',18)}<span><b>${L('ليش ننصح بالـ','Why')} ${X(TN[rt])}${L('؟',' is recommended:')}</b> ${recWhy(rt)}</span></p>${hasCar()?'':'-->'}
 <h3 class="sec">${L('التركيب','Installation')}</h3>
 <div class="seg"><button class="${S.inst?'sel':''}" data-a="inst" data-v="1">${L('مع التركيب عند البيت','Fitted at home')}<br>${p.inst?'+'+P(p.inst):L('مجاناً','Free')}</button><button class="${S.inst?'':'sel'}" data-a="inst" data-v="0">${L('توصيل بس','Delivery only')}<br>${L('بدون تركيب','No fitting')}</button></div>
 <p class="mute sm" style="margin-top:10px">${L('الفني يستلم القطعة من محل قطع موثوق، يصوّر لك العلبة، ويركّبها عند بيتك.','The technician collects the part from a trusted shop, photographs the box, and fits it at your home.')}</p>
@@ -313,7 +315,7 @@ ${trialLine()}</div>`};
 /* garage */
 R.garage=()=>{
 $('#s-garage').innerHTML=`${TOP('garage',L('مركبتي','My car'))}<div class="body"><p class="mute" style="margin-bottom:16px">${L('احفظ سيارتك، ونطلع لك القطع والسطحة اللي تناسبها بس.','Save your car and we only show the parts and tow truck that fit it.')}</p>
-<div class="stack">${S.cars.map((c,i)=>{const m=model(c),b=brand(c),tw=TOW.find(x=>x.k===(m.low?'hyd':'flat')),on=i===S.car;return `<div class="card vcar${on?' sel':''}"><button style="display:flex;gap:14px;align-items:center;flex:1" data-a="setCar" data-v="${i}" aria-pressed="${on}"><span class="vi">${ic('car',30)}</span><span class="rt"><b>${esc(X(b.n))} ${esc(X(m.n))} ${c.y}</b><bdi class="en">${esc(b.n[1])} ${esc(m.n[1])}</bdi><span class="pills"><span class="tag2">${ic('tow',14)}${X(tw.n)}</span>${m.low?`<span class="tag">${L('سيارة منخفضة','Low car')}</span>`:''}</span></span></button>${on?`<span class="selc">${ic('check',16)}</span>`:S.cars.length>1?`<button class="del" data-a="delCar" data-v="${i}" aria-label="${L('احذف','Delete')}">${ic('trash',18)}</button>`:''}</div>`}).join('')}
+<div class="stack">${S.cars.length?'':`<div class="empty" style="padding:20px 10px"><i>${ic('car',30)}</i><b>${L('ما أضفت مركبتك للحين','No car added yet')}</b><p class="mute sm">${L('أضفها عشان نطلع لك القطع والسطحة اللي تناسبها.','Add it so we show the parts and tow truck that fit.')}</p></div>`}${S.cars.map((c,i)=>{const m=model(c),b=brand(c),tw=TOW.find(x=>x.k===(m.low?'hyd':'flat')),on=i===S.car;return `<div class="card vcar${on?' sel':''}"><button style="display:flex;gap:14px;align-items:center;flex:1" data-a="setCar" data-v="${i}" aria-pressed="${on}"><span class="vi">${ic('car',30)}</span><span class="rt"><b>${esc(X(b.n))} ${esc(X(m.n))} ${c.y}</b><bdi class="en">${esc(b.n[1])} ${esc(m.n[1])}</bdi><span class="pills"><span class="tag2">${ic('tow',14)}${X(tw.n)}</span>${m.low?`<span class="tag">${L('سيارة منخفضة','Low car')}</span>`:''}</span>${c.vin?`<span class="mute xs" dir="ltr" style="text-align:start">VIN ${esc(c.vin)}</span>`:''}${c.plate?`<span class="mute xs">${L('اللوحة','Plate')}: ${esc(c.plate)}</span>`:''}</span></button><button class="del" data-a="editIds" data-v="${i}" aria-label="${L('رقم الهيكل واللوحة','VIN and plate')}">${ic('tag',18)}</button>${on?`<span class="selc">${ic('check',16)}</span><button class="del" data-a="delCar" data-v="${i}" aria-label="${L('احذف','Delete')}">${ic('trash',18)}</button>`:`<button class="del" data-a="delCar" data-v="${i}" aria-label="${L('احذف','Delete')}">${ic('trash',18)}</button>`}</div>`}).join('')}
 <button class="addb" data-a="addCar">${ic('plus')}${L('أضف مركبة','Add a car')}</button></div>
 <p class="demo">${L(`فيه ${BR.length} ماركة، ولو ما لقيت سيارتك تقدر تكتبها بنفسك.`,`${BR.length} brands are listed, and you can type yours if it is missing.`)}</p></div>`};
 
@@ -368,7 +370,7 @@ function openDrawer(){dFocus=document.activeElement;let n=0;
  const it=(v,i,t,cls='',sm='')=>`<button class="ditem${cls?' '+cls:''}" data-a="dgo" data-v="${v}" style="animation-delay:${50+(n++)*25}ms"><i>${ic(i,20)}</i><span>${t}</span>${sm?`<small>${sm}</small>`:ic('chev',16,'flip')}</button>`;
  dp.setAttribute('aria-label',L('القائمة','Menu'));
  dp.innerHTML=`<div class="dtop"><div class="brand">${LOGO}<span>${L('ضبّطها','Dabbetha')}</span></div><button class="ib" data-a="dclose" aria-label="${L('سكّر القائمة','Close menu')}">${ic('x',20)}</button></div>
- <button class="dcar" data-a="dgo" data-v="go:garage">${ic('car',26)}<span><span class="mute xs">${L('سيارتك','Your car')}</span><b>${esc(cname())}</b><bdi class="en">${esc(cen())}</bdi></span>${ic('chev',18,'flip')}</button>
+ <button class="dcar" data-a="dgo" data-v="go:garage">${ic('car',26)}<span><span class="mute xs">${hasCar()?L('سيارتك','Your car'):L('ما أضفت سيارتك','No car yet')}</span><b>${esc(cname())}</b>${hasCar()?`<bdi class="en">${esc(cen())}</bdi>`:''}</span>${ic('chev',18,'flip')}</button>
  <p class="dlab">${L('الخدمات','Services')}</p>${it('repair','tow',L('الصيانة بالسطحة','Repair with pickup'),'main')}${CATS.map(C=>it('cat:'+C.k,C.i,X(C.n))).join('')}${it('go:wash','repeat',L('اشتراك الغسيل','Wash plan'))}${it('go:allcats','grid',L('كل الخدمات','All services'))}
  <p class="dlab">${L('حسابك','Your account')}</p>${it('tab:orders','list',L('طلباتي','My orders'))}${it('tab:garage','car',L('مركبتي','My car'))}${it('tab:me','user',L('حسابي','Account'))}${it('lang','globe',L('اللغة','Language'),'',L('English','عربي'))}
  <p class="demo" style="margin-top:auto;padding-top:16px">${L('نسخة تجريبية، الأسعار والأسماء أمثلة.','Trial version, prices and names are samples.')}</p>`;
@@ -441,24 +443,35 @@ const addHTML=()=>{const a=S.add,b=a.b&&BR.find(x=>x.k===a.b);
 <label class="lbl" for="cb">${L('الماركة','Brand')}</label><input id="cb" class="field" maxlength="30" value="${esc(a.custom)}">
 <label class="lbl" for="cm">${L('النوع','Model')}</label><input id="cm" class="field" maxlength="30" value="${esc(a.cm)}" placeholder="${L('مثلاً: 300','e.g. 300')}">
 <h3 class="sec">${L('سنة الصنع','Model year')}</h3><div class="hs">${YEARS.map(y=>`<button class="chip${a.y===y?' sel':''}" data-a="aY" data-v="${y}">${y}</button>`).join('')}</div>
-<button class="btn" data-a="aSave" style="margin-top:22px">${L('احفظ المركبة','Save car')}</button><button class="btn ghost" data-a="aBackList" style="margin-top:8px">${L('رجوع لقائمة الماركات','Back to brand list')}</button>`;
+${idFields(a.vin,a.plate)}<button class="btn" data-a="aSave" style="margin-top:22px">${L('احفظ المركبة','Save car')}</button><button class="btn ghost" data-a="aBackList" style="margin-top:8px">${L('رجوع لقائمة الماركات','Back to brand list')}</button>`;
  return `<h2>${L('أضف مركبتك','Add your car')}</h2><p class="mute sm">${L(`${BR.length} ماركة، اكتب الماركة بالعربي أو بالإنجليزي`,`${BR.length} brands, type in Arabic or English`)}</p>
 <div class="srch">${ic('search',18)}<input id="bq" class="field" placeholder="${L('مثلاً: تويوتا أو Toyota','e.g. Toyota or تويوتا')}" aria-label="${L('ابحث عن الماركة','Search brand')}" value="${esc(a.q)}" autocomplete="off"></div>
 <div class="brands">${BR.map(x=>`<button class="bb${a.b===x.k?' sel':''}" data-a="aB" data-v="${x.k}" data-s="${esc(norm(x.n.join(' ')+' '+(x.al||'')))}"><b>${x.n[0]}</b><bdi>${x.n[1]}</bdi></button>`).join('')}</div>
 <div id="nob" hidden style="margin-top:8px"><p class="mute sm">${L('ما لقينا الماركة.','No match.')}</p><button class="addb" data-a="aCustom" style="margin-top:8px;min-height:52px">${ic('plus')}<span id="nobt"></span></button></div>
 ${b?`<h3 class="sec">${L('النوع','Model')}</h3><div class="chips">${b.m.map((m,i)=>`<button class="chip${a.m===i?' sel':''}" data-a="aM" data-v="${i}">${m.n[0]} <bdi class="en">${m.n[1]}</bdi></button>`).join('')}<button class="chip" data-a="aCustom">${L('نوع ثاني','Other model')}</button></div>`:''}
 ${b&&a.m!=null?`<h3 class="sec">${L('سنة الصنع','Model year')}</h3><div class="hs">${YEARS.map(y=>`<button class="chip${a.y===y?' sel':''}" data-a="aY" data-v="${y}">${y}</button>`).join('')}</div>`:''}
-<button class="btn" data-a="aSave" style="margin-top:22px"${b&&a.m!=null&&a.y?'':' disabled'}>${L('احفظ المركبة','Save car')}</button>`};
+${b&&a.m!=null?idFields(a.vin,a.plate):''}<button class="btn" data-a="aSave" style="margin-top:22px"${b&&a.m!=null&&a.y?'':' disabled'}>${L('احفظ المركبة','Save car')}</button>`};
 function filterBrands(){const q=norm(S.add.q);let any=false;$$('.bb').forEach(b=>{const show=!q||b.dataset.s.split(' ').some(t=>t.startsWith(q)||stripAl(t).startsWith(q))||b.dataset.s.includes(q);b.hidden=!show;any=any||show});const n=$('#nob');if(n){n.hidden=any||!q;const t=$('#nobt');if(t)t.textContent=L(`أضف «${S.add.q.trim()}» بنفسك`,`Add “${S.add.q.trim()}” yourself`)}}
 function addRender(){const keep=$('#bq')&&document.activeElement===$('#bq');sb.innerHTML=addHTML();filterBrands();if(keep){const q=$('#bq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
 const resetCarChoice=()=>{if(S.rep){S.rep.tow=null;S.rep.ack=false}S.tier=null};
 
 /* ---------- items ---------- */
+const cleanVin=v=>String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s|-/g,'').toUpperCase();
+const vinOk=v=>!v||/^[A-HJ-NPR-Z0-9]{17}$/.test(v);
+const idFields=(vin,plate)=>`<h3 class="sec">${L('بيانات إضافية (اختياري)','Extra details (optional)')}</h3>
+<label class="lbl" for="cv">${L('رقم الهيكل (VIN)','Chassis number (VIN)')}</label><input id="cv" class="field" maxlength="21" dir="ltr" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="1C3CDZAB0EN123456" value="${esc(vin||'')}" style="text-align:${ar()?'right':'left'};letter-spacing:.5px">
+<p class="mute xs" style="margin:4px 2px 0">${L('17 حرف ورقم، تلقاه في الاستمارة. يساعدنا نجيب القطعة المطابقة لسيارتك بالضبط.','17 letters and digits, on your registration card. It helps us match the exact part for your car.')}</p>
+<p class="err" id="e-vin" hidden>${L('رقم الهيكل لازم يكون 17 حرف ورقم بالإنجليزي، بدون الحروف I و O و Q','The VIN must be 17 English letters and digits, without I, O or Q')}</p>
+<label class="lbl" for="cp">${L('رقم اللوحة','Plate number')}</label><input id="cp" class="field" maxlength="20" placeholder="${L('مثلاً: أ ب ج 1234','e.g. ABC 1234')}" value="${esc(plate||'')}">`;
+function readIds(){const v=cleanVin($('#cv')?$('#cv').value:''),pl=($('#cp')?$('#cp').value:'').trim().slice(0,20);const e=$('#e-vin');if(e)e.hidden=vinOk(v);if($('#cv'))$('#cv').classList.toggle('bad',!vinOk(v));return vinOk(v)?{vin:v,plate:pl}:null}
+const carDetails=()=>{const c=car(),d={car:both(()=>cname())};if(c&&c.vin)d.vin=[c.vin,c.vin];if(c&&c.plate)d.plate=[c.plate,c.plate];return d};
+let AFTERCAR=null;
+function needCar(fn){if(hasCar())return fn();AFTERCAR=fn;S.add={b:null,m:null,y:null,q:'',custom:null,cm:''};openSheet(`<p class="note" style="margin-bottom:10px">${ic('car',18)}<span>${L('أضف مركبتك أول، عشان نعرف وش يناسبها.','Add your car first so we know what fits it.')}</span></p>`+addHTML());filterBrands()}
 function openItem(k){const it=resolve(k);if(!it)return;
  if(it.part){S.part=it.k;S.tier=null;go('tiers');return}
  if(it.mode==='tow'){S.pre=it;S.rep=newRep();go('repair');return}
  if(it.mode==='sub'){go('wash');return}
- slotSheet(X(it.n),X(it.d),()=>checkout({type:'service',title:it.n,estimate:it.p||null,summary:[cname(),slotPair()[ar()?0:1]],details:{car:both(()=>cname()),service:it.n,when:slotPair()}}))}
+ needCar(()=>slotSheet(X(it.n),X(it.d),()=>checkout({type:'service',title:it.n,estimate:it.p||null,summary:[cname(),slotPair()[ar()?0:1]],details:{...carDetails(),service:it.n,when:slotPair()}})))}
 
 /* ---------- orders sync ---------- */
 let polling=null,syncing=false;
@@ -490,11 +503,11 @@ const A={
  tow:v=>{if(isLow()&&v==='flat'&&!S.rep.ack){openSheet(ackHTML());return}S.rep.tow=v;$$('#tows .opt').forEach(b=>b.classList.toggle('sel',b.dataset.v===v));repFoot()},
  ackOk:()=>{S.rep.ack=true;S.rep.tow='flat';closeSheet();$('#tows').innerHTML=towsHTML();repFoot();toast(L('اخترت السطحة العادية على مسؤوليتك','Standard flatbed chosen at your own risk'))},
  ackNo:()=>{S.rep.tow='hyd';closeSheet();$('#tows').innerHTML=towsHTML();repFoot()},
- confirmRepair:()=>{const r=S.rep,n=$('#note');if(n)r.note=n.value.trim();
+ confirmRepair:()=>{const r=S.rep,n=$('#note');if(n)r.note=n.value.trim();if(!hasCar()){needCar(()=>{closeSheet();R.repair()});return}
   if(r.mode==='tow'&&isLow()&&curTow()==='flat'&&!r.ack){openSheet(ackHTML());return}
   if(!S.pre&&!r.issues.length&&!r.note){toast(L('اختر المشكلة أو اكتب ملاحظة','Pick a problem or add a note'));return}
   const T=TOW.find(x=>x.k===curTow()),sh=SHOPS[r.shop],pre=S.pre;
-  const details={car:both(()=>cname()),mode:r.mode,shop:sh.n,when:WHEN[r.when]};
+  const details={...carDetails(),mode:r.mode,shop:sh.n,when:WHEN[r.when]};
   if(pre)details.service=pre.n;
   if(r.issues.length)details.issues=both(()=>r.issues.map(i=>X(ISS[i])).join(L('، ',', ')));
   if(r.note)details.note=[r.note,r.note];
@@ -515,30 +528,32 @@ const A={
  rateDone:()=>{closeSheet();toast(L('شكراً على تقييمك','Thanks for rating'))},
  tier:v=>{S.tier=+v;$$('#tiersL .tier').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)});$('#ptot').textContent=P(partTotal())},
  inst:(v,b)=>{S.inst=v==='1';b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));$('#ptot').textContent=P(partTotal())},
- bookPart:()=>{const p=PT[S.part],t=curTier(),k=S.part,inst=S.inst;slotSheet(inst?L('موعد التركيب','Fitting time'):L('موعد التوصيل','Delivery time'),inst?L('الفني يجيب القطعة ويركّبها عند بيتك','The technician brings the part and fits it at home'):L('نوصّل لك القطعة لين البيت','We deliver the part to your home'),()=>{const tot=partTotal();
+ bookPart:()=>{if(!hasCar()){needCar(()=>{closeSheet();R.tiers()});return}const p=PT[S.part],t=curTier(),k=S.part,inst=S.inst;slotSheet(inst?L('موعد التركيب','Fitting time'):L('موعد التوصيل','Delivery time'),inst?L('الفني يجيب القطعة ويركّبها عند بيتك','The technician brings the part and fits it at home'):L('نوصّل لك القطعة لين البيت','We deliver the part to your home'),()=>{const tot=partTotal();
   checkout({type:'part',title:p.s,estimate:tot,summary:[cname(),`${X(p.n)} · ${X(TN[t])}`,inst?L('مع التركيب','With fitting'):L('توصيل بس','Delivery only'),slotPair()[ar()?0:1]],
-   details:{car:both(()=>cname()),service:p.n,tier:TN[t],fitting:inst,when:slotPair(),part:[k,k]}})})},
+   details:{...carDetails(),service:p.n,tier:TN[t],fitting:inst,when:slotPair(),part:[k,k]}})})},
  slotOk:()=>{if(S.time==null)return;const f=PEND;PEND=null;f&&f()},
  okDone:()=>{const o=SUCC;SUCC=null;closeSheet();if(STAY)return;if(o){setTimeout(()=>{S.view=o.id;S.stack=['orders'];swap(cur(),'orders',0);setTimeout(()=>go('track'),300)},280)}},
- subscribe:()=>{const pl=PLANS.find(x=>x.k===S.plan);slotSheet(L('موعد غسيلك الأسبوعي','Your weekly wash time'),L('نفس اليوم والوقت كل أسبوع، وتقدر تغيّره بعدين','Same day and time every week, change it any time'),()=>{const day=both(()=>days()[S.day]),time=[TIMES[S.time][0],TIMES[S.time][1]];
-  checkout({type:'sub',title:pl.n,estimate:pl.p,summary:[cname(),slotPair()[ar()?0:1]],details:{car:both(()=>cname()),service:pl.n,when:slotPair()},
+ subscribe:()=>{if(!hasCar()){needCar(()=>{closeSheet();A.subscribe()});return}const pl=PLANS.find(x=>x.k===S.plan);slotSheet(L('موعد غسيلك الأسبوعي','Your weekly wash time'),L('نفس اليوم والوقت كل أسبوع، وتقدر تغيّره بعدين','Same day and time every week, change it any time'),()=>{const day=both(()=>days()[S.day]),time=[TIMES[S.time][0],TIMES[S.time][1]];
+  checkout({type:'sub',title:pl.n,estimate:pl.p,summary:[cname(),slotPair()[ar()?0:1]],details:{...carDetails(),service:pl.n,when:slotPair()},
    after:o=>{S.sub={plan:pl.k,left:pl.c,day,time,id:o.id};save();if(S.stack.includes('wash'))R.wash()}})})},
  useWash:()=>{if(!S.sub)return;const pl=PLANS.find(x=>x.k===S.sub.plan)||PLANS[0];if(S.sub.left<1){toast(L('خلصت غسلات هذا الشهر','No washes left this month'));return}
-  checkout({type:'service',title:['غسلة من الاشتراك','Wash from my plan'],summary:[cname(),L('أقرب وقت','As soon as possible')],details:{car:both(()=>cname()),service:['غسلة من الاشتراك','Wash from my plan'],when:['أقرب وقت','As soon as possible']},
+  checkout({type:'service',title:['غسلة من الاشتراك','Wash from my plan'],summary:[cname(),L('أقرب وقت','As soon as possible')],details:{...carDetails(),service:['غسلة من الاشتراك','Wash from my plan'],when:['أقرب وقت','As soon as possible']},
    after:()=>{S.sub.left--;save();R.wash()}})},
  unsub:()=>{S.sub=null;save();R.wash();toast(L('شلنا الاشتراك من جوالك. لإلغائه فعلياً كلّمنا','Removed from this phone. Contact us to cancel it'))},
  setCar:v=>{S.car=+v;resetCarChoice();save();R.garage();toast(L('اخترت ','Now using ')+cname()+(pushed('garage')?L('، وارجع بسهم الرجوع',', tap back to return'):''))},
- delCar:v=>{const i=+v;if(S.cars.length<2)return;const cur0=car();S.cars.splice(i,1);S.car=Math.max(0,S.cars.indexOf(cur0));save();R.garage()},
- addCar:()=>{S.add={b:null,m:null,y:null,q:'',custom:null,cm:''};openSheet(addHTML());filterBrands()},
+ editIds:v=>{const c=S.cars[+v];if(!c)return;openSheet(`<h2>${esc(cname(c))}</h2>${idFields(c.vin,c.plate)}<button class="btn" data-a="idsSave" data-v="${+v}" style="margin-top:20px">${L('احفظ','Save')}</button>`)},
+ idsSave:v=>{const c=S.cars[+v],ids=readIds();if(!c||!ids)return;c.vin=ids.vin;c.plate=ids.plate;save();closeSheet();R.garage();toast(L('انحفظت بيانات المركبة','Vehicle details saved'))},
+ delCar:v=>{const i=+v;const cur0=car();S.cars.splice(i,1);S.car=Math.max(0,S.cars.indexOf(cur0));resetCarChoice();save();R.garage();buildTabs();tabsUI()},
+ addCar:()=>{AFTERCAR=null;S.add={b:null,m:null,y:null,q:'',custom:null,cm:''};openSheet(addHTML());filterBrands()},
  aB:v=>{S.add.b=v;S.add.m=null;S.add.y=null;addRender()},
  aM:v=>{S.add.m=+v;S.add.y=null;addRender()},
  aY:(v,b)=>{S.add.y=+v;if(S.add.custom!=null){S.add.custom=$('#cb').value;S.add.cm=$('#cm').value;b.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('sel',x===b));return}addRender()},
  aCustom:()=>{const b=S.add.b&&BR.find(x=>x.k===S.add.b);S.add.custom=b?b.n[ar()?0:1]:S.add.q.trim();S.add.cm='';S.add.y=null;addRender()},
  aBackList:()=>{S.add.custom=null;addRender()},
- aSave:()=>{const a=S.add;
-  if(a.custom!=null){const bn=$('#cb').value.trim(),mn=$('#cm').value.trim();if(bn.length<2||mn.length<1||!a.y){toast(L('اكتب الماركة والنوع واختر السنة','Enter brand and model, and pick a year'));return}S.cars.push({c:1,bn:[bn,bn],mn:[mn,mn],y:a.y})}
-  else{if(!(a.b&&a.m!=null&&a.y))return;S.cars.push({b:a.b,m:a.m,y:a.y})}
-  S.car=S.cars.length-1;resetCarChoice();save();closeSheet();if(S.stack.includes('garage'))R.garage();rerender();toast(L('انحفظت ','Saved ')+cname())},
+ aSave:()=>{const a=S.add;const ids=readIds();if(!ids)return;
+  if(a.custom!=null){const bn=$('#cb').value.trim(),mn=$('#cm').value.trim();if(bn.length<2||mn.length<1||!a.y){toast(L('اكتب الماركة والنوع واختر السنة','Enter brand and model, and pick a year'));return}S.cars.push({c:1,bn:[bn,bn],mn:[mn,mn],y:a.y,...ids})}
+  else{if(!(a.b&&a.m!=null&&a.y))return;S.cars.push({b:a.b,m:a.m,y:a.y,...ids})}
+  S.car=S.cars.length-1;resetCarChoice();save();closeSheet();if(S.stack.includes('garage'))R.garage();rerender();toast(L('انحفظت ','Saved ')+cname());const f=AFTERCAR;AFTERCAR=null;if(f)setTimeout(f,450)},
  editContact:()=>{const c=S.contact;openSheet(`<h2>${L('بياناتك','Your details')}</h2><p class="mute sm">${L('تنحفظ في جوالك بس، وتنرسل مع الطلب لما تطلب.','Kept on this phone only, and sent with an order when you make one.')}</p>
 <label class="lbl" for="ec-n">${L('الاسم','Name')}</label><input id="ec-n" class="field" maxlength="60" value="${esc(c.name)}">
 <label class="lbl" for="ec-p">${L('رقم الجوال','Mobile number')}</label><input id="ec-p" class="field" type="tel" dir="ltr" maxlength="16" placeholder="05xxxxxxxx" value="${esc(c.phone)}">
@@ -562,7 +577,7 @@ const ackHTML=()=>`<h2>${L('هذي السطحة ما تناسب سيارتك','T
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');
  if(!e.target.closest('#search'))closeSearch();
  if(!b||b.disabled)return;const f=A[b.dataset.a];if(f){if(b.tagName==='BUTTON'&&b.closest('label'))e.preventDefault();f(b.dataset.v,b)}});
-document.addEventListener('input',e=>{if(e.target.id==='bq'){S.add.q=e.target.value;filterBrands()}});
+document.addEventListener('input',e=>{if(e.target.id==='bq'){S.add.q=e.target.value;filterBrands()}if(e.target.id==='cv')S.add.vin=e.target.value;if(e.target.id==='cp')S.add.plate=e.target.value});
 document.addEventListener('change',e=>{if(e.target.id==='ackc')$('#ackok').disabled=!e.target.checked});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();closeSheet();closeDrawer()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mine.length)refreshOrders(false)});
