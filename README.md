@@ -16,3 +16,6 @@ ADMIN_PASSWORD=some-test-pass node dev/api-test.mjs
 ```
 
 Before real customers use it, a developer should review security, data protection and payments.
+
+## Deploys
+The site deploys from this repository's `main` branch on Netlify. On Netlify's free plan, a private repository only builds commits from the account owner, so the repository is kept public. It holds no secrets: the admin password lives only in Netlify's environment variables.
