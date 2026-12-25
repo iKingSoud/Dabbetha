@@ -209,7 +209,7 @@ const gi=(a,v,i,t,sub,cls='')=>`<button class="gi${cls}" data-a="${a}" data-v="$
 function groupHTML(g){
  if(g.k==='fix')return gi('repair','', 'tow',L('الصيانة بالسطحة','Repair with pickup'),L('أي عطل، نشيلها لورشة موثوقة','Any fault, towed to a vetted workshop'),' main')+g.cats.map(k=>{const C=catOf(k);return gi('cat',k,C.i,X(C.n),X(C.d))}).join('');
  const rows=k=>catOf(k).items.map(x=>{const it=resolve(x);if(!it)return '';const f=itemFrom(it);return gi('item',it.k,itemIcon(it),X(itemName(it)),f?L('من ','From ')+P(f):L('السعر بعد الفحص','Priced after inspection'))}).join('');
- if(g.k==='wash')return rows('wash')+gi('go','wash','repeat',L('اشتراك الغسيل الشهري','Monthly wash plan'),L('غسلات بسعر ثابت عند بابك','Washes at your door at a fixed price'),' main');
+ if(g.k==='wash')return rows('wash');
  return g.cats.map(k=>`<p class="glab">${X(catOf(k).n)}</p>`+rows(k)).join('');
 }
 function renderGroup(scroll){const pan=$('#gpanel'),inn=$('#gin');if(!pan)return;const g=GROUPS.find(x=>x.k===S.grp);
