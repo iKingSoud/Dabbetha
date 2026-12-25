@@ -1,0 +1,201 @@
+/* ضبّطها: catalog data (brands, services, parts). All prices are samples. */
+(function(){
+const m=(ar,en,low)=>low?{n:[ar,en],low:1}:{n:[ar,en]};
+const B=(k,ar,en,al,f,models)=>({k,n:[ar,en],al,f,m:models});
+
+/* Common brands in Saudi Arabia. f = sample price factor for parts. low = sits low, needs a hydraulic tow. */
+const BR=[
+ B('toy','تويوتا','Toyota','تيوتا تويوتا toyta',1,[m('كامري','Camry'),m('كورولا','Corolla'),m('يارس','Yaris'),m('لاندكروزر','Land Cruiser'),m('برادو','Prado'),m('هايلكس','Hilux'),m('فورتشنر','Fortuner'),m('راف فور','RAV4'),m('أفالون','Avalon'),m('إف جي كروزر','FJ Cruiser'),m('سيكويا','Sequoia'),m('كراون','Crown'),m('هايس','Hiace'),m('راش','Rush'),m('رايز','Raize'),m('سي اتش آر','C-HR'),m('سوبرا','Supra',1),m('جي آر 86','GR86',1)]),
+ B('lex','لكزس','Lexus','لكسس لكزز lexsus',1.3,[m('إي إس','ES'),m('إل إس','LS'),m('آي إس','IS'),m('آر إكس','RX'),m('إن إكس','NX'),m('إل إكس','LX'),m('جي إكس','GX'),m('يو إكس','UX'),m('آر سي','RC',1),m('إل سي','LC',1)]),
+ B('hyu','هيونداي','Hyundai','هونداي هيونداى هيوندا هيونداي hundai hyundia',1,[m('النترا','Elantra'),m('سوناتا','Sonata'),m('أكسنت','Accent'),m('توسان','Tucson'),m('سنتافي','Santa Fe'),m('كريتا','Creta'),m('أزيرا','Azera'),m('باليسيد','Palisade'),m('كونا','Kona'),m('ستاريا','Staria'),m('فينيو','Venue'),m('أيونيك 5','Ioniq 5')]),
+ B('kia','كيا','Kia','كيه kya',1,[m('سيراتو','Cerato'),m('كي 5','K5'),m('أوبتيما','Optima'),m('ريو','Rio'),m('بيجاس','Pegas'),m('سبورتاج','Sportage'),m('سورينتو','Sorento'),m('تيلورايد','Telluride'),m('كرنفال','Carnival'),m('سيلتوس','Seltos'),m('سونيت','Sonet'),m('كي 8','K8'),m('ستينجر','Stinger',1)]),
+ B('nis','نيسان','Nissan','نيسن نيسانn nisan',1,[m('صني','Sunny'),m('ألتيما','Altima'),m('ماكسيما','Maxima'),m('سنترا','Sentra'),m('باترول','Patrol'),m('اكس تيرا','Xterra'),m('اكس تريل','X-Trail'),m('باثفايندر','Pathfinder'),m('نافارا','Navara'),m('كيكس','Kicks'),m('أرمادا','Armada'),m('زد','Z',1),m('جي تي آر','GT-R',1)]),
+ B('hon','هوندا','Honda','هونداا honda',1,[m('أكورد','Accord'),m('سيفيك','Civic'),m('سيتي','City'),m('سي آر في','CR-V'),m('بايلوت','Pilot'),m('اتش آر في','HR-V'),m('أوديسي','Odyssey'),m('سيفيك تايب آر','Civic Type R',1)]),
+ B('chv','شيفروليه','Chevrolet','شفروليه شيفرولية شفرليت شيفي شفر شوفرليه chevy chevrolete',1,[m('تاهو','Tahoe'),m('سوبربان','Suburban'),m('ماليبو','Malibu'),m('كابرس','Caprice'),m('إمبالا','Impala'),m('سلفرادو','Silverado'),m('ترافرس','Traverse'),m('كابتيفا','Captiva'),m('بليزر','Blazer'),m('تريل بليزر','Trailblazer'),m('جروف','Groove'),m('سبارك','Spark'),m('كمارو','Camaro',1),m('كورفيت','Corvette',1)]),
+ B('gmc','جي إم سي','GMC','جمس جي ام سي جيمس gmc',1.1,[m('يوكن','Yukon'),m('سييرا','Sierra'),m('أكاديا','Acadia'),m('تيرين','Terrain'),m('سافانا','Savana')]),
+ B('frd','فورد','Ford','فوورد فورد ford',1,[m('تورس','Taurus'),m('إكسبلورر','Explorer'),m('إكسبيديشن','Expedition'),m('إف 150','F-150'),m('رينجر','Ranger'),m('إيدج','Edge'),m('إسكيب','Escape'),m('برونكو','Bronco'),m('تيريتوري','Territory'),m('فيوجن','Fusion'),m('كراون فكتوريا','Crown Victoria'),m('موستنق','Mustang',1)]),
+ B('dod','دودج','Dodge','دوج دودچ dodg doge',1,[m('تشالنجر','Challenger',1),m('تشارجر','Charger',1),m('دورانجو','Durango'),m('دارت','Dart')]),
+ B('ram','رام','RAM','رام ram',1.1,[m('رام 1500','1500'),m('رام 2500','2500')]),
+ B('jep','جيب','Jeep','جيب جيبb jeep',1.1,[m('رانجلر','Wrangler'),m('جراند شيروكي','Grand Cherokee'),m('شيروكي','Cherokee'),m('كومباس','Compass'),m('جلادياتور','Gladiator'),m('رينيجيد','Renegade'),m('واجونير','Wagoneer')]),
+ B('chr','كرايسلر','Chrysler','كرايزلر كريسلر chrysler',1.1,[m('300 سي','300C'),m('باسيفيكا','Pacifica')]),
+ B('maz','مازدا','Mazda','مزدا مازده mazda',1,[m('مازدا 3','Mazda3'),m('مازدا 6','Mazda6'),m('سي إكس 3','CX-3'),m('سي إكس 30','CX-30'),m('سي إكس 5','CX-5'),m('سي إكس 9','CX-9'),m('سي إكس 90','CX-90'),m('إم إكس 5','MX-5',1)]),
+ B('mit','ميتسوبيشي','Mitsubishi','متسوبيشي ميتسوبيشى mitsubishi',1,[m('لانسر','Lancer'),m('باجيرو','Pajero'),m('أتراج','Attrage'),m('إيه إس إكس','ASX'),m('آوتلاندر','Outlander'),m('إل 200','L200'),m('إكسباندر','Xpander'),m('مونتيرو سبورت','Montero Sport')]),
+ B('suz','سوزوكي','Suzuki','سوزكي suzuki',1,[m('سويفت','Swift'),m('ديزاير','Dzire'),m('فيتارا','Vitara'),m('جيمني','Jimny'),m('سياز','Ciaz'),m('بالينو','Baleno'),m('إرتيغا','Ertiga'),m('فرونكس','Fronx')]),
+ B('isu','إيسوزو','Isuzu','ايسوزو اسوزو isuzu',1,[m('دي ماكس','D-Max'),m('إم يو إكس','MU-X')]),
+ B('bmw','بي إم دبليو','BMW','بي ام دبليو بم بي ام بيم bmw',1.6,[m('الفئة الثالثة','3 Series'),m('الفئة الخامسة','5 Series'),m('الفئة السابعة','7 Series'),m('إكس 1','X1'),m('إكس 3','X3'),m('إكس 5','X5'),m('إكس 6','X6'),m('إكس 7','X7'),m('إم 4','M4',1),m('زد 4','Z4',1)]),
+ B('mer','مرسيدس','Mercedes-Benz','مرسيدس بنز مارسيدس مرسدس benz mercedes',1.6,[m('سي كلاس','C-Class'),m('إي كلاس','E-Class'),m('إس كلاس','S-Class'),m('جي إل إي','GLE'),m('جي إل إس','GLS'),m('جي كلاس','G-Class'),m('جي إل سي','GLC'),m('إيه كلاس','A-Class'),m('سي إل إيه','CLA'),m('إيه إم جي جي تي','AMG GT',1)]),
+ B('aud','أودي','Audi','اودي اودى audi',1.6,[m('إيه 4','A4'),m('إيه 6','A6'),m('إيه 8','A8'),m('كيو 3','Q3'),m('كيو 5','Q5'),m('كيو 7','Q7'),m('كيو 8','Q8'),m('آر 8','R8',1)]),
+ B('vw','فولكس فاجن','Volkswagen','فولكس واجن فلكس vw volkswagon',1.2,[m('جيتا','Jetta'),m('باسات','Passat'),m('جولف','Golf'),m('تيجوان','Tiguan'),m('طوارق','Touareg'),m('تيرامونت','Teramont')]),
+ B('por','بورش','Porsche','بورشه بورشي porshe porsche',2,[m('كايين','Cayenne'),m('ماكان','Macan'),m('باناميرا','Panamera',1),m('911','911',1),m('تايكان','Taycan',1),m('كايمن','Cayman',1)]),
+ B('lr','لاند روفر','Land Rover','لاندروفر رنج رينج روفر range rover landrover',1.6,[m('رنج روفر','Range Rover'),m('رنج روفر سبورت','Range Rover Sport'),m('فيلار','Velar'),m('إيفوك','Evoque'),m('ديفندر','Defender'),m('ديسكفري','Discovery')]),
+ B('inf','إنفينيتي','Infiniti','انفينيتي انفنتي infinity',1.2,[m('كيو 50','Q50'),m('كيو إكس 50','QX50'),m('كيو إكس 60','QX60'),m('كيو إكس 80','QX80')]),
+ B('gen','جينيسيس','Genesis','جنسس جينسس genisis',1.2,[m('جي 70','G70'),m('جي 80','G80'),m('جي 90','G90'),m('جي في 70','GV70'),m('جي في 80','GV80')]),
+ B('cad','كاديلاك','Cadillac','كادلاك كاديلك cadilac',1.3,[m('إسكاليد','Escalade'),m('إكس تي 4','XT4'),m('إكس تي 5','XT5'),m('إكس تي 6','XT6'),m('سي تي 5','CT5')]),
+ B('lin','لنكولن','Lincoln','لينكولن لنكون lincon',1.3,[m('نافيجيتور','Navigator'),m('أفياتور','Aviator'),m('نوتيلس','Nautilus'),m('كورسير','Corsair')]),
+ B('mg','إم جي','MG','ام جي ام جى mg',1,[m('إم جي 5','MG5'),m('زد إس','ZS'),m('إتش إس','HS'),m('آر إكس 5','RX5'),m('آر إكس 8','RX8'),m('جي تي','GT')]),
+ B('cha','شانجان','Changan','شنجان شانقان changan',1,[m('السفن','Alsvin'),m('سي إس 35','CS35'),m('سي إس 75','CS75'),m('سي إس 85','CS85'),m('سي إس 95','CS95'),m('يوني كي','UNI-K'),m('يوني تي','UNI-T'),m('إيدو','Eado')]),
+ B('gee','جيلي','Geely','جيلى geely',1,[m('إمجراند','Emgrand'),m('كولراي','Coolray'),m('توجيلا','Tugella'),m('مونجارو','Monjaro'),m('أزكارا','Azkarra'),m('أوكافانجو','Okavango')]),
+ B('hav','هافال','Haval','هافل havel',1,[m('إتش 6','H6'),m('جوليان','Jolion'),m('إتش 9','H9'),m('دارجو','Dargo')]),
+ B('che','شيري','Chery','شيرى chery cherry',1,[m('تيجو 4','Tiggo 4'),m('تيجو 7','Tiggo 7'),m('تيجو 8','Tiggo 8'),m('أريزو 6','Arrizo 6')]),
+ B('jet','جيتور','Jetour','جتور jetour',1,[m('إكس 70','X70'),m('إكس 90','X90'),m('داشينج','Dashing'),m('تي 2','T2')]),
+ B('gac','جي إيه سي','GAC','جاك جي اي سي gac',1,[m('جي إس 3','GS3'),m('جي إس 8','GS8'),m('جي إيه 4','GA4'),m('إمكو','Emkoo')]),
+ B('byd','بي واي دي','BYD','بي واي دى byd',1.1,[m('سونغ بلس','Song Plus'),m('هان','Han'),m('أتو 3','Atto 3'),m('سيل','Seal')]),
+ B('peu','بيجو','Peugeot','بيجوت peugot',1.1,[m('2008','2008'),m('3008','3008'),m('5008','5008'),m('508','508'),m('301','301')]),
+ B('ren','رينو','Renault','رينولت renault',1,[m('داستر','Duster'),m('كوليوس','Koleos'),m('ميجان','Megane'),m('سيمبول','Symbol')]),
+ B('sub','سوبارو','Subaru','سبارو subaru',1.1,[m('فورستر','Forester'),m('آوتباك','Outback'),m('كروس تريك','Crosstrek'),m('دبليو آر إكس','WRX'),m('بي آر زد','BRZ',1)]),
+ B('vol','فولفو','Volvo','فلفو volvo',1.3,[m('إكس سي 90','XC90'),m('إكس سي 60','XC60'),m('إكس سي 40','XC40'),m('إس 90','S90'),m('إس 60','S60')]),
+ B('min','ميني','MINI','ميني كوبر mini',1.3,[m('كوبر','Cooper'),m('كنتري مان','Countryman')]),
+ B('tes','تسلا','Tesla','تيسلا تسلة tesla',1.4,[m('موديل 3','Model 3'),m('موديل واي','Model Y'),m('موديل إس','Model S'),m('موديل إكس','Model X')]),
+ B('luc','لوسيد','Lucid','لوسد lucid',1.8,[m('إير','Air',1),m('جرافيتي','Gravity')]),
+ B('fer','فيراري','Ferrari','فراري فيرارى ferari',3,[m('روما','Roma',1),m('296','296',1),m('إس إف 90','SF90',1),m('بوروسانغوي','Purosangue')]),
+ B('lam','لامبورغيني','Lamborghini','لمبرجيني لامبورجيني lambo',3,[m('أوروس','Urus'),m('هوراكان','Huracan',1),m('ريفويلتو','Revuelto',1)]),
+ B('ben','بنتلي','Bentley','بنتلى bently',3,[m('بنتايجا','Bentayga'),m('كونتيننتال جي تي','Continental GT',1),m('فلاينج سبير','Flying Spur')]),
+ B('rr','رولز رويس','Rolls-Royce','رولز رويز رولزرويس rolls royce',3,[m('كولينان','Cullinan'),m('غوست','Ghost'),m('فانتوم','Phantom'),m('سبكتر','Spectre')])
+];
+const YEARS=[];for(let y=2026;y>=1995;y--)YEARS.push(y);
+
+const TOW=[
+ {k:'flat',n:['سطحة عادية','Standard flatbed'],d:['للسيارات العادية والعائلية','For everyday and family cars'],p:150},
+ {k:'hyd',n:['سطحة هيدروليك','Hydraulic flatbed'],d:['تنزل لين الأرض، عشان ما ينضرب صدام السيارات المنخفضة والرياضية','Lowers to the ground so low and sports cars keep their bumpers safe'],p:220},
+ {k:'box',n:['سطحة مقفلة','Enclosed truck'],d:['حماية كاملة من الشمس والغبار للسيارات الغالية','Full cover from sun and dust for high value cars'],p:450,extra:1}
+];
+
+/* Parts sold in three grades. p = sample prices [economy, mid, genuine] for a normal car, inst = fitting fee. */
+const L3=(a,b,c)=>[a,b,c];
+const PT={
+ oil:{s:['زيت وفلتر','Oil and filter'],n:['زيت المكينة والفلتر','Engine oil and filter'],i:'oil',al:'زيت غيار زيت تغيير زيت فلتر زيت oil change',life:L3(['5 آلاف كم','5,000 km'],['7,500 كم','7,500 km'],['10 آلاف كم','10,000 km']),war:L3(['شهر','1 month'],['3 أشهر','3 months'],['6 أشهر','6 months']),p:[95,150,230],inst:40},
+ bf:{s:['فحمات','Brake pads'],n:['فحمات الفرامل الأمامية','Front brake pads'],i:'disc',al:'فحمات فرامل بريك تيل brake pads',life:L3(['20 ألف كم','20,000 km'],['35 ألف كم','35,000 km'],['50 ألف كم','50,000 km']),war:L3(['3 أشهر','3 months'],['6 أشهر','6 months'],['سنة','1 year']),p:[140,230,380],inst:90},
+ disc:{s:['هوبات (أقراص)','Brake discs'],n:['هوبات الفرامل الأمامية','Front brake discs'],i:'disc',al:'هوبات اقراص ديسك فرامل discs rotors',life:L3(['40 ألف كم','40,000 km'],['60 ألف كم','60,000 km'],['80 ألف كم','80,000 km']),war:L3(['3 أشهر','3 months'],['6 أشهر','6 months'],['سنة','1 year']),p:[260,420,690],inst:120},
+ bat:{s:['بطارية','Battery'],n:['بطارية السيارة','Car battery'],i:'bat',al:'بطارية بطاريه battery',life:L3(['سنة ونص تقريباً','About 1.5 years'],['سنتين ونص','2.5 years'],['3 سنوات وأكثر','3+ years']),war:L3(['6 أشهر','6 months'],['سنة','1 year'],['سنتين','2 years']),p:[290,420,560],inst:0},
+ tire:{s:['كفرات','Tyres'],n:['طقم كفرات (4)','Set of 4 tyres'],i:'tire',al:'كفرات كفر تواير اطارات إطارات تاير tyres tires',life:L3(['سنتين تقريباً','About 2 years'],['3 سنوات','3 years'],['4 سنوات','4 years']),war:L3(['6 أشهر','6 months'],['سنة','1 year'],['سنتين','2 years']),p:[880,1360,2100],inst:80},
+ air:{s:['فلتر هواء','Air filter'],n:['فلتر هواء المكينة','Engine air filter'],i:'wind',al:'فلتر هواء فلتر مكينة air filter',life:L3(['10 آلاف كم','10,000 km'],['15 ألف كم','15,000 km'],['20 ألف كم','20,000 km']),war:L3(['شهر','1 month'],['3 أشهر','3 months'],['6 أشهر','6 months']),p:[45,75,130],inst:20},
+ acf:{s:['فلتر مكيف','Cabin AC filter'],n:['فلتر المكيف (الكابينة)','Cabin AC filter'],i:'ac',al:'فلتر مكيف فلتر كابينة cabin filter',life:L3(['10 آلاف كم','10,000 km'],['15 ألف كم','15,000 km'],['20 ألف كم','20,000 km']),war:L3(['شهر','1 month'],['3 أشهر','3 months'],['6 أشهر','6 months']),p:[40,70,120],inst:20},
+ plug:{s:['بواجي','Spark plugs'],n:['طقم بواجي (بلكات)','Set of spark plugs'],i:'bolt',al:'بواجي بلكات بوجي spark plugs',life:L3(['30 ألف كم','30,000 km'],['60 ألف كم','60,000 km'],['100 ألف كم','100,000 km']),war:L3(['3 أشهر','3 months'],['6 أشهر','6 months'],['سنة','1 year']),p:[120,220,380],inst:80},
+ wip:{s:['مساحات','Wiper blades'],n:['مساحات الزجاج الأمامي','Front wiper blades'],i:'wiper',al:'مساحات مساحه wipers',life:L3(['6 أشهر','6 months'],['سنة','1 year'],['سنة ونص','1.5 years']),war:L3(['شهر','1 month'],['3 أشهر','3 months'],['6 أشهر','6 months']),p:[35,70,140],inst:0},
+ shk:{s:['مساعدات','Shock absorbers'],n:['مساعدات أمامية (زوج)','Front shock absorbers (pair)'],i:'shock',al:'مساعدات مساعد ممتص صدمات شوك اب shocks',life:L3(['40 ألف كم','40,000 km'],['70 ألف كم','70,000 km'],['100 ألف كم','100,000 km']),war:L3(['3 أشهر','3 months'],['6 أشهر','6 months'],['سنة','1 year']),p:[480,780,1300],inst:250},
+ rad:{s:['رديتر','Radiator'],n:['رديتر التبريد','Cooling radiator'],i:'temp',al:'رديتر ردياتير راديتر تبريد radiator',life:L3(['3 سنوات','3 years'],['5 سنوات','5 years'],['7 سنوات','7 years']),war:L3(['3 أشهر','3 months'],['6 أشهر','6 months'],['سنة','1 year']),p:[420,690,1150],inst:200},
+ belt:{s:['سير المكينة','Drive belt'],n:['سير المكينة (الدينمو والمكيف)','Engine drive belt'],i:'repeat',al:'سير سيور قشاط belt',life:L3(['40 ألف كم','40,000 km'],['60 ألف كم','60,000 km'],['90 ألف كم','90,000 km']),war:L3(['3 أشهر','3 months'],['6 أشهر','6 months'],['سنة','1 year']),p:[90,160,280],inst:90}
+};
+const TN=[['اقتصادي','Economy'],['متوسط','Mid range'],['أصلي','Genuine']];
+const TD=[['يمشّي الحال بأقل سعر','Gets the job done for less'],['أفضل توازن بين السعر والعمر','Best balance of price and life'],['نفس قطعة المصنع بالضبط','The exact factory part']];
+const TB=[['ماركة اقتصادية (مثال)','Economy brand (sample)'],['ماركة معروفة (مثال)','Known brand (sample)'],['قطعة الوكالة (مثال)','Dealer part (sample)']];
+
+/* mode: tow = goes to the workshop (pickup or drop off), home = we come to you, part = choose a grade, sub = wash plan */
+const S_=(k,ar,en,dar,den,p,i,mode,al)=>({k,n:[ar,en],d:[dar,den],p,i,mode,al:al||''});
+const CATS=[
+ {k:'periodic',n:['الصيانة الدورية','Routine service'],d:['زيت وفلاتر وسوائل، عندك بالبيت أو بالورشة','Oil, filters and fluids, at home or at the workshop'],i:'oil',items:[
+  'oil',
+  S_('per1','صيانة دورية كاملة','Full routine service','زيت وفلتر زيت وهواء ومكيف، مع فحص شامل','Oil, oil, air and cabin filters, plus a full check',390,'list','home','صيانة دورية سيرفس شامل service'),
+  S_('per2','تغيير زيت القير','Gearbox oil change','زيت القير الأوتوماتيك أو العادي','Automatic or manual gearbox oil',350,'cog','tow','زيت قير زيت الجير ناقل الحركة transmission fluid'),
+  S_('per3','تغيير ماء الرديتر','Coolant change','تفريغ وتعبئة سائل التبريد','Drain and refill the coolant',180,'temp','home','ماء رديتر سائل تبريد كولنت coolant'),
+  S_('per4','تغيير زيت الفرامل','Brake fluid change','يحسّن الفرامل ويحميها من الرطوبة','Better, safer braking',150,'disc','home','زيت فرامل سائل فرامل brake fluid'),
+  'air','acf','plug','belt']},
+ {k:'tires',n:['الكفرات','Tyres'],d:['كفرات جديدة وترصيص وميزان، وبنشر عند البيت','New tyres, balancing, alignment and puncture repair'],i:'tire',items:[
+  'tire',
+  S_('tr1','ترصيص وميزان','Balancing and alignment','ترصيص الكفرات الأربعة وضبط الميزانية','Balance all four and align the wheels',160,'tire','tow','ترصيص ميزان ميزانية وزن اذرعة alignment balancing'),
+  S_('tr2','بنشر عند البيت','Puncture repair at home','نرقّع الكفر أو نركّب الاحتياط','We patch the tyre or fit the spare',60,'tire','home','بنشر بنشري رقعة كفر مبنشر puncture flat'),
+  S_('tr3','تبديل أماكن الكفرات','Tyre rotation','يطوّل عمر الكفرات ويوزّع الاستهلاك','Spreads wear so tyres last longer',80,'repeat','home','تدوير كفرات تبديل كفرات rotation'),
+  S_('tr4','تعبئة نيتروجين','Nitrogen fill','ضغط ثابت أكثر في حر جدة','Steadier pressure in the Jeddah heat',40,'wind','home','نيتروجين نتروجين هواء كفرات nitrogen')]},
+ {k:'ac',n:['المكيف','Air conditioning'],d:['تعبئة فريون وفحص تسريب وتصليح','Gas refill, leak checks and repairs'],i:'ac',items:[
+  S_('ac1','تعبئة فريون','AC gas refill','مع فحص الضغط والتسريب','With pressure and leak check',180,'ac','home','فريون فريون غاز مكيف تعبئة مكيف المكيف ما يبرد ac gas freon'),
+  S_('ac2','فحص المكيف','AC check','نعرف ليش ما يبرد ونقولك السعر','We find why it is not cooling and quote you',99,'search','home','فحص مكيف ac check'),
+  S_('ac3','تنظيف ثلاجة المكيف','AC evaporator clean','يشيل الريحة ويقوّي البرودة','Removes smells and cools better',250,'ac','tow','ثلاجة مكيف تنظيف مكيف ريحة evaporator'),
+  S_('ac4','تصليح كمبروسر المكيف','AC compressor repair','بالورشة، والسعر بعد الفحص','At the workshop, priced after inspection',0,'cog','tow','كمبروسر كمبريسر ضاغط compressor'),
+  'acf']},
+ {k:'battery',n:['البطارية والكهرباء','Battery and electrics'],d:['بطارية جديدة عند بابك، واشتراك، وأعطال الكهرباء','A new battery at your door, jump starts and electrics'],i:'bat',items:[
+  'bat',
+  S_('el1','اشتراك بطارية (اشتراك كهرباء)','Jump start','السيارة ما تشتغل؟ نجيك ونشغّلها','Car will not start? We come and jump it',70,'bolt','home','اشتراك كهرباء اشتراك بطارية تشغيل jump start'),
+  S_('el2','فحص كهرباء السيارة','Electrical diagnosis','الدينمو والسلف والأسلاك','Alternator, starter and wiring',120,'bolt','home','كهرباء كهربائي دينمو سلف electrical'),
+  S_('el3','تصليح الدينمو أو السلف','Alternator or starter repair','بالورشة، والسعر بعد الفحص','At the workshop, priced after inspection',0,'bolt','tow','دينمو دينامو سلف ستارتر alternator starter'),
+  S_('el4','تصليح الأنوار','Lights repair','الأنوار الأمامية والخلفية والإشارات','Headlights, tail lights and indicators',90,'bulb','home','انوار اضاءة لمبة اشارات lights')]},
+ {k:'inspect',n:['الفحص','Inspections'],d:['فحص كمبيوتر وفحص قبل الشراء وتجهيز للفحص الدوري','Diagnostics, pre-purchase checks and inspection prep'],i:'search',items:[
+  S_('in1','فحص كمبيوتر','Computer diagnostic','نقرأ أعطال السيارة ونشرحها لك','We read the fault codes and explain them',99,'search','home','فحص كمبيوتر كمبيوتر لمبة الطبلون obd diagnostic'),
+  S_('in2','فحص قبل الشراء','Pre-purchase inspection','تشتري سيارة مستعملة؟ نفحصها لك كاملة بتقرير','Buying used? A full check with a report',299,'list','home','فحص قبل الشراء فحص سيارة مستعملة شراء سيارة pre purchase'),
+  S_('in3','تجهيز للفحص الدوري','Periodic inspection prep','نجهّزها قبل موعد الفحص الدوري ونصلّح اللي يوقفها','We get it ready for the official inspection',199,'shield','tow','الفحص الدوري فحص دوري موعد الفحص mvpi inspection'),
+  S_('in4','فحص قبل السفر','Pre-trip check','كفرات وزيوت وفرامل ومكيف قبل الطريق','Tyres, fluids, brakes and AC before a road trip',149,'road','home','فحص سفر قبل السفر طريق road trip')]},
+ {k:'mech',n:['الميكانيكا','Mechanical repair'],d:['مكينة وقير ومقدمة وفرامل، بالورشة','Engine, gearbox, suspension and brakes, at the workshop'],i:'engine',items:[
+  S_('me1','تصليح المكينة','Engine repair','تسريب زيت، صوت، ضعف عزم، أو حرارة','Leaks, noises, low power or overheating',0,'engine','tow','مكينة محرك ماكينة تسريب زيت engine'),
+  S_('me2','تصليح القير','Gearbox repair','القير يتأخر أو ينتع أو فيه صوت','Slipping, jerking or noisy gearbox',0,'cog','tow','قير جير ناقل حركة يرفس ينتع gearbox transmission'),
+  S_('me3','المقدمة والمساعدات','Suspension and steering','صوت طقطقة، رجّة، أو الدركسون ثقيل','Knocking, shaking or heavy steering',0,'shock','tow','مقدمة عفشة مساعدات دركسون طقطقة suspension steering'),
+  S_('me4','الفرامل كاملة','Brake service','فحمات وهوبات وسائل الفرامل','Pads, discs and brake fluid',250,'disc','tow','فرامل بريك صوت فرامل brakes'),
+  S_('me5','الحرارة والرديتر','Overheating and radiator','السيارة تسخن أو تفقد ماء','Running hot or losing coolant',0,'temp','tow','حرارة تسخين ترفع حرارة رديتر overheating'),
+  S_('me6','الشكمان (العادم)','Exhaust','صوت عالي أو ريحة عادم','Loud exhaust or fumes',0,'wind','tow','شكمان عادم دبة exhaust muffler'),
+  'shk','rad','disc']},
+ {k:'body',n:['السمكرة والدهان','Body and paint'],d:['طعجات وخدوش وصدامات وحوادث','Dents, scratches, bumpers and accident repair'],i:'paint',items:[
+  S_('bd1','سمكرة خفيفة بدون رش','Paintless dent repair','نعدّل الطعجات البسيطة عند بيتك','We pull out small dents at your home',150,'wrench','home','سمكرة طعجة طعجات بدون رش بدون دهان pdr dent'),
+  S_('bd2','إزالة الخدوش','Scratch removal','تلميع موضعي للخدوش الخفيفة','Local polish for light scratches',120,'spark','home','خدوش خدش شخط scratch'),
+  S_('bd3','تصليح ورش الصدام','Bumper repair and paint','شروخ أو خدوش عميقة في الصدام','Cracks or deep scratches on a bumper',450,'paint','tow','صدام صدامات رش صدام bumper'),
+  S_('bd4','دهان قطعة كاملة','Full panel paint','باب أو رفرف أو كبوت، بنفس لون المصنع','A door, fender or bonnet, factory colour',600,'paint','tow','دهان رش صبغ بخاخ باب رفرف كبوت paint'),
+  S_('bd5','إصلاح حادث','Accident repair','نستلم مع تقرير الحادث، والسعر بعد الفحص','We take the accident report and quote after inspection',0,'alert','tow','حادث حوادث صدمة تقرير نجم accident')]},
+ {k:'wash',n:['الغسيل والعناية','Wash and detailing'],d:['نجي لين بيتك، حتى آخر الليل','We come to your home, even late at night'],i:'wash',tint:'sky',items:[
+  S_('w1','غسيل خارجي','Exterior wash','البدي والكفرات والزجاج','Body, tyres and glass',39,'wash','home','غسيل خارجي غسيل سيارة wash'),
+  S_('w2','غسيل شامل داخلي وخارجي','Full wash, inside and out','مع المقاعد والطبلون والدعاسات','Seats, dashboard and mats included',69,'spark','home','غسيل شامل داخلي full wash'),
+  S_('w5','تنظيف داخلي عميق','Interior deep clean','تنظيف المقاعد والسقف والأرضية بالبخار','Steam clean of seats, roof and floor',249,'seat','home','تنظيف داخلي عميق ديتيلنق مقاعد بخار detailing'),
+  S_('w6','غسيل مكينة','Engine bay clean','تنظيف آمن لمكينة السيارة','Safe clean of the engine bay',89,'engine','home','غسيل مكينة غسيل محرك engine wash'),
+  S_('w3','تلميع','Polish','يرجّع لمعة السيارة','Brings back the shine',199,'spark','home','تلميع بوليش polish'),
+  S_('w7','اشتراك الغسيل الشهري','Monthly wash plan','غسلات بسعر ثابت كل شهر','Washes at a fixed price every month',109,'repeat','sub','اشتراك غسيل اشتراك شهري subscription')]},
+ {k:'protect',n:['الحماية والتظليل','Protection and tint'],d:['تظليل ونانو سيراميك وأفلام حماية','Tint, ceramic coating and protection film'],i:'shield',items:[
+  S_('pr1','تظليل','Window tint','عازل حراري بنسبة مسموحة نظاماً','Heat-blocking tint at a legal shade',350,'sun','tow','تظليل عازل حراري تضليل فلم زجاج tint'),
+  S_('pr2','نانو سيراميك','Ceramic coating','حماية ولمعة تدوم سنين (مثال)','Shine and protection for years (sample)',1200,'shield','tow','نانو سيراميك نانو سراميك ceramic coating'),
+  S_('pr3','فيلم حماية (PPF)','Paint protection film','حماية الصبغ من الحصى والخدوش','Shields paint from stones and scratches',2500,'film','tow','حماية ppf فيلم حماية بلاستك حماية الصبغ'),
+  S_('pr4','حماية الزجاج الأمامي','Windshield film','يقلل كسر الزجاج من الحصى','Helps the windshield survive stones',450,'film','tow','حماية زجاج امامي windshield'),
+  S_('pr5','حماية داخلية','Interior protection','للجلد والطبلون من الشمس','For leather and dashboard against sun',299,'seat','home','حماية جلد طبلون interior')]},
+ {k:'acc',n:['الإكسسوارات والتركيب','Accessories and installs'],d:['نركّبها لك عند بابك','Installed at your door'],i:'spark',items:[
+  S_('a1','كاميرا داش كام','Dash cam','أمامية وخلفية، مع التركيب','Front and rear, installed',249,'cam','home','داش كام كاميرا dash cam'),
+  S_('a2','إضاءة ليد','LED lights','لمبات أمامية وإضاءة داخلية','Headlight bulbs and interior lights',149,'bulb','home','ليد اضاءة لمبات led'),
+  S_('a3','سماعات ونظام صوت','Speakers and sound system','سماعات أبواب أو مضخم صوت','Door speakers or an amplifier',399,'spk','home','سماعات صوت مضخم سب ووفر speakers'),
+  S_('a4','شاشة كاربلاي وأندرويد','CarPlay and Android screen','شاشة كبيرة مع آبل كاربلاي وأندرويد أوتو','A big screen with Apple CarPlay and Android Auto',699,'screen','home','شاشة كاربلاي اندرويد carplay android auto'),
+  S_('a5','حساسات وكاميرا خلفية','Parking sensors and camera','تنبيه بالصوت وصورة واضحة وأنت ترجع','Beeps and a clear view when reversing',299,'cam','home','حساسات كاميرا خلفية ريوس parking sensors'),
+  S_('a6','دعاسات جانبية','Side steps','للسيارات العالية والجيبات','For SUVs and trucks',550,'steps','home','دعاسات جانبية درج سلم side steps'),
+  S_('a7','كفرات مقاعد ودعاسات','Seat covers and mats','على مقاس سيارتك','Made to fit your car',249,'seat','home','كفرات مقاعد تلبيس مقاعد دعاسات أرضية seat covers mats'),
+  S_('a8','جهاز تتبع GPS','GPS tracker','تعرف وين سيارتك من جوالك','See where your car is from your phone',199,'pin','home','تتبع جي بي اس gps tracker')]},
+ {k:'road',n:['خدمات الطريق','Roadside help'],d:['سطحة، بنزين، فتح سيارة، وكفر احتياط','Tow, fuel, lockout and spare tyre'],i:'tow',items:[
+  S_('rd1','سطحة نقل فقط','Tow only','ننقل سيارتك لأي مكان داخل جدة','We move your car anywhere in Jeddah',150,'tow','tow','سطحة سطحه ونش نقل سيارة tow truck'),
+  'el1',
+  S_('rd2','توصيل بنزين','Fuel delivery','خلص البنزين؟ نجيب لك لين مكانك','Out of fuel? We bring it to you',60,'fuel','home','بنزين وقود خلص البنزين fuel'),
+  S_('rd3','فتح السيارة','Car lockout','نسيت المفتاح داخل السيارة؟','Keys locked inside?',120,'key','home','فتح سيارة مفتاح نسيت المفتاح lockout'),
+  S_('rd4','تركيب الكفر الاحتياط','Spare tyre change','نركّب الاحتياط مكان المبنشر','We fit your spare in place of the flat',50,'tire','home','احتياط سبير كفر احتياطي spare')]}
+];
+
+const ISS=[['صوت بالفرامل','Brake noise'],['المكيف ما يبرد','AC not cooling'],['القير يتأخر','Gearbox slipping'],['لمبة بالطبلون','Dashboard warning light'],['السيارة ما تشتغل','Car will not start'],['السيارة تسخن','Overheating'],['صوت بالمقدمة','Suspension noise'],['تسريب زيت','Oil leak'],['رجّة وقت المشي','Shaking while driving'],['مشكلة كهرباء','Electrical problem'],['ما أدري، خلّ الفني يفحص','Not sure, let the tech check']];
+const WHEN=[['الحين','Now'],['بعد ساعتين','In 2 hours'],['بكرة الصبح','Tomorrow morning'],['بكرة العصر','Tomorrow afternoon']];
+const GETS=[['سعر ثابت مكتوب قبل الشغل','A fixed written price before work'],['فيديو من الفني يوريك العطل','A video from the technician showing the fault'],['صور قبل وبعد الإصلاح','Before and after photos'],['القطعة القديمة ترجع لك','Your old part comes back to you'],['السيارة ترجع لين باب البيت','The car comes back to your door']];
+const FLOW=[['tow',['سطحة','Pickup']],['video',['فيديو الفني','Tech video']],['tag',['سعر ثابت','Fixed price']],['cam',['صور قبل وبعد','Photos']],['door',['لين بابك','To your door']]];
+const SHOPS=[{n:['ورشة الركن (مثال)','Al Rukn Workshop (sample)'],a:['الصفا','Al Safa'],r:'4.8',spec:1},{n:['مركز المسار (مثال)','Al Masar Center (sample)'],a:['السامر','Al Samer'],r:'4.7'},{n:['ورشة الإتقان (مثال)','Al Itqan Workshop (sample)'],a:['الفيصلية','Al Faisaliyah'],r:'4.6'}];
+
+/* Order steps per type. Shared by the app and the admin page. */
+const STEPS={
+ repair:[
+  {t:['استلمنا طلبك','Order received'],d:['جاري ترتيب السطحة','Arranging the tow truck']},
+  {t:['السطحة في الطريق لك','Tow truck on the way'],d:['السائق جايك','The driver is on the way']},
+  {t:['استلمنا سيارتك','Car picked up'],d:['تتصوّر السيارة من كل الجهات قبل التحميل','Photographed from every side before loading']},
+  {t:['الفحص في الورشة','Inspection at the workshop'],d:['الفني يصوّر لك العطل بالفيديو','The technician films the fault for you']},
+  {t:['السعر بانتظار موافقتك','Price waiting for your OK'],d:['السعر ثابت ومكتوب، ما يزيد','Fixed and written, it will not go up']},
+  {t:['جاري الإصلاح','Repair in progress'],d:['صور قبل وبعد توصلك هنا','Before and after photos land here']},
+  {t:['سيارتك راجعة لك','Your car is on its way back'],d:['القطعة القديمة ترجع معك','Your old part comes back with you']},
+  {t:['تم التسليم','Delivered'],d:['الضمان على القطع والشغل (مثال)','Warranty on parts and labour (sample)']}],
+ part:[
+  {t:['استلمنا طلبك','Order received'],d:['نأكد توفر القطعة','Checking the part is in stock']},
+  {t:['تأكد الموعد','Time confirmed'],d:['القطعة محجوزة لك','The part is reserved for you']},
+  {t:['الفني في الطريق','Technician on the way'],d:['جايب القطعة معه','Bringing the part']},
+  {t:['جاري التركيب','Fitting in progress'],d:['يصوّر لك العلبة قبل التركيب','Photographs the box before fitting']},
+  {t:['تم','Done'],d:['شكراً لك','Thank you']}],
+ service:[
+  {t:['استلمنا طلبك','Order received'],d:['نرتّب لك الفني','Arranging your technician']},
+  {t:['تأكد الموعد','Time confirmed'],d:['نذكّرك قبل الموعد','We remind you before the time']},
+  {t:['الفني في الطريق','Technician on the way'],d:['يوصل لعنوانك','Heading to your address']},
+  {t:['جاري التنفيذ','In progress'],d:['صور قبل وبعد توصلك','Before and after photos come to you']},
+  {t:['تم','Done'],d:['شكراً لك','Thank you']}],
+ sub:[
+  {t:['استلمنا طلب الاشتراك','Plan request received'],d:['نرتّب جدولك','Setting up your schedule']},
+  {t:['تأكد الاشتراك','Plan confirmed'],d:['أول غسلة بموعدها','First wash on schedule']},
+  {t:['الاشتراك شغّال','Plan active'],d:['غسلاتك بموعدها كل أسبوع','Your washes run every week']}]
+};
+
+const TIMES=[['9:00 ص','9:00 AM'],['12:00 م','12:00 PM'],['4:00 م','4:00 PM'],['6:00 م','6:00 PM'],['8:00 م','8:00 PM'],['10:00 م','10:00 PM'],['11:30 م','11:30 PM',1],['12:30 ص','12:30 AM',1],['1:30 ص','1:30 AM',1]];
+const PLANS=[{k:'p4',n:['4 غسلات بالشهر','4 washes a month'],d:['غسلة كل أسبوع','One wash a week'],p:199,c:4},{k:'p8',n:['8 غسلات بالشهر','8 washes a month'],d:['مرتين بالأسبوع','Twice a week'],p:349,c:8},{k:'p2',n:['غسلتين بالشهر','2 washes a month'],d:['كل أسبوعين','Every two weeks'],p:109,c:2}];
+const AREAS=[['الروضة','Al Rawdah'],['الصفا','Al Safa'],['السامر','Al Samer'],['النعيم','Al Naeem'],['الزهراء','Al Zahra'],['الشاطئ','Al Shati'],['الحمراء','Al Hamra'],['السلامة','Al Salamah'],['البوادي','Al Bawadi'],['الفيصلية','Al Faisaliyah'],['الربوة','Al Rabwah'],['المروة','Al Marwah'],['النسيم','Al Naseem'],['الأجاويد','Al Ajawid'],['أبحر الشمالية','North Obhur'],['أبحر الجنوبية','South Obhur'],['الحمدانية','Al Hamdaniyah'],['الرحاب','Al Rehab'],['العزيزية','Al Aziziyah'],['مشرفة','Mushrifah'],['النهضة','Al Nahdah'],['المحمدية','Al Mohammadiyah'],['الخالدية','Al Khalidiyah'],['الأندلس','Al Andalus'],['البساتين','Al Basateen'],['الصواري','Al Sawari'],['الياقوت','Al Yaqoot'],['الرياض','Al Riyadh'],['طيبة','Taibah'],['الأمير فواز','Prince Fawaz']];
+const POPULAR=['oil','tire','pr1','bat','w2','in2','ac1','in1'];
+
+window.DAB={BR,YEARS,TOW,PT,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR};
+})();

@@ -1,0 +1,13 @@
+{
+  "name": "dabbetha-web",
+  "private": true,
+  "type": "module",
+  "description": "Dabbetha (ضبّطها) trial web app: saved test orders and an admin view",
+  "scripts": {
+    "dev": "node dev/server.mjs",
+    "test": "node dev/api-test.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  }
+}

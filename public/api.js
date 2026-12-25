@@ -1,0 +1,70 @@
+/* ضبّطها: talks to the server (/api/...). When there is no server, as in a
+   private preview, it keeps orders in this browser so every screen still works. */
+(function(){
+const mem={};
+const LS={
+ get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return k in mem?mem[k]:d}},
+ set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{mem[k]=v}}
+};
+const STEPCOUNT={repair:8,part:5,service:5,sub:3};
+const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[b%62]).join('')};
+
+async function call(method,url,body,headers={}){
+ const r=await fetch(url,{method,headers:{'content-type':'application/json',...headers},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+ let j={};try{j=await r.json()}catch{}
+ if(!r.ok){const e=new Error(j.error||('http_'+r.status));e.status=r.status;e.fields=j.fields||[];throw e}
+ return j;
+}
+
+/* preview backend: same answers as the server, kept in this browser */
+const MK='dab_preview_orders';
+const mock={
+ all(){return LS.get(MK,[])}, save(a){LS.set(MK,a)},
+ create(b){
+  const f=[];const c=b.contact||{};
+  const ph=String(c.phone||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-()+]/g,'').replace(/^00966|^966/,'0').replace(/^5(\d{8})$/,'05$1');
+  if(!c.name||c.name.trim().length<2)f.push('name');if(!/^05\d{8}$/.test(ph))f.push('phone');if(!c.area||c.area.trim().length<2)f.push('area');if(b.terms!==true)f.push('terms');
+  if(f.length){const e=new Error('invalid');e.status=400;e.fields=f;throw e}
+  const now=new Date().toISOString(),token=rnd(24);
+  const o={id:rnd(16),code:String(10000+Math.floor(Math.random()*90000)),type:b.type,title:b.title,details:b.details||{},estimate:b.estimate??null,contact:{name:c.name.trim(),phone:ph,area:c.area,address:c.address||''},towAck:!!b.towAck,step:0,cancelled:false,adminNote:'',adminPrice:null,approvedAt:null,history:[{step:0,at:now}],createdAt:now,updatedAt:now,_t:token};
+  const a=this.all();a.unshift(o);this.save(a);
+  return {order:strip(o),token};
+ },
+ mine(items){const a=this.all();return {orders:items.map(it=>a.find(o=>o.id===it.id&&o._t===it.token)).filter(Boolean).map(strip)}},
+ approve(id,token){const a=this.all(),o=a.find(x=>x.id===id&&x._t===token);if(!o){const e=new Error('not_found');e.status=404;throw e}
+  if(o.type!=='repair'||o.step!==4||o.cancelled){const e=new Error('not_waiting');e.status=409;throw e}
+  const now=new Date().toISOString();o.step=5;o.approvedAt=now;o.updatedAt=now;o.history.push({step:5,at:now,by:'customer'});this.save(a);return {order:strip(o)}},
+ list(){return {orders:this.all().map(({_t,...o})=>o)}},
+ update(id,p){const a=this.all(),o=a.find(x=>x.id===id);if(!o){const e=new Error('not_found');e.status=404;throw e}const now=new Date().toISOString();
+  if(Number.isInteger(p.step)){const s=Math.max(0,Math.min(p.step,(STEPCOUNT[o.type]||5)-1));if(s!==o.step){o.step=s;o.history.push({step:s,at:now,by:'admin'})}}
+  if(typeof p.cancelled==='boolean')o.cancelled=p.cancelled;
+  if(typeof p.adminNote==='string')o.adminNote=p.adminNote.slice(0,400);
+  if('adminPrice' in p){const n=Number(p.adminPrice);o.adminPrice=p.adminPrice===null||p.adminPrice===''||!isFinite(n)?null:Math.round(n)}
+  o.updatedAt=now;this.save(a);const {_t,...s}=o;return {order:s}},
+ del(id){this.save(this.all().filter(o=>o.id!==id));return {ok:true}}
+};
+function strip(o){const {_t,contact,...r}=o;return {...r,contact:{name:contact.name}}}
+
+const API={
+ mode:'preview', adminReady:false,
+ async init(){
+  try{
+   const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),3000);
+   const r=await fetch('/api/health',{cache:'no-store',signal:ctl.signal});clearTimeout(t);
+   const j=await r.json();if(r.ok&&j.app==='dabbetha'){this.mode='live';this.adminReady=!!j.admin}
+  }catch{}
+  return this.mode;
+ },
+ live(){return this.mode==='live'},
+ async create(b){return this.live()?call('POST','/api/orders',b):mock.create(b)},
+ async mine(items){if(!items.length)return {orders:[]};return this.live()?call('POST','/api/orders/mine',{items}):mock.mine(items)},
+ async approve(id,token){return this.live()?call('POST',`/api/orders/${encodeURIComponent(id)}/approve`,{token}):mock.approve(id,token)},
+ admin:{
+  async list(key){return API.live()?call('GET','/api/admin/orders',null,{'x-admin-key':key}):mock.list()},
+  async update(key,id,p){return API.live()?call('PATCH',`/api/admin/orders/${encodeURIComponent(id)}`,p,{'x-admin-key':key}):mock.update(id,p)},
+  async del(key,id){return API.live()?call('DELETE',`/api/admin/orders/${encodeURIComponent(id)}`,null,{'x-admin-key':key}):mock.del(id)}
+ },
+ LS
+};
+window.DabAPI=API;
+})();

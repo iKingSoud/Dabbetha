@@ -1,0 +1,198 @@
+// Shared order logic for the Dabbetha trial app.
+// Pure functions that take a key/value `store` with get/setJSON/list/delete,
+// so the same code runs on Netlify Blobs and in the local test server.
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+
+export const TYPES = ["repair", "part", "service", "sub"];
+// Step counts per order type (index of the last step = done).
+export const STEPS = { repair: 8, part: 5, service: 5, sub: 3 };
+const MAX_LIST = 500;
+
+const env = (k) => {
+  try { const v = globalThis.Netlify?.env?.get(k); if (v != null) return v; } catch {}
+  return process.env[k];
+};
+
+export const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+
+const toLatinDigits = (s) =>
+  String(s).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+
+export function normPhone(p) {
+  let s = toLatinDigits(p || "").replace(/[\s\-()+]/g, "");
+  if (s.startsWith("00966")) s = "0" + s.slice(5);
+  else if (s.startsWith("966")) s = "0" + s.slice(3);
+  else if (/^5\d{8}$/.test(s)) s = "0" + s;
+  return /^05\d{8}$/.test(s) ? s : null;
+}
+
+const clean = (v, max) => {
+  if (typeof v !== "string") return "";
+  return v.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+};
+const pair = (v, max = 120) =>
+  Array.isArray(v) ? [clean(v[0], max), clean(v[1] ?? v[0], max)] : [clean(v, max), clean(v, max)];
+
+const hash = (t) => createHash("sha256").update(String(t)).digest("hex");
+const sameHash = (a, b) => {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && timingSafeEqual(x, y);
+};
+
+function newCode() {
+  const n = randomBytes(3).readUIntBE(0, 3) % 90000 + 10000;
+  return String(n);
+}
+
+// Strip private fields before sending to a customer.
+function forCustomer(o) {
+  const { tokenHash, contact, ip, ...rest } = o;
+  return { ...rest, contact: { name: contact?.name } };
+}
+
+export function validateNew(body) {
+  const errors = [];
+  if (!body || typeof body !== "object") return { errors: ["body"] };
+  const type = TYPES.includes(body.type) ? body.type : null;
+  if (!type) errors.push("type");
+  const c = body.contact || {};
+  const name = clean(c.name, 60);
+  if (name.length < 2) errors.push("name");
+  const phone = normPhone(c.phone);
+  if (!phone) errors.push("phone");
+  const area = clean(c.area, 60);
+  if (area.length < 2) errors.push("area");
+  const address = clean(c.address, 200);
+  if (body.terms !== true) errors.push("terms");
+  const title = pair(body.title, 80);
+  if (!title[0]) errors.push("title");
+  const d = body.details && typeof body.details === "object" ? body.details : {};
+  const details = {};
+  for (const [k, v] of Object.entries(d).slice(0, 20)) {
+    const key = clean(k, 30).replace(/[^a-zA-Z0-9_]/g, "");
+    if (!key) continue;
+    if (typeof v === "number" && Number.isFinite(v)) details[key] = Math.max(0, Math.min(v, 1e6));
+    else if (typeof v === "boolean") details[key] = v;
+    else details[key] = pair(v, 300);
+  }
+  const estimate = Number.isFinite(body.estimate) ? Math.max(0, Math.min(Math.round(body.estimate), 1e6)) : null;
+  return {
+    errors,
+    order: { type, title, details, estimate, contact: { name, phone, area, address }, towAck: body.towAck === true },
+  };
+}
+
+export async function createOrder(store, body, ip = "") {
+  const { errors, order } = validateNew(body);
+  if (errors.length) return json({ error: "invalid", fields: errors }, 400);
+  const id = randomBytes(12).toString("base64url");
+  const token = randomBytes(24).toString("base64url");
+  const now = new Date().toISOString();
+  const rec = {
+    ...order,
+    id,
+    code: newCode(),
+    step: 0,
+    cancelled: false,
+    adminNote: "",
+    adminPrice: null,
+    approvedAt: null,
+    history: [{ step: 0, at: now }],
+    createdAt: now,
+    updatedAt: now,
+    tokenHash: hash(token),
+    ip: ip ? hash(ip).slice(0, 16) : "",
+  };
+  await store.setJSON(`o/${id}`, rec);
+  return json({ order: forCustomer(rec), token }, 201);
+}
+
+// Customer reads their own orders: list of {id, token}.
+export async function readMine(store, items) {
+  if (!Array.isArray(items)) return json({ error: "invalid" }, 400);
+  const out = [];
+  for (const it of items.slice(0, 50)) {
+    if (!it || typeof it.id !== "string" || typeof it.token !== "string") continue;
+    if (!/^[\w-]{10,40}$/.test(it.id)) continue;
+    const o = await store.get(`o/${it.id}`, { type: "json" });
+    if (o && sameHash(o.tokenHash, hash(it.token))) out.push(forCustomer(o));
+  }
+  return json({ orders: out });
+}
+
+// Customer approves the price on a repair order that waits for it (step 4).
+export async function approve(store, id, token) {
+  if (typeof id !== "string" || !/^[\w-]{10,40}$/.test(id)) return json({ error: "not_found" }, 404);
+  const o = await store.get(`o/${id}`, { type: "json" });
+  if (!o || !sameHash(o.tokenHash, hash(token || ""))) return json({ error: "not_found" }, 404);
+  if (o.type !== "repair" || o.step !== 4 || o.cancelled) return json({ error: "not_waiting" }, 409);
+  const now = new Date().toISOString();
+  o.step = 5;
+  o.approvedAt = now;
+  o.updatedAt = now;
+  o.history.push({ step: 5, at: now, by: "customer" });
+  await store.setJSON(`o/${id}`, o);
+  return json({ order: forCustomer(o) });
+}
+
+export function adminConfigured() {
+  const p = env("ADMIN_PASSWORD");
+  return typeof p === "string" && p.length >= 8;
+}
+
+export function checkAdmin(req) {
+  const p = env("ADMIN_PASSWORD");
+  if (typeof p !== "string" || p.length < 8) return "not_configured";
+  const given = req.headers.get("x-admin-key") || "";
+  return sameHash(hash(given), hash(p)) ? "ok" : "denied";
+}
+
+export async function adminList(store) {
+  const { blobs } = await store.list({ prefix: "o/" });
+  const keys = blobs.map((b) => b.key).slice(0, MAX_LIST);
+  const orders = (await Promise.all(keys.map((k) => store.get(k, { type: "json" })))).filter(Boolean);
+  orders.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  return json({ orders: orders.map(({ tokenHash, ip, ...o }) => o) });
+}
+
+export async function adminUpdate(store, id, body) {
+  if (typeof id !== "string" || !/^[\w-]{10,40}$/.test(id)) return json({ error: "not_found" }, 404);
+  const o = await store.get(`o/${id}`, { type: "json" });
+  if (!o) return json({ error: "not_found" }, 404);
+  const now = new Date().toISOString();
+  if (body && Number.isInteger(body.step)) {
+    const max = (STEPS[o.type] || 5) - 1;
+    const s = Math.max(0, Math.min(body.step, max));
+    if (s !== o.step) { o.step = s; o.history.push({ step: s, at: now, by: "admin" }); }
+  }
+  if (body && typeof body.cancelled === "boolean" && body.cancelled !== o.cancelled) {
+    o.cancelled = body.cancelled;
+    o.history.push({ step: o.step, at: now, by: "admin", cancelled: o.cancelled });
+  }
+  if (body && typeof body.adminNote === "string") o.adminNote = clean(body.adminNote, 400);
+  if (body && "adminPrice" in body) {
+    const p = Number(body.adminPrice);
+    o.adminPrice = body.adminPrice === null || body.adminPrice === "" || !Number.isFinite(p) ? null : Math.max(0, Math.min(Math.round(p), 1e6));
+  }
+  o.history = o.history.slice(-40);
+  o.updatedAt = now;
+  await store.setJSON(`o/${id}`, o);
+  const { tokenHash, ip, ...safe } = o;
+  return json({ order: safe });
+}
+
+export async function adminDelete(store, id) {
+  if (typeof id !== "string" || !/^[\w-]{10,40}$/.test(id)) return json({ error: "not_found" }, 404);
+  await store.delete(`o/${id}`);
+  return json({ ok: true });
+}
+
+export async function readBody(req, max = 20000) {
+  const t = await req.text();
+  if (t.length > max) throw new Error("too_large");
+  return JSON.parse(t || "{}");
+}
