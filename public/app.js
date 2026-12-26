@@ -1,7 +1,7 @@
 /* ضبّطها: app screens and behaviour */
 (function(){
 const D=window.DAB, API=window.DabAPI, LS=API.LS;
-const {BR,YEARS,TOW,PT,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR}=D;
+const {BR,YEARS,TOW,PT,FIX,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR}=D;
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -103,13 +103,14 @@ const PAD=w=>`<svg viewBox="0 0 120 56" aria-hidden="true"><rect x="10" y="8" wi
 /* ---------- catalog helpers ---------- */
 const ITEMS={};
 CATS.forEach(c=>c.items.forEach(x=>{if(typeof x==='string'){if(!ITEMS[x])ITEMS[x]={part:1,k:x,cat:c.k}}else if(!ITEMS[x.k])ITEMS[x.k]={...x,cat:c.k}}));
+Object.entries(FIX).forEach(([k,f])=>{const c=ITEMS[k]&&ITEMS[k].cat;f.parts.forEach(p=>{if(PT[p]&&!ITEMS[p])ITEMS[p]={part:1,k:p,cat:c}})});
 const resolve=x=>typeof x==='string'?(PT[x]?{part:1,k:x,cat:ITEMS[x]&&ITEMS[x].cat}:ITEMS[x]):x;
 const itemName=it=>it.part?PT[it.k].s:it.n;
 const itemDesc=it=>it.part?[`${PT[it.k].n[0]} · 3 درجات`,`${PT[it.k].n[1]} · 3 grades`]:it.d;
 const itemIcon=it=>it.part?PT[it.k].i:it.i;
 const partPrice=(k,i)=>r5(PT[k].p[i]*fac());
 const itemFrom=it=>it.part?partPrice(it.k,0):it.p;
-const modeTxt=it=>it.part?L('توصيل أو تركيب عند البيت','Delivered or fitted at home'):it.mode==='tow'?L('بالورشة، نشيلها بالسطحة','At the workshop, with pickup'):it.mode==='sub'?L('اشتراك شهري','Monthly plan'):L('نجيك لين بيتك','We come to you');
+const modeTxt=it=>it.part?(PT[it.k].shop?L('توصيل أو تركيب بالورشة','Delivered or fitted at the workshop'):L('توصيل أو تركيب عند البيت','Delivered or fitted at home')):it.mode==='tow'?L('بالورشة، نشيلها بالسطحة','At the workshop, with pickup'):it.mode==='sub'?L('اشتراك شهري','Monthly plan'):L('نجيك لين بيتك','We come to you');
 const catOf=k=>CATS.find(c=>c.k===k);
 /* three service groups, each with one fixed colour everywhere in the app */
 const GROUPS=[
@@ -225,7 +226,10 @@ function bindSearch(){const inp=$('#sq');if(!inp)return;
 }
 
 /* repair */
-function newRep(){return {issues:[],note:'',mode:'tow',when:0,shop:0,tow:null,ack:false}}
+const curFix=()=>S.pre&&FIX[S.pre.k]||null;
+const curISS=()=>(curFix()||{}).iss||ISS;
+const partNames=r=>(r.parts||[]).map(k=>{const it=resolve(k);return it?X(itemName(it)):''}).filter(Boolean).join(L('، ',', '));
+function newRep(){return {issues:[],parts:[],note:'',mode:'tow',when:0,shop:0,tow:null,ack:false}}
 const curTow=()=>S.rep.tow||recTow();
 const towsHTML=()=>{const t=curTow(),rc=recTow(),low=isLow();
  return TOW.map(o=>{const bad=low&&o.k==='flat';return `<button class="opt${t===o.k?' sel':''}" data-a="tow" data-v="${o.k}"><span class="opt-h"><b>${X(o.n)}</b>${o.k===rc?`<span class="badge">${L('ننصح فيه','Recommended')}</span>`:''}${o.extra?`<span class="tag">${L('خيار إضافي','Optional extra')}</span>`:''}<span class="pr2">${P(o.p)}</span></span><span class="mute sm">${X(o.d)}</span>${bad?`<span class="warnline">${ic('alert',16)}${S.rep.ack?L('ما تناسب سيارتك، واخترتها على مسؤوليتك','Not suitable for your car, chosen at your own risk'):L('ما تناسب سيارتك لأنها منخفضة','Not suitable, your car sits low')}</span>`:''}</button>`}).join('')};
@@ -234,8 +238,11 @@ const repTotLabel=()=>S.pre&&S.pre.p?(S.rep.mode==='tow'?L('الخدمة وال�
 R.repair=()=>{if(!S.rep)S.rep=newRep();const r=S.rep,pre=S.pre;
 $('#s-repair').innerHTML=HD(pre?X(pre.n):L('طلب صيانة بالسطحة','Repair with pickup'))+`<div class="body">${carLine()}
 ${pre?`<div class="card carline" style="margin-top:10px">${ic(pre.i,26)}<span><span class="mute xs">${L('الخدمة','Service')}</span><b>${X(pre.n)}</b><span class="mute xs">${X(pre.d)}${pre.p?` · ${L('من ','From ')}${P(pre.p)}`:` · ${L('السعر بعد الفحص','Priced after inspection')}`}</span></span><button class="lnk" data-a="unpre">${L('شيلها','Remove')}</button></div>`:''}
-<h3 class="sec">${pre?L('تبي تضيف ملاحظة؟','Anything to add?'):L('وش المشكلة؟','What is wrong?')}</h3>
-<div class="chips">${ISS.map((x,i)=>{const on=r.issues.includes(i);return `<button class="chip${on?' sel':''}" data-a="issue" data-v="${i}" aria-pressed="${on}">${X(x)}</button>`}).join('')}</div>
+<h3 class="sec">${!pre?L('وش المشكلة؟','What is wrong?'):curFix()&&curFix().q?L('وش يهمك؟','What matters to you?'):L('وش تلاحظ في السيارة؟','What do you notice?')}</h3>
+<div class="chips">${curISS().map((x,i)=>{const on=r.issues.includes(i);return `<button class="chip${on?' sel':''}" data-a="issue" data-v="${i}" aria-pressed="${on}">${X(x)}</button>`}).join('')}</div>
+${pre&&curFix()&&curFix().parts.length?`<h3 class="sec">${curFix().q?L('خدمات قريبة منها','Related services'):L('القطع الخاصة فيها','Parts for this job')}</h3>
+<p class="mute sm" style="margin:-4px 0 8px">${curFix().q?L('اختر لو تبي نضيفها لطلبك (اختياري)','Pick any to add to your order (optional)'):L('حدد اللي تبي نغيّره، والسعر النهائي يتأكد بعد الفحص (اختياري)','Mark what you want replaced. The final price is confirmed after inspection (optional)')}</p>
+<div class="gin plist${tn(pre.cat)}">${curFix().parts.map(k=>{const it=resolve(k);if(!it)return '';const f=itemFrom(it),on=r.parts.includes(k);return `<button class="gi pk${on?' sel':''}" data-a="rpart" data-v="${k}" aria-pressed="${on}"><i>${ic(itemIcon(it),22)}</i><span><b>${X(itemName(it))}</b><small>${f?L('من ','From ')+P(f):L('السعر بعد الفحص','Priced after inspection')}${it.part?' · '+L('3 درجات','3 grades'):''}</small></span><em class="ck">${ic('check',16)}</em></button>`}).join('')}</div>`:''}
 <textarea id="note" class="field" rows="3" maxlength="300" placeholder="${L('اكتب لنا أكثر (اختياري)','Tell us more (optional)')}" aria-label="${L('ملاحظات','Notes')}" style="margin-top:12px">${esc(r.note)}</textarea>
 <h3 class="sec">${L('كيف توصل السيارة للورشة؟','How does the car get there?')}</h3>
 <div class="seg"><button class="${r.mode==='tow'?'sel':''}" data-a="rmode" data-v="tow">${L('السطحة تاخذها','We tow it')}<br><span class="xs">${L('من عنوانك','From your address')}</span></button><button class="${r.mode==='self'?'sel':''}" data-a="rmode" data-v="self">${L('أوصلها بنفسي','I drive it in')}<br><span class="xs">${L('بدون سطحة','No tow')}</span></button></div>
@@ -309,8 +316,8 @@ ${hasCar()?`<div class="card carline">${ic(p.i,26)}<span><b>${X(p.n)}</b><span c
 <div class="stack" id="tiersL">${[0,1,2].map(i=>tierHTML(p,i,t,rt)).join('')}</div>
 ${hasCar()?'':'<!--'}<p class="why">${ic('spark',18)}<span><b>${L('ليش ننصح بالـ','Why')} ${X(TN[rt])}${L('؟',' is recommended:')}</b> ${recWhy(rt)}</span></p>${hasCar()?'':'-->'}
 <h3 class="sec">${L('التركيب','Installation')}</h3>
-<div class="seg"><button class="${S.inst?'sel':''}" data-a="inst" data-v="1">${L('مع التركيب عند البيت','Fitted at home')}<br>${p.inst?'+'+P(p.inst):L('مجاناً','Free')}</button><button class="${S.inst?'':'sel'}" data-a="inst" data-v="0">${L('توصيل بس','Delivery only')}<br>${L('بدون تركيب','No fitting')}</button></div>
-<p class="mute sm" style="margin-top:10px">${L('الفني يستلم القطعة من محل قطع موثوق، يصوّر لك العلبة، ويركّبها عند بيتك.','The technician collects the part from a trusted shop, photographs the box, and fits it at your home.')}</p>
+<div class="seg"><button class="${S.inst?'sel':''}" data-a="inst" data-v="1">${p.shop?L('مع التركيب بالورشة','Fitted at the workshop'):L('مع التركيب عند البيت','Fitted at home')}<br>${p.inst?'+'+P(p.inst):L('مجاناً','Free')}</button><button class="${S.inst?'':'sel'}" data-a="inst" data-v="0">${L('توصيل بس','Delivery only')}<br>${L('بدون تركيب','No fitting')}</button></div>
+<p class="mute sm" style="margin-top:10px">${p.shop?L('هذي القطعة تنركّب بالورشة. نرتّب معك السطحة أو توصلها بنفسك، ونصوّر لك العلبة قبل التركيب.','This part is fitted at the workshop. We arrange a pickup or you drive in, and we photograph the box before fitting.'):L('الفني يستلم القطعة من محل قطع موثوق، يصوّر لك العلبة، ويركّبها عند بيتك.','The technician collects the part from a trusted shop, photographs the box, and fits it at your home.')}</p>
 </div><div class="foot"><span class="tot"><span class="mute xs">${L('المجموع (تقريبي)','Total (estimate)')}</span><b id="ptot">${P(partTotal())}</b></span><button class="btn" style="flex:1" data-a="bookPart">${L('اختر الموعد','Pick a time')}</button></div>`};
 
 /* wash plan */
@@ -513,7 +520,8 @@ const A={
  grp:v=>{S.grp=S.grp===v?null:v;renderGroup(true)},
  item:v=>openItem(v),
  repair:()=>{S.pre=null;S.rep=newRep();go('repair')},
- unpre:()=>{S.pre=null;R.repair()},
+ unpre:()=>{S.pre=null;S.rep.issues=[];S.rep.parts=[];R.repair()},
+ rpart:(v,b)=>{const r=S.rep,k=r.parts.indexOf(v);if(k<0)r.parts.push(v);else r.parts.splice(k,1);b.classList.toggle('sel',k<0);b.setAttribute('aria-pressed',k<0)},
  sres:v=>{const e=SR[+v];if(e)pickResult(e)},
  sclear:()=>{S.sq='';const i=$('#sq');if(i){i.value='';i.focus()}$('.sx').hidden=true;renderSearch()},
  issue:(v,b)=>{const i=+v,k=S.rep.issues.indexOf(i);if(k<0)S.rep.issues.push(i);else S.rep.issues.splice(k,1);b.classList.toggle('sel',k<0);b.setAttribute('aria-pressed',k<0)},
@@ -529,11 +537,12 @@ const A={
   const T=TOW.find(x=>x.k===curTow()),sh=SHOPS[r.shop],pre=S.pre;
   const details={...carDetails(),mode:r.mode,shop:sh.n,when:WHEN[r.when]};
   if(pre)details.service=pre.n;
-  if(r.issues.length)details.issues=both(()=>r.issues.map(i=>X(ISS[i])).join(L('، ',', ')));
+  const IS=curISS();if(r.issues.length)details.issues=both(()=>r.issues.map(i=>X(IS[i])).join(L('، ',', ')));
+  if(r.parts.length)details.parts=both(()=>partNames(r));
   if(r.note)details.note=[r.note,r.note];
   if(r.mode==='tow')details.tow=T.n;else details.tow=['أوصلها بنفسي','I drive it in'];
   checkout({type:'repair',title:pre?pre.n:['صيانة بالسطحة','Repair with pickup'],estimate:repTotal()||null,towAck:r.mode==='tow'&&curTow()==='flat'&&isLow(),
-   summary:[cname(),r.mode==='tow'?X(T.n):L('توصلها بنفسك','You drive it in'),X(sh.n),X(WHEN[r.when])].concat(r.issues.length?[r.issues.map(i=>X(ISS[i])).join(L('، ',', '))]:[]),details,
+   summary:[cname(),r.mode==='tow'?X(T.n):L('توصلها بنفسك','You drive it in'),X(sh.n),X(WHEN[r.when])].concat(r.issues.length?[r.issues.map(i=>X(IS[i])).join(L('، ',', '))]:[]).concat(r.parts.length?[partNames(r)]:[]),details,
    after:()=>{S.rep=newRep();S.pre=null}})},
  coTerms:(v,b)=>{const p=$('#co-pol');p.hidden=!p.hidden},
  coSubmit:()=>submitCO(),

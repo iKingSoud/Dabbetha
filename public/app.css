@@ -317,3 +317,8 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .gtag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--tc);background:var(--tcbg);border:1px solid var(--tcl);padding:3px 10px 3px 4px;border-radius:20px;margin:2px 0 6px}
 [dir=ltr] .gtag{padding:3px 4px 3px 10px}
 .gtag i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center}
+/* a service's own parts, pick to add */
+.gin.plist{padding:6px;border-color:var(--tcl)}
+.gi.pk .ck{width:26px;height:26px;border-radius:9px;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent;flex:none;font-style:normal}
+.gi.pk.sel{background:var(--tcbg)}
+.gi.pk.sel .ck{background:var(--tc);border-color:var(--tc);color:var(--bg)}
