@@ -251,7 +251,7 @@ const zoneHTML=()=>{const r=S.rep,z=zone();return `<div class="zseg" role="group
 ${z&&z.iss.length?`<div class="chips zchips">${z.iss.map((x,i)=>{const on=r.issues.includes(i);return `<span class="pc${on?' sel':''}"><button class="pcl" data-a="issue" data-v="${i}" aria-pressed="${on}">${X(x.n)}</button><button class="pcs" data-a="snd" data-v="${x.snd}" aria-label="${L('اسمع الصوت','Hear the sound')}">${ic('vol',18)}</button></span>`}).join('')}</div><p class="mute xs zhint">${ic('vol',14)} ${L('اضغط السماعة تسمع صوت تقريبي للتوضيح','Tap the speaker to hear a rough example')}</p>`:''}
 <div id="zl">${zLine()}</div>`};
 const partNames=r=>(r.parts||[]).map(k=>{const it=resolve(k);return it?X(itemName(it)):''}).filter(Boolean).join(L('، ',', '));
-function newRep(){return {paper:'full',zone:null,issues:[],parts:[],note:'',mode:'tow',when:0,shop:0,tow:null,ack:false}}
+function newRep(){return {wnow:false,wd:firstDay('shop'),wh:null,paper:'full',zone:null,issues:[],parts:[],note:'',mode:'tow',when:0,shop:0,tow:null,ack:false}}
 const curTow=()=>S.rep.tow||recTow();
 /* tow price: fixed, from the customer's district to the workshop */
 const areaAr=a=>{const f=AREAS.find(x=>x[0]===a||x[1]===a);return f?f[0]:null};
@@ -285,7 +285,7 @@ ${r.mode==='tow'&&hasCar()?`<h3 class="sec">${L('نوع السطحة','Tow truck
 <p class="mute sm" style="margin:-4px 0 10px">${L('اخترنا لك المناسب لسيارتك، وتقدر تغيّر.','We picked the right one for your car. You can change it.')}</p>
 <div id="tows" class="stack">${towsHTML()}</div>`:''}
 <h3 class="sec">${L('متى؟','When?')}</h3>
-<div class="chips">${WHEN.map((x,i)=>`<button class="chip${r.when===i?' sel':''}" data-a="rpick" data-v="when:${i}" aria-pressed="${r.when===i}">${X(x)}</button>`).join('')}</div>
+<div id="rw">${whenHTML('rwhen','shop',r.wd,r.wh,false,false)}</div>
 <h3 class="sec">${L('الورشة','Workshop')}</h3>
 <div class="stack">${SHOPS.map((s,i)=>`<button class="opt${r.shop===i?' sel':''}" data-a="rpick" data-v="shop:${i}" aria-pressed="${r.shop===i}"><span class="opt-h"><b>${X(s.n)}</b>${i===nearShop()?`<span class="badge">${L('الأقرب لك','Closest')}</span>`:''}</span><span class="mute sm">${X(s.a)} · ${s.spec&&hasCar()?`${L('متخصصة في','Specialist in')} ${esc(X(brand(car()).n))}`:L('كل الماركات','All brands')} · ★ ${s.r}${S.contact.area?` · ${towKm(i)} ${L('كم','km')}`:''}</span></button>`).join('')}</div>
 <div class="card gets"><b>${L('وش يوصلك معنا','What you get')}</b>${GETS.map(g=>`<span>${ic('check',18)}${X(g)}</span>`).join('')}</div>
@@ -462,12 +462,23 @@ let tt;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add(
 /* ---------- time slots ---------- */
 const days=()=>{const o=[L('اليوم','Today'),L('بكرة','Tomorrow')];for(let i=2;i<7;i++){const d=new Date();d.setDate(d.getDate()+i);o.push(d.toLocaleDateString(ar()?'ar':'en',{weekday:'long'}))}return o};
 let PEND=null;
-function slotSheet(t,s,fn){PEND=fn;S.day=0;S.time=null;openSheet(`<h2>${t}</h2><p class="mute">${s}</p>
-<h3 class="sec">${L('اليوم','Day')}</h3><div class="hs">${days().map((d,i)=>`<button class="chip${i===0?' sel':''}" data-a="pick" data-v="day:${i}" aria-pressed="${i===0}">${d}</button>`).join('')}</div>
-<h3 class="sec">${L('الوقت','Time')}<span class="mute xs">${L('نجي حتى آخر الليل','Late night works too')}</span></h3>
-<div class="chips">${TIMES.map((x,i)=>`<button class="chip${x[2]?' night':''}" data-a="pick" data-v="time:${i}" aria-pressed="false">${x[2]?ic('moon',15):''}${X(x)}</button>`).join('')}</div>
+/* when: next 7 days with dates, hourly slots; past hours today are hidden */
+const dayAt=i=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);return d};
+const dayName=i=>i===0?L('اليوم','Today'):i===1?L('بكرة','Tomorrow'):dayAt(i).toLocaleDateString(ar()?'ar-u-ca-gregory':'en',{weekday:'long'});
+const dayDate=i=>dayAt(i).toLocaleDateString(ar()?'ar-u-nu-latn-ca-gregory':'en',{day:'numeric',month:'short'});
+const hourLbl=h=>{const x=h%24,n=x%12||12;return ar()?`${n}:00 ${x<12?'ص':'م'}`:`${n}:00 ${x<12?'AM':'PM'}`};
+const HRS={shop:[8,21],home:[8,25]};
+const hoursFor=(d,ctx)=>{const [a,b]=HRS[ctx],now=new Date(),o=[];for(let h=a;h<=b;h++){if(d===0&&h<=now.getHours()+1)continue;o.push(h)}return o};
+const firstDay=ctx=>hoursFor(0,ctx).length?0:1;
+const whenHTML=(act,ctx,day,hour,allowNow,isNow)=>{const hs=day!=null&&!isNow?hoursFor(day,ctx):[];
+ return `<div class="hs dayrow">${allowNow?`<button class="chip dchip${isNow?' sel':''}" data-a="${act}" data-v="now" aria-pressed="${!!isNow}"><b>${L('الحين','Now')}</b><small>${L('أقرب وقت','ASAP')}</small></button>`:''}${[0,1,2,3,4,5,6].map(i=>`<button class="chip dchip${!isNow&&day===i?' sel':''}" data-a="${act}" data-v="day:${i}" aria-pressed="${!isNow&&day===i}"><b>${dayName(i)}</b><small>${dayDate(i)}</small></button>`).join('')}</div>
+${isNow||day==null?'':hs.length?`<div class="hrs">${hs.map(h=>`<button class="chip hchip${h>=23?' night':''}${hour===h?' sel':''}" data-a="${act}" data-v="hour:${h}" aria-pressed="${hour===h}">${h>=23?ic('moon',14):''}${hourLbl(h)}</button>`).join('')}</div>`:`<p class="mute sm" style="margin-top:8px">${L('ما فيه أوقات باقية اليوم، اختر يوم ثاني.','No times left today, pick another day.')}</p>`}`};
+const repWhen=()=>{const r=S.rep;return both(()=>r.wnow?L('الحين (أقرب وقت)','Now (as soon as possible)'):`${dayName(r.wd)} ${dayDate(r.wd)} · ${hourLbl(r.wh)}`)};
+function slotSheet(t,s,fn){PEND=fn;S.day=firstDay('home');S.time=null;openSheet(`<h2>${t}</h2><p class="mute">${s}</p>
+<h3 class="sec">${L('اليوم والوقت','Day and time')}<span class="mute xs">${L('نجي حتى آخر الليل','Late night works too')}</span></h3>
+<div id="sw">${whenHTML('swhen','home',S.day,S.time,false,false)}</div>
 <button class="btn" id="slotok" data-a="slotOk" disabled style="margin-top:22px">${L('كمّل','Continue')}</button>`)}
-const slotPair=()=>both(()=>`${days()[S.day]} · ${X(TIMES[S.time])}`);
+const slotPair=()=>both(()=>`${dayName(S.day)} ${dayDate(S.day)} · ${hourLbl(S.time)}`);
 
 /* ---------- checkout: the only place details are collected ---------- */
 let CO=null;
@@ -593,10 +604,11 @@ const A={
  ackNo:()=>{S.rep.tow='hyd';closeSheet();$('#tows').innerHTML=towsHTML();repFoot()},
  confirmRepair:()=>{const r=S.rep,n=$('#note');if(n)r.note=n.value.trim();if(!hasCar()){needCar(()=>{closeSheet();R.repair()});return}
   if(r.mode==='tow'&&isLow()&&curTow()==='flat'&&!r.ack){openSheet(ackHTML());return}
+  if(r.wh==null){toast(L('اختر اليوم والساعة','Pick a day and time'));const w=$('#rw');w&&w.scrollIntoView({behavior:'smooth',block:'center'});return}
   if(r.mode==='tow'&&!S.contact.area){toast(L('اختر الحي اللي تاخذ منه السطحة السيارة','Pick the pickup district'));const ta=$('#tw-a');ta&&ta.focus();return}
   if(!S.pre&&!r.zone&&!r.note){toast(L('اختر وين المشكلة، أو اختر «ما أدري»','Pick where the problem is, or choose Not sure'));return}
   const T=TOW.find(x=>x.k===curTow()),sh=SHOPS[r.shop],pre=S.pre;
-  const details={...carDetails(),mode:r.mode,shop:sh.n,when:WHEN[r.when]};
+  const details={...carDetails(),mode:r.mode,shop:sh.n,when:repWhen()};
   if(pre)details.service=pre.n;
   const IS=curISS(),zn=!pre&&zone();if(r.issues.length)details.issues=both(()=>(zn?X(zn.n)+': ':'')+r.issues.map(i=>X(IS[i])).join(L('، ',', ')));
   else if(zn)details.issues=both(()=>zn.k==='idk'?L(`ما يدري، يبي فحص بالورشة (${INSPECT} ر.س)`,`Not sure, wants a workshop inspection (${INSPECT} SAR)`):X(zn.n));
@@ -605,7 +617,7 @@ const A={
   if(r.note)details.note=[r.note,r.note];
   if(r.mode==='tow')details.tow=both(()=>`${X(T.n)} · ${towKm()} ${L('كم','km')} · ${P(towPrice(curTow()))}`);else details.tow=['أوصلها بنفسي','I drive it in'];
   checkout({type:'repair',title:pre?pre.n:['صيانة بالسطحة','Repair with pickup'],estimate:repTotal()||null,towAck:r.mode==='tow'&&curTow()==='flat'&&isLow(),
-   summary:[cname(),r.mode==='tow'?X(T.n):L('توصلها بنفسك','You drive it in'),X(sh.n),X(WHEN[r.when])].concat(details.issues?[X(details.issues)]:[]).concat(r.parts.length?[partNames(r)]:[]).concat(details.paper?[X(details.paper)]:[]),details,
+   summary:[cname(),r.mode==='tow'?X(T.n):L('توصلها بنفسك','You drive it in'),X(sh.n),X(repWhen())].concat(details.issues?[X(details.issues)]:[]).concat(r.parts.length?[partNames(r)]:[]).concat(details.paper?[X(details.paper)]:[]),details,
    after:()=>{S.rep=newRep();S.pre=null}})},
  coTerms:(v,b)=>{const p=$('#co-pol');p.hidden=!p.hidden},
  coSubmit:()=>submitCO(),
@@ -623,9 +635,11 @@ const A={
  bookPart:()=>{if(!hasCar()){needCar(()=>{closeSheet();R.tiers()});return}const p=PT[S.part],t=curTier(),k=S.part,inst=S.inst;slotSheet(inst?L('موعد التركيب','Fitting time'):L('موعد التوصيل','Delivery time'),inst?L('الفني يجيب القطعة ويركّبها عند بيتك','The technician brings the part and fits it at home'):L('نوصّل لك القطعة لين البيت','We deliver the part to your home'),()=>{const tot=partTotal();
   checkout({type:'part',title:p.s,estimate:tot,summary:[cname(),`${X(p.n)} · ${X(TN[t])}`,inst?L('مع التركيب','With fitting'):L('توصيل بس','Delivery only'),slotPair()[ar()?0:1]],
    details:{...carDetails(),service:p.n,tier:TN[t],fitting:inst,when:slotPair(),part:[k,k]}})})},
+ rwhen:v=>{const r=S.rep;if(v==='now'){r.wnow=true;r.wd=null;r.wh=null}else{const [g,x]=v.split(':');if(g==='day'){r.wnow=false;r.wd=+x;r.wh=null}else r.wh=+x}$('#rw').innerHTML=whenHTML('rwhen','shop',r.wd,r.wh,false,false)},
+ swhen:v=>{const [g,x]=v.split(':');if(g==='day'){S.day=+x;S.time=null}else S.time=+x;$('#sw').innerHTML=whenHTML('swhen','home',S.day,S.time,false,false);const o=$('#slotok');if(o)o.disabled=S.time==null},
  slotOk:()=>{if(S.time==null)return;const f=PEND;PEND=null;f&&f()},
  okDone:()=>{const o=SUCC;SUCC=null;closeSheet();if(STAY)return;if(o){setTimeout(()=>{S.view=o.id;S.stack=['orders'];swap(cur(),'orders',0);setTimeout(()=>go('track'),300)},280)}},
- subscribe:()=>{if(!hasCar()){needCar(()=>{closeSheet();A.subscribe()});return}const pl=PLANS.find(x=>x.k===S.plan);slotSheet(L('موعد غسيلك الأسبوعي','Your weekly wash time'),L('نفس اليوم والوقت كل أسبوع، وتقدر تغيّره بعدين','Same day and time every week, change it any time'),()=>{const day=both(()=>days()[S.day]),time=[TIMES[S.time][0],TIMES[S.time][1]];
+ subscribe:()=>{if(!hasCar()){needCar(()=>{closeSheet();A.subscribe()});return}const pl=PLANS.find(x=>x.k===S.plan);slotSheet(L('موعد غسيلك الأسبوعي','Your weekly wash time'),L('نفس اليوم والوقت كل أسبوع، وتقدر تغيّره بعدين','Same day and time every week, change it any time'),()=>{const day=both(()=>dayAt(S.day).toLocaleDateString(ar()?'ar-u-ca-gregory':'en',{weekday:'long'})),time=both(()=>hourLbl(S.time));
   checkout({type:'sub',title:pl.n,estimate:washP(pl.p),summary:[cname(),X(SZN[wsz()]),slotPair()[ar()?0:1]],details:{...carDetails(),size:SZN[wsz()],service:pl.n,when:slotPair()},
    after:o=>{S.sub={plan:pl.k,left:pl.c,day,time,id:o.id};save();if(S.stack.includes('wash'))R.wash()}})})},
  useWash:()=>{if(!S.sub)return;const pl=PLANS.find(x=>x.k===S.sub.plan)||PLANS[0];if(S.sub.left<1){toast(L('خلصت غسلات هذا الشهر','No washes left this month'));return}

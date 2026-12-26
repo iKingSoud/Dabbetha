@@ -348,3 +348,10 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .szn svg{color:var(--tc)}
 .szl p{font-size:14px;line-height:1.7;margin:2px 0}
 .szl b{font-weight:600}
+/* when: day row and hours */
+.dayrow{gap:7px}
+.dchip{flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:74px;min-height:54px;padding:4px 10px;line-height:1.25}
+.dchip b{font-size:14.5px;font-weight:600}.dchip small{font-size:12px;color:var(--mute)}
+.dchip.sel small{color:var(--pri)}
+.hrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
+.hchip{justify-content:center;padding:0 4px;font-size:14px;min-height:40px}
