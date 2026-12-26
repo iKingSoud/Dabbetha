@@ -12,6 +12,7 @@ const routes = [
   [/^\/api\/orders(\/mine)?$/, "api-orders", () => ({})],
   [/^\/api\/orders\/([\w-]+)\/approve$/, "api-approve", (m) => ({ id: m[1] })],
   [/^\/api\/admin\/orders(?:\/([\w-]+))?$/, "api-admin", (m) => (m[1] ? { id: m[1] } : {})],
+  [/^\/api\/admin\/shops$/, "api-admin-shops", () => ({})],
 ];
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 createServer(async (req, res) => {

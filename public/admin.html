@@ -56,6 +56,10 @@ a{color:var(--sky)}
 details summary{cursor:pointer;color:var(--mute);font-size:13px}
 #toast{position:fixed;inset-inline:20px;bottom:20px;max-width:420px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none}
 #toast.show{opacity:1;transform:none}
+.btn.wa{background:#1f3a2a;color:#86D3A6;text-decoration:none;display:inline-flex;align-items:center}
+.acts .xs{font-size:12px;align-self:center}
+.shops summary{cursor:pointer;font-weight:600}
+.sh{display:grid;grid-template-columns:1fr 160px;gap:8px;align-items:center;margin-top:6px;font-size:14px}
 </style>
 </head>
 <body>
@@ -70,7 +74,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const A=v=>Array.isArray(v)?v[0]:v;
 const TYPE={repair:'صيانة بالورشة',part:'قطعة غيار',service:'خدمة عند العميل',sub:'اشتراك غسيل'};
 const KEY='dab_admin_key';
-let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null;
+let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false;
+const shopDisp=n=>n&&/^9665\d{8}$/.test(n)?'0'+n.slice(3):(n||'');
+const shopNames=()=>{const s=new Set((D.SHOPS||[]).map(x=>x.n[0]));orders.forEach(o=>{const n=o.details&&A(o.details.shop);if(n)s.add(n)});return [...s]};
+const waMsg=o=>{const d=o.details||{},c=o.contact||{};
+ const del=o.type==='repair'?(d.mode==='self'?'العميل يوصلها بنفسه':`سطحة من ${c.area||'عند العميل'}`):(c.area?`عند العميل في ${c.area}`:'');
+ const prob=[A(d.issues),A(d.note)].filter(Boolean).join('، ');
+ const rows=[['🚗 السيارة',A(d.car)],['🛠 الخدمة',A(d.service)||A(o.title)],['❗ المشكلة',prob],['📅 الموعد',A(d.when)],['🚚 التوصيل',del],['🔢 رقم الطلب',o.code]].filter(x=>x[1]);
+ return `هلا والله 👋 جاك طلب جديد من ضبّطها 🔧\n\n${rows.map(x=>x[0]+': '+x[1]).join('\n')}\n\nرد علينا بوحدة:\n1️⃣ تمام، جاهزين\n2️⃣ ما نقدر هالمرة\n3️⃣ وقت ثاني، واكتب الموعد اللي يناسبك`};
+const waLink=o=>{const n=phones[A((o.details||{}).shop)]||'';return `https://wa.me/${n}?text=${encodeURIComponent(waMsg(o))}`};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)};
 const steps=o=>D.STEPS[o.type]||D.STEPS.service;
 const done=o=>o.step>=steps(o).length-1;
@@ -90,8 +102,8 @@ function notConfigured(){
  <p class="mute">ما فيه كلمة مرور للوحة للحين. من موقعك في Netlify افتح Project configuration ثم Environment variables، وأضف متغير اسمه <b dir="ltr">ADMIN_PASSWORD</b> بكلمة مرور تختارها (8 أحرف أو أكثر)، وخلّ نطاقه يشمل Functions، وبعدها سوّ Redeploy.</p></div>`}
 
 async function load(fromLogin){
- try{const r=await API.admin.list(key);orders=r.orders||[];if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
-  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&!document.activeElement.closest('.o'))refresh()},30000)}
+ try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
+  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&!document.activeElement.closest('.o,.shops'))refresh()},30000)}
  catch(e){if(e.status===503)return notConfigured();if(e.status===401){sessionStorage.removeItem(KEY);return loginView(fromLogin?'كلمة المرور غلط':'')}
   if(e.status===429)return loginView('محاولات كثيرة، انتظر دقيقة');loginView('ما قدرنا نوصل للخادم')}}
 async function refresh(){try{const r=await API.admin.list(key);orders=r.orders||[];render()}catch{}}
@@ -115,6 +127,7 @@ function card(o){const c=o.contact||{},d=o.details||{},st=steps(o);
   <textarea class="field" data-f="note" maxlength="400" placeholder="رسالة تظهر للعميل في صفحة الطلب (اختياري)">${esc(o.adminNote)}</textarea>
  </div>
  ${o.type==='repair'?'<p class="mute sm" style="margin:0">لما توصل للخطوة 5 «السعر بانتظار موافقتك»، حط السعر عشان يقدر العميل يعتمده من جواله.</p>':''}
+ <div class="acts"><a class="btn sm wa" href="${esc(waLink(o))}" target="_blank" rel="noopener">أرسل للورشة</a>${phones[A(d.shop)]?'':'<span class="mute xs">ما فيه رقم للورشة، تختار الجهة في واتساب</span>'}</div>
  <div class="acts"><button class="btn sm" data-x="save">احفظ</button><button class="btn sm ghost" data-x="next"${done(o)||o.cancelled?' disabled':''}>الخطوة التالية</button><button class="btn sm ghost" data-x="cx">${o.cancelled?'رجّع الطلب':'ألغِ الطلب'}</button><button class="btn sm warn" data-x="del">احذف</button></div>
  <details><summary>سجل الحالة</summary><p class="sm mute">${(o.history||[]).map(h=>`${fmt(h.at)}: ${h.cancelled?'إلغاء':h.cancelled===false?'رجوع':esc((st[h.step]||{t:['']}).t[0])}${h.by==='customer'?' (العميل)':h.by==='admin'?' (أنت)':''}`).join('<br>')}</p></details>
  </div>`}
@@ -123,11 +136,17 @@ function render(){const c=counts(),list=visible();
  $('#root').innerHTML=`<header><h1>لوحة تحكم ضبّطها</h1><button class="btn sm ghost" id="rf">تحديث</button>${API.live()?'<button class="btn sm ghost" id="lo">خروج</button>':''}</header>
  ${API.live()?'':'<p><a href="index.html">رجوع للتطبيق</a></p><div class="banner">وضع المعاينة: ما فيه خادم هنا، فاللوحة تعرض الطلبات المحفوظة في هذا الجهاز وبدون كلمة مرور. بعد الرفع على Netlify تشتغل بكلمة مرورك.</div>'}
  <div class="stats"><div><b>${c.open}</b>شغّالة</div><div><b>${c.wait}</b>تنتظر موافقة</div><div><b>${c.done}</b>منتهية</div><div><b>${c.all}</b>الكل</div></div>
+ <details class="card shops"${shopsOpen?' open':''}><summary>أرقام واتساب الورش <span class="mute sm">(${Object.keys(phones).length} محفوظ)</span></summary>
+ <p class="mute sm" style="margin:8px 0">يستخدمها زر «أرسل للورشة». الرقم يبدأ بـ 05.</p>
+ ${shopNames().map(n=>`<label class="sh"><span>${esc(n)}</span><input class="field" data-shop="${esc(n)}" type="tel" dir="ltr" inputmode="tel" maxlength="16" placeholder="05xxxxxxxx" value="${esc(shopDisp(phones[n]))}"></label>`).join('')}
+ <button class="btn sm" id="shsave" style="margin-top:8px">احفظ الأرقام</button></details>
  <div class="bar"><input class="field" id="q" type="search" placeholder="ابحث برقم الطلب أو الاسم أو الجوال" value="${esc(q)}">
  ${[['open','الشغّالة'],['done','المنتهية'],['cx','الملغية'],['all','الكل']].map(f=>`<button class="chip${filter===f[0]?' sel':''}" data-filter="${f[0]}">${f[1]}</button>`).join('')}</div>
  <div class="list">${list.length?list.map(card).join(''):'<div class="empty">ما فيه طلبات هنا.</div>'}</div>`;
  $('#q').addEventListener('input',e=>{q=e.target.value;const pos=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)});
  $('#rf').onclick=()=>{refresh();toast('تم التحديث')};
+ const sd=$('.shops');sd.addEventListener('toggle',()=>{shopsOpen=sd.open});
+ $('#shsave').onclick=async()=>{const p={};document.querySelectorAll('[data-shop]').forEach(i=>{p[i.dataset.shop]=i.value.trim()});try{phones=(await API.admin.saveShops(key,p)).phones||{};render();toast('انحفظت الأرقام')}catch(e){toast(e&&e.status===400?'فيه رقم مو صحيح، اكتبه مثل 0501234567':'ما انحفظت، جرّب مرة ثانية')}};
  const lo=$('#lo');if(lo)lo.onclick=()=>{sessionStorage.removeItem(KEY);key='';clearInterval(timer);loginView()};
 }
 document.addEventListener('click',async e=>{

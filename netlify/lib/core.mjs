@@ -196,3 +196,32 @@ export async function readBody(req, max = 20000) {
   if (t.length > max) throw new Error("too_large");
   return JSON.parse(t || "{}");
 }
+
+// Workshop WhatsApp numbers, kept with the orders data (admin only).
+const SHOPS_KEY = "settings/shops";
+export function waNumber(p) {
+  let d = toLatinDigits(p || "").replace(/\D/g, "");
+  if (!d) return "";
+  if (d.startsWith("00")) d = d.slice(2);
+  if (/^05\d{8}$/.test(d)) d = "966" + d.slice(1);
+  else if (/^5\d{8}$/.test(d)) d = "966" + d;
+  return /^\d{8,15}$/.test(d) ? d : null;
+}
+export async function getShops(store) {
+  const s = (await store.get(SHOPS_KEY, { type: "json" })) || {};
+  return json({ phones: s.phones || {} });
+}
+export async function setShops(store, body) {
+  const src = body && typeof body.phones === "object" && body.phones ? body.phones : null;
+  if (!src) return json({ error: "bad_request" }, 400);
+  const phones = {};
+  for (const [k, v] of Object.entries(src).slice(0, 50)) {
+    const name = clean(k, 60);
+    if (!name) continue;
+    const n = waNumber(v);
+    if (n === null) return json({ error: "bad_phone", shop: name }, 400);
+    if (n) phones[name] = n;
+  }
+  await store.setJSON(SHOPS_KEY, { phones, updatedAt: new Date().toISOString() });
+  return json({ phones });
+}

@@ -62,7 +62,9 @@ const API={
  admin:{
   async list(key){return API.live()?call('GET','/api/admin/orders',null,{'x-admin-key':key}):mock.list()},
   async update(key,id,p){return API.live()?call('PATCH',`/api/admin/orders/${encodeURIComponent(id)}`,p,{'x-admin-key':key}):mock.update(id,p)},
-  async del(key,id){return API.live()?call('DELETE',`/api/admin/orders/${encodeURIComponent(id)}`,null,{'x-admin-key':key}):mock.del(id)}
+  async del(key,id){return API.live()?call('DELETE',`/api/admin/orders/${encodeURIComponent(id)}`,null,{'x-admin-key':key}):mock.del(id)},
+  async shops(key){return API.live()?call('GET','/api/admin/shops',null,{'x-admin-key':key}):{phones:LS.get('dab_shop_phones',{})}},
+  async saveShops(key,phones){if(API.live())return call('PUT','/api/admin/shops',{phones},{'x-admin-key':key});const o={};for(const [k,v] of Object.entries(phones)){let d=String(v||'').replace(/\D/g,'');if(/^05\d{8}$/.test(d))d='966'+d.slice(1);if(d)o[k]=d}LS.set('dab_shop_phones',o);return {phones:o}}
  },
  LS
 };

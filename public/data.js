@@ -119,7 +119,7 @@ const CATS=[
   'air','acf','plug','belt']},
  {k:'tires',n:['الكفرات','Tyres'],d:['كفرات جديدة وترصيص وميزان، وبنشر عند البيت','New tyres, balancing, alignment and puncture repair'],i:'tire',items:[
   'tire',
-  S_('tr1','ترصيص وميزان','Balancing and alignment','ترصيص الكفرات الأربعة وضبط الميزانية','Balance all four and align the wheels',160,'tire','tow','ترصيص ميزان ميزانية وزن اذرعة alignment balancing'),
+  S_('tr1','ترصيص ووزن أذرعة','Balancing and wheel alignment','ترصيص الكفرات الأربعة ووزن الأذرعة (الميزانية)','Balance all four and align the wheels',160,'tire','tow','ترصيص ميزان ميزانية وزن وزن اذرعة وزن أذرعة وزن ادرعه اذرعه ادرعة alignment balancing'),
   S_('tr2','بنشر عند البيت','Puncture repair at home','نرقّع الكفر أو نركّب الاحتياط','We patch the tyre or fit the spare',60,'tire','home','بنشر بنشري رقعة كفر مبنشر puncture flat'),
   S_('tr3','تبديل أماكن الكفرات','Tyre rotation','يطوّل عمر الكفرات ويوزّع الاستهلاك','Spreads wear so tyres last longer',80,'repeat','home','تدوير كفرات تبديل كفرات rotation'),
   S_('tr4','تعبئة نيتروجين','Nitrogen fill','ضغط ثابت أكثر في حر جدة','Steadier pressure in the Jeddah heat',40,'wind','home','نيتروجين نتروجين هواء كفرات nitrogen')]},
