@@ -468,7 +468,8 @@ const dayName=i=>i===0?L('اليوم','Today'):i===1?L('بكرة','Tomorrow'):da
 const dayDate=i=>dayAt(i).toLocaleDateString(ar()?'ar-u-nu-latn-ca-gregory':'en',{day:'numeric',month:'short'});
 const hourLbl=h=>{const x=h%24,n=x%12||12;return ar()?`${n}:00 ${x<12?'ص':'م'}`:`${n}:00 ${x<12?'AM':'PM'}`};
 const HRS={shop:[8,21],home:[8,25]};
-const hoursFor=(d,ctx)=>{const [a,b]=HRS[ctx],now=new Date(),o=[];for(let h=a;h<=b;h++){if(d===0&&h<=now.getHours()+1)continue;o.push(h)}return o};
+const ksaHour=()=>{try{return +new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Asia/Riyadh'}).format(new Date())}catch(e){return new Date().getHours()}};
+const hoursFor=(d,ctx)=>{const [a,b]=HRS[ctx],nh=ksaHour(),o=[];for(let h=a;h<=b;h++){if(d===0&&h<=nh+1)continue;o.push(h)}return o};
 const firstDay=ctx=>hoursFor(0,ctx).length?0:1;
 const whenHTML=(act,ctx,day,hour,allowNow,isNow)=>{const hs=day!=null&&!isNow?hoursFor(day,ctx):[];
  return `<div class="hs dayrow">${allowNow?`<button class="chip dchip${isNow?' sel':''}" data-a="${act}" data-v="now" aria-pressed="${!!isNow}"><b>${L('الحين','Now')}</b><small>${L('أقرب وقت','ASAP')}</small></button>`:''}${[0,1,2,3,4,5,6].map(i=>`<button class="chip dchip${!isNow&&day===i?' sel':''}" data-a="${act}" data-v="day:${i}" aria-pressed="${!isNow&&day===i}"><b>${dayName(i)}</b><small>${dayDate(i)}</small></button>`).join('')}</div>
