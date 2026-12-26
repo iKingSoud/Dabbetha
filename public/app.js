@@ -258,6 +258,8 @@ const areaAr=a=>{const f=AREAS.find(x=>x[0]===a||x[1]===a);return f?f[0]:null};
 const kmBetween=(a,b)=>{const p=GEO[areaAr(a)],q=GEO[areaAr(b)];if(!p||!q)return 12;const R=6371,r=Math.PI/180,dl=(q[0]-p[0])*r,dn=(q[1]-p[1])*r,h=Math.sin(dl/2)**2+Math.cos(p[0]*r)*Math.cos(q[0]*r)*Math.sin(dn/2)**2;return Math.max(3,Math.round(2*R*Math.asin(Math.sqrt(h))*1.3))};
 const towKm=(si)=>S.contact.area?kmBetween(S.contact.area,SHOPS[si??S.rep.shop].a[0]):null;
 const towPrice=k=>{const km=towKm();if(km==null)return null;const t=TOWRATE[k];return r5(t.b+t.k*km*2)};
+const nearShop=()=>{if(!S.contact.area)return 0;let b=0;SHOPS.forEach((x,i)=>{if(towKm(i)<towKm(b))b=i});return b};
+const footTxt=()=>repTotal()?P(repTotal()):S.rep.mode==='tow'&&!S.contact.area?L('اختر الحي','Pick district'):L('بعد الفحص','After check');
 const towLine=()=>{const km=towKm(),t=TOWRATE[curTow()],sh=SHOPS[S.rep.shop];if(km==null)return `<p class="zline">${ic('pin',18)}<span>${L('اختر حيّك ونحسب لك سعر السطحة الثابت قبل لا تطلب.','Pick your district and we show the fixed tow price before you order.')}</span></p>`;
  return `<p class="zline">${ic('tow',18)}<span>${L(`من ${esc(S.contact.area)} لـ${X(sh.n)} حوالي ${km} كم. السطحة ذهاب وعودة <b>${P(towPrice(curTow()))}</b> ثابت.`,`From ${esc(S.contact.area)} to ${X(sh.n)}, about ${km} km. Tow both ways <b>${P(towPrice(curTow()))}</b>, fixed.`)} <span class="mute">${L(`مثال للتجربة: ${t.b} ر.س فتح + ${t.k} ر.س لكل كم.`,`Trial sample: ${t.b} SAR base + ${t.k} SAR per km.`)}</span></span></p>`};
 const areaSel=()=>`<label class="lbl" for="tw-a">${L('السطحة تاخذها من حي','Pickup district')}</label><select id="tw-a" class="field"><option value="">${L('اختر الحي','Choose a district')}</option>${AREAS.map(a=>`<option value="${a[0]}"${areaAr(S.contact.area)===a[0]?' selected':''}>${X(a)}</option>`).join('')}</select>`;
@@ -285,13 +287,13 @@ ${r.mode==='tow'&&hasCar()?`<h3 class="sec">${L('نوع السطحة','Tow truck
 <h3 class="sec">${L('متى؟','When?')}</h3>
 <div class="chips">${WHEN.map((x,i)=>`<button class="chip${r.when===i?' sel':''}" data-a="rpick" data-v="when:${i}" aria-pressed="${r.when===i}">${X(x)}</button>`).join('')}</div>
 <h3 class="sec">${L('الورشة','Workshop')}</h3>
-<div class="stack">${SHOPS.map((s,i)=>`<button class="opt${r.shop===i?' sel':''}" data-a="rpick" data-v="shop:${i}" aria-pressed="${r.shop===i}"><span class="opt-h"><b>${X(s.n)}</b>${i===0?`<span class="badge">${L('الأقرب لك','Closest')}</span>`:''}</span><span class="mute sm">${X(s.a)} · ${s.spec&&hasCar()?`${L('متخصصة في','Specialist in')} ${esc(X(brand(car()).n))}`:L('كل الماركات','All brands')} · ★ ${s.r}${S.contact.area?` · ${towKm(i)} ${L('كم','km')}`:''}</span></button>`).join('')}</div>
+<div class="stack">${SHOPS.map((s,i)=>`<button class="opt${r.shop===i?' sel':''}" data-a="rpick" data-v="shop:${i}" aria-pressed="${r.shop===i}"><span class="opt-h"><b>${X(s.n)}</b>${i===nearShop()?`<span class="badge">${L('الأقرب لك','Closest')}</span>`:''}</span><span class="mute sm">${X(s.a)} · ${s.spec&&hasCar()?`${L('متخصصة في','Specialist in')} ${esc(X(brand(car()).n))}`:L('كل الماركات','All brands')} · ★ ${s.r}${S.contact.area?` · ${towKm(i)} ${L('كم','km')}`:''}</span></button>`).join('')}</div>
 <div class="card gets"><b>${L('وش يوصلك معنا','What you get')}</b>${GETS.map(g=>`<span>${ic('check',18)}${X(g)}</span>`).join('')}</div>
-</div><div class="foot"><span class="tot"><span class="mute xs" id="totl">${repTotLabel()}</span><b id="towp">${repTotal()?P(repTotal()):L('بعد الفحص','After check')}</b></span><button class="btn" style="flex:1" data-a="confirmRepair">${L('كمّل الطلب','Continue')}</button></div>`;
+</div><div class="foot"><span class="tot"><span class="mute xs" id="totl">${repTotLabel()}</span><b id="towp">${footTxt()}</b></span><button class="btn" style="flex:1" data-a="confirmRepair">${L('كمّل الطلب','Continue')}</button></div>`;
  const n=$('#note');n&&n.addEventListener('input',()=>{S.rep.note=n.value});
  const ta=$('#tw-a');ta&&ta.addEventListener('change',()=>{S.contact.area=ta.value;save();R.repair()})};
 function towRefresh(){const l=$('#twl');if(l)l.innerHTML=towLine();const t=$('#tows');if(t)t.innerHTML=towsHTML();repFoot()}
-function repFoot(){const t=$('#towp');if(t)t.textContent=repTotal()?P(repTotal()):L('بعد الفحص','After check');const l=$('#totl');if(l)l.textContent=repTotLabel()}
+function repFoot(){const t=$('#towp');if(t)t.textContent=footTxt();const l=$('#totl');if(l)l.textContent=repTotLabel()}
 
 /* order detail */
 const stepBody=(o,i)=>{const smp=`<span class="samp">${L('صورة توضيحية (مثال)','Illustration (sample)')}</span>`;
