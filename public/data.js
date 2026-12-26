@@ -208,6 +208,28 @@ const FIX={
  pr3:{q:1,iss:[['الواجهة الأمامية بس','Front end only'],['السيارة كاملة','Whole car'],['مطفي (مات)','Matte finish'],['لامع','Gloss finish']],parts:['pr2','pr4']},
  pr4:{q:1,iss:[['حماية من الحصى','Stone protection'],['عازل حرارة','Heat block'],['سفر كثير','Lots of highway driving']],parts:['pr1','pr3']}
 };
+
+/* Repair flow: where is the problem? Each problem has a sample sound type and a typical repair range (samples). */
+const INSPECT=149;
+const ZONES=[
+ {k:'front',n:['المقدمة','Front'],i:'car',iss:[
+  {n:['صفير الفرامل','Brake squeal'],snd:'squeal',r:[200,450]},
+  {n:['حديد على حديد بالفرامل','Brake grinding'],snd:'grind',r:[350,800]},
+  {n:['طقطقة من المكينة','Engine ticking'],snd:'knock',r:[300,2500]},
+  {n:['صرير السير','Belt squeal'],snd:'belt',r:[120,350]},
+  {n:['طقة بالمطبات','Knock over bumps'],snd:'clunk',r:[250,900]},
+  {n:['صوت وقت اللف','Noise when turning'],snd:'whine',r:[200,700]}]},
+ {k:'mid',n:['النص','Middle'],i:'cog',iss:[
+  {n:['القير ينتع','Gearbox jerks'],snd:'thud',r:[400,3500]},
+  {n:['هدير من تحت','Rumble underneath'],snd:'hum',r:[250,900]},
+  {n:['خشخشة تحت السيارة','Rattle underneath'],snd:'rattle',r:[150,500]},
+  {n:['رجّة على السرعة','Shaking at speed'],snd:'wobble',r:[150,600]}]},
+ {k:'rear',n:['المؤخرة','Rear'],i:'car',iss:[
+  {n:['صفير الفرامل الخلفية','Rear brake squeal'],snd:'squeal',r:[180,400]},
+  {n:['طقة بالمطبات من ورا','Rear knock over bumps'],snd:'clunk',r:[300,1000]},
+  {n:['هدير من الكفر الخلفي','Rear wheel hum'],snd:'hum',r:[250,700]},
+  {n:['خشخشة من ورا','Rattle at the back'],snd:'rattle',r:[100,300]}]},
+ {k:'idk',n:['ما أدري','Not sure'],i:'search',iss:[]}];
 const ISS=[['صوت بالفرامل','Brake noise'],['المكيف ما يبرد','AC not cooling'],['القير يتأخر','Gearbox slipping'],['لمبة بالطبلون','Dashboard warning light'],['السيارة ما تشتغل','Car will not start'],['السيارة تسخن','Overheating'],['صوت بالمقدمة','Suspension noise'],['تسريب زيت','Oil leak'],['رجّة وقت المشي','Shaking while driving'],['مشكلة كهرباء','Electrical problem'],['ما أدري، خلّ الفني يفحص','Not sure, let the tech check']];
 const WHEN=[['الحين','Now'],['بعد ساعتين','In 2 hours'],['بكرة الصبح','Tomorrow morning'],['بكرة العصر','Tomorrow afternoon']];
 const GETS=[['سعر ثابت مكتوب قبل الشغل','A fixed written price before work'],['فيديو من الفني يوريك العطل','A video from the technician showing the fault'],['صور قبل وبعد الإصلاح','Before and after photos'],['القطعة القديمة ترجع لك','Your old part comes back to you'],['السيارة ترجع لين باب البيت','The car comes back to your door']];
@@ -248,5 +270,5 @@ const PLANS=[{k:'p4',n:['4 غسلات بالشهر','4 washes a month'],d:['غس
 const AREAS=[['الروضة','Al Rawdah'],['الصفا','Al Safa'],['السامر','Al Samer'],['النعيم','Al Naeem'],['الزهراء','Al Zahra'],['الشاطئ','Al Shati'],['الحمراء','Al Hamra'],['السلامة','Al Salamah'],['البوادي','Al Bawadi'],['الفيصلية','Al Faisaliyah'],['الربوة','Al Rabwah'],['المروة','Al Marwah'],['النسيم','Al Naseem'],['الأجاويد','Al Ajawid'],['أبحر الشمالية','North Obhur'],['أبحر الجنوبية','South Obhur'],['الحمدانية','Al Hamdaniyah'],['الرحاب','Al Rehab'],['العزيزية','Al Aziziyah'],['مشرفة','Mushrifah'],['النهضة','Al Nahdah'],['المحمدية','Al Mohammadiyah'],['الخالدية','Al Khalidiyah'],['الأندلس','Al Andalus'],['البساتين','Al Basateen'],['الصواري','Al Sawari'],['الياقوت','Al Yaqoot'],['الرياض','Al Riyadh'],['طيبة','Taibah'],['الأمير فواز','Prince Fawaz']];
 const POPULAR=['oil','tire','pr1','bat','w2','in2','ac1','in1'];
 
-window.DAB={BR,YEARS,TOW,PT,FIX,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR};
+window.DAB={BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR};
 })();
