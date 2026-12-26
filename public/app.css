@@ -7,7 +7,7 @@
 html,body{height:100%;margin:0}
 body{background:#08090B;color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;display:flex;justify-content:center;align-items:center;overflow:hidden}
 #app{position:relative;width:100%;max-width:440px;height:100dvh;background:var(--bg);overflow:hidden;isolation:isolate}
-@media(min-width:620px) and (min-height:760px){#app{height:min(900px,94dvh);border-radius:34px;border:1px solid var(--line);box-shadow:0 30px 80px rgb(0 0 0/.5)}}
+@media(min-width:620px) and (max-width:899px) and (min-height:760px){#app{height:min(900px,94dvh);border-radius:34px;border:1px solid var(--line);box-shadow:0 30px 80px rgb(0 0 0/.5)}}
 #stage{position:absolute;inset:0}
 .scr{position:absolute;inset:0;display:none;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) 18px calc(112px + env(safe-area-inset-bottom));scrollbar-width:none;box-shadow:0 0 40px rgb(0 0 0/.3)}
 .scr::-webkit-scrollbar{display:none}
@@ -355,3 +355,26 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .dchip.sel small{color:var(--pri)}
 .hrs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:10px}
 .hchip{justify-content:center;padding:0 4px;font-size:14px;min-height:40px}
+
+/* ---------- laptop and desktop: fill the screen ---------- */
+@media (min-width:900px){
+ body{align-items:stretch}
+ #app{max-width:none;height:100dvh;border-radius:0;border:0;box-shadow:none}
+ .scr{--px:max(40px,calc((100% - 1080px)/2));padding-inline:var(--px);padding-top:22px;padding-bottom:120px;box-shadow:none;scrollbar-width:thin}
+ .hd,.foot{margin-inline:calc(-1*var(--px));padding-inline:var(--px)}
+ .hs{margin-inline:0;padding-inline:0;flex-wrap:wrap;overflow:visible}
+ .hi{font-size:30px}
+ .search{max-width:760px}
+ .groups{gap:16px}.grp{min-height:170px;padding:22px 10px 14px}.grp i{width:68px;height:68px;border-radius:20px}.grp b{font-size:16.5px}
+ .gpanel.open .gin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px}
+ .gin>.gdesc,.gin>.glab,.gin>.szbox{grid-column:1/-1}
+ .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:28px;padding:30px 32px 0}
+ .hero>*{grid-column:1}.hero .truck{grid-column:2;grid-row:1/span 6;align-self:end;max-width:460px;justify-self:center;margin-top:0}
+ .hero h2{font-size:28px}
+ #s-cat .stack,#s-allcats .stack{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ #s-repair .body,#s-tiers .body,#s-wash .body,#s-garage .body,#s-me .body,#s-track .body,#s-orders .body{max-width:780px;margin-inline:auto;width:100%}
+ #tabs{inset-inline:auto;left:50%;width:520px;translate:-50% 0}
+ #panel{inset-inline:0;margin-inline:auto;width:min(620px,92vw);bottom:auto;top:50%;translate:0 -50%;border-radius:26px;border:1px solid var(--line);max-height:86dvh;padding-bottom:22px}
+ #dpanel{width:360px}
+ #toast{max-width:440px;margin-inline:auto}
+}
