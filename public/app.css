@@ -337,3 +337,14 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .zhint{display:flex;align-items:center;gap:5px;margin:6px 2px 0}
 .zline{display:flex;gap:9px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--soft);font-size:14px;line-height:1.5}
 .zline>svg{color:var(--pri);flex:none;margin-top:2px}
+/* wash: car size */
+.szbox{padding:8px 6px 6px}
+.szh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 4px 8px}
+.szh b{font-size:14.5px}.szh .lnk{font-size:13px;color:var(--tc)}
+.zseg.sz{grid-template-columns:repeat(3,minmax(0,1fr))}
+.zseg.sz button.sel{background:var(--tc);color:var(--bg)}
+.zseg.sz button:disabled{opacity:.35;cursor:default}
+.szn{display:flex;align-items:center;gap:5px;margin:7px 4px 0}
+.szn svg{color:var(--tc)}
+.szl p{font-size:14px;line-height:1.7;margin:2px 0}
+.szl b{font-weight:600}

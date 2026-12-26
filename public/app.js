@@ -1,7 +1,7 @@
 /* ضبّطها: app screens and behaviour */
 (function(){
 const D=window.DAB, API=window.DabAPI, LS=API.LS;
-const {BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR}=D;
+const {BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR}=D;
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -74,7 +74,7 @@ const S={lang:'ar',stack:['home'],cars:[],car:0,
  rep:null,pre:null,cat:'periodic',part:'oil',tier:null,inst:true,plan:'p4',day:0,time:null,vid:false,
  add:{b:null,m:null,y:null,q:'',custom:null,cm:''},contact:{name:'',phone:'',area:'',address:''},
  mine:[],remote:[],loaded:false,view:null,sub:null,sq:''};
-const SAVE=['lang','cars','car','contact','mine','sub'];
+const SAVE=['lang','cars','car','contact','mine','sub','wsz'];
 function save(){SAVE.forEach(k=>LS.set('dab_'+k,S[k]))}
 function load(){SAVE.forEach(k=>{const v=LS.get('dab_'+k,undefined);if(v!==undefined&&v!==null)S[k]=v});if(!Array.isArray(S.cars))S.cars=[];if(!S.cars[S.car])S.car=0}
 
@@ -105,12 +105,23 @@ const PAD=w=>`<svg viewBox="0 0 120 56" aria-hidden="true"><rect x="10" y="8" wi
 const ITEMS={};
 CATS.forEach(c=>c.items.forEach(x=>{if(typeof x==='string'){if(!ITEMS[x])ITEMS[x]={part:1,k:x,cat:c.k}}else if(!ITEMS[x.k])ITEMS[x.k]={...x,cat:c.k}}));
 Object.entries(FIX).forEach(([k,f])=>{const c=ITEMS[k]&&ITEMS[k].cat;f.parts.forEach(p=>{if(PT[p]&&!ITEMS[p])ITEMS[p]={part:1,k:p,cat:c}})});
-const resolve=x=>typeof x==='string'?(PT[x]?{part:1,k:x,cat:ITEMS[x]&&ITEMS[x].cat}:ITEMS[x]):x;
+const resolve=x=>typeof x==='string'?(PT[x]?{part:1,k:x,cat:ITEMS[x]&&ITEMS[x].cat}:ITEMS[x]):(ITEMS[x.k]||x);
 const itemName=it=>it.part?PT[it.k].s:it.n;
 const itemDesc=it=>it.part?[`${PT[it.k].n[0]} · 3 درجات`,`${PT[it.k].n[1]} · 3 grades`]:it.d;
 const itemIcon=it=>it.part?PT[it.k].i:it.i;
 const partPrice=(k,i)=>r5(PT[k].p[i]*fac());
-const itemFrom=it=>it.part?partPrice(it.k,0):it.p;
+/* wash prices follow the car's size; a known car fixes the size */
+const SZN={s:['صغيرة','Small'],m:['متوسطة','Medium'],l:['كبيرة','Large']};
+const carSize=c=>c&&!c.c?(SZ[c.b]||{})[model(c).n[1]]||null:null;
+const szLocked=()=>hasCar()&&!!carSize(car());
+const wsz=()=>(hasCar()&&carSize(car()))||S.wsz||'s';
+const washP=p=>r5(p*SZF[wsz()]);
+const isWash=it=>!!it&&!it.part&&(it.cat||(ITEMS[it.k]||{}).cat)==='wash';
+const itemFrom=it=>it.part?partPrice(it.k,0):isWash(it)&&it.p?washP(it.p):it.p;
+const szHTML=()=>{const cur=wsz(),lk=szLocked();return `<div class="szbox t-wash"><div class="szh"><b>${L('حجم سيارتك','Your car size')}</b><button class="lnk" data-a="szlist">${L('وش يدخل في كل حجم؟','Which cars fit each size?')}</button></div>
+<div class="zseg sz" role="group">${['s','m','l'].map(k=>`<button class="${cur===k?'sel':''}" data-a="wsz" data-v="${k}" aria-pressed="${cur===k}"${lk&&cur!==k?' disabled':''}>${X(SZN[k])}</button>`).join('')}</div>
+<p class="mute xs szn">${lk?`${ic('check',14)} ${L(`حددناه من سيارتك ${cname()}، وما يتغيّر`,`Set from your ${cname()}, it can't be changed`)}`:hasCar()?L('ما عرفنا حجم سيارتك، اختر الأقرب لها','We could not tell your car size, pick the closest'):L('لما تضيف سيارتك نحدد حجمها لحالنا','Add your car and we set the size for you')}</p></div>`};
+const szList=()=>`<h2>${L('حجم السيارة في الغسيل','Car sizes for washing')}</h2><p class="mute sm">${L('نحدد الحجم من موديل سيارتك. الأسعار أمثلة للتجربة.','We set the size from your model. Prices are trial samples.')}</p>${['s','m','l'].map(k=>`<h3 class="sec">${X(SZN[k])}<span class="mute xs">${k==='s'?L('السعر الأساسي','Base price'):'×'+SZF[k]}</span></h3><div class="szl">${BR.map(b=>{const ms=b.m.filter(x=>(SZ[b.k]||{})[x.n[1]]===k);return ms.length?`<p><b>${X(b.n)}:</b> ${ms.map(x=>X(x.n)).join(L('، ',', '))}</p>`:''}).join('')}</div>`).join('')}`;
 const modeTxt=it=>it.part?(PT[it.k].shop?L('توصيل أو تركيب بالورشة','Delivered or fitted at the workshop'):L('توصيل أو تركيب عند البيت','Delivered or fitted at home')):it.mode==='tow'?L('بالورشة، نشيلها بالسطحة','At the workshop, with pickup'):it.mode==='sub'?L('اشتراك شهري','Monthly plan'):L('نجيك لين بيتك','We come to you');
 const catOf=k=>CATS.find(c=>c.k===k);
 /* three service groups, each with one fixed colour everywhere in the app */
@@ -211,7 +222,7 @@ const gi=(a,v,i,t,sub,cls='')=>`<button class="gi${cls}" data-a="${a}" data-v="$
 function groupHTML(g){
  if(g.k==='fix')return gi('repair','', 'tow',L('الصيانة بالسطحة','Repair with pickup'),L('أي عطل، نشيلها لورشة موثوقة','Any fault, towed to a vetted workshop'),' main')+g.cats.map(k=>{const C=catOf(k);return gi('cat',k,C.i,X(C.n),X(C.d))}).join('');
  const rows=k=>catOf(k).items.map(x=>{const it=resolve(x);if(!it)return '';const f=itemFrom(it);return gi('item',it.k,itemIcon(it),X(itemName(it)),f?L('من ','From ')+P(f):L('السعر بعد الفحص','Priced after inspection'))}).join('');
- if(g.k==='wash')return rows('wash');
+ if(g.k==='wash')return szHTML()+rows('wash');
  return g.cats.map(k=>`<p class="glab">${X(catOf(k).n)}</p>`+rows(k)).join('');
 }
 function renderGroup(scroll){const pan=$('#gpanel'),inn=$('#gin');if(!pan)return;const g=GROUPS.find(x=>x.k===S.grp);
@@ -301,7 +312,7 @@ const itemRow=x=>{const it=resolve(x);if(!it)return '';const f=itemFrom(it);
  return `<button class="item${tn(it.cat)}" data-a="item" data-v="${it.k}"><i>${ic(itemIcon(it),30)}</i><span><b>${X(itemName(it))}</b><span class="mute sm">${X(itemDesc(it))}</span><span class="pf">${f?L('من ','From ')+P(f):L('السعر بعد الفحص','Priced after inspection')}</span><span class="mode">${ic(it.mode==='tow'?'tow':it.part?'box':'pin',14)}${modeTxt(it)}</span></span>${ic('chev',18,'flip')}</button>`};
 R.cat=()=>{const C=catOf(S.cat)||CATS[0];const hasPart=C.items.some(x=>typeof x==='string');
 $('#s-cat').innerHTML=HD(X(C.n))+`<div class="body t-${grpOf(C.k).k}"><p class="gtag tn t-${grpOf(C.k).k}"><i>${ic(grpOf(C.k).i,16)}</i>${X(grpOf(C.k).n)}</p><p class="mute" style="margin:2px 0 16px">${X(C.d)}</p>
-${hasPart?carLine(L('الأسعار والقطع تناسب','Prices and parts fit'))+'<div style="height:12px"></div>':''}
+${hasPart?carLine(L('الأسعار والقطع تناسب','Prices and parts fit'))+'<div style="height:12px"></div>':''}${C.k==='wash'?szHTML()+'<div style="height:12px"></div>':''}
 <div class="stack">${C.items.map(itemRow).join('')}</div>
 ${C.k==='wash'?washPromo():''}
 <p class="demo">${L('الأسعار أمثلة للتجربة.','Prices are samples for the trial.')}</p></div>`};
@@ -334,7 +345,7 @@ R.wash=()=>{const el=$('#s-wash');
  el.innerHTML=HD(L('اشتراك الغسيل','Wash plan'))+`<div class="body"><div class="card subc"><span class="ringw"><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" class="rb"/><circle id="rf" cx="50" cy="50" r="40" class="rf" style="stroke-dasharray:${C};stroke-dashoffset:${C*(1-f)}"/></svg><span class="ringt"><b id="rl">${S.sub.left}/${pl.c}</b><span class="mute xs">${L('باقي','left')}</span></span></span><span class="rt"><b>${X(pl.n)}</b><span class="mute sm">${L('الموعد الأسبوعي','Weekly slot')}: ${esc(X(S.sub.day))} · ${esc(X(S.sub.time))}</span><span class="mute sm">${P(pl.p)} ${L('بالشهر (مثال)','a month (sample)')}</span></span></div>
 <div class="stack" style="margin-top:14px"><button class="btn" data-a="useWash">${L('اطلب غسلة الحين','Use a wash now')}</button>${S.sub.id?`<button class="btn ghost" data-a="view" data-v="${esc(S.sub.id)}">${L('حالة الاشتراك','Plan status')}</button>`:''}<button class="lnk" style="justify-self:center" data-a="unsub">${L('شيل الاشتراك من جوالي','Remove plan from this phone')}</button></div></div>`;return}
  el.innerHTML=HD(L('اشتراك الغسيل','Wash plan'))+`<div class="body"><p class="mute" style="margin:2px 0 16px">${L('نجي لين بيتك بنفس اليوم والوقت كل أسبوع، وتقدر تأجّل أي غسلة.','We come to your home on the same day and time each week, and you can skip any wash.')}</p>
-<div class="stack">${PLANS.map(p=>`<button class="opt${S.plan===p.k?' sel':''}" data-a="pick" data-v="plan:${p.k}" aria-pressed="${S.plan===p.k}"><span class="opt-h"><b>${X(p.n)}</b>${p.k==='p4'?`<span class="badge">${L('الأكثر طلباً','Most popular')}</span>`:''}<span class="pr">${P(p.p)}</span></span><span class="mute sm">${X(p.d)} · ${L('الغسلة بـ','Each wash ')}${P(Math.round(p.p/p.c))}</span></button>`).join('')}</div>
+<div class="stack">${PLANS.map(p=>`<button class="opt${S.plan===p.k?' sel':''}" data-a="pick" data-v="plan:${p.k}" aria-pressed="${S.plan===p.k}"><span class="opt-h"><b>${X(p.n)}</b>${p.k==='p4'?`<span class="badge">${L('الأكثر طلباً','Most popular')}</span>`:''}<span class="pr">${P(washP(p.p))}</span></span><span class="mute sm">${X(p.d)} · ${L('الغسلة بـ','Each wash ')}${P(Math.round(washP(p.p)/p.c))}</span></button>`).join('')}</div>
 <div class="feat">${[['moon',['نجي حتى بعد منتصف الليل','We come even after midnight']],['wash',['غسيل داخلي وخارجي','Inside and outside']],['repeat',['أجّل أو غيّر الموعد بضغطة','Skip or move a wash in one tap']]].map(f=>`<span>${ic(f[0])}${X(f[1])}</span>`).join('')}</div>
 <p class="demo">${L('الأسعار أمثلة، وما فيه دفع في النسخة التجريبية.','Prices are samples. No payment in the trial.')}</p>
 </div><div class="foot"><button class="btn" data-a="subscribe">${L('اطلب الاشتراك','Request this plan')}</button></div>`};
@@ -524,7 +535,7 @@ function openItem(k){const it=resolve(k);if(!it)return;
  if(it.part){S.part=it.k;S.tier=null;go('tiers');return}
  if(it.mode==='tow'){S.pre=it;S.rep=newRep();go('repair');return}
  if(it.mode==='sub'){go('wash');return}
- needCar(()=>slotSheet(X(it.n),X(it.d),()=>checkout({type:'service',title:it.n,estimate:it.p||null,summary:[cname(),slotPair()[ar()?0:1]],details:{...carDetails(),service:it.n,when:slotPair()}})))}
+ needCar(()=>slotSheet(X(it.n),X(it.d),()=>checkout({type:'service',title:it.n,estimate:itemFrom(it)||null,summary:[cname()].concat(isWash(it)?[X(SZN[wsz()])]:[],[slotPair()[ar()?0:1]]),details:{...carDetails(),...(isWash(it)?{size:SZN[wsz()]}:{}),service:it.n,when:slotPair()}})))}
 
 /* ---------- orders sync ---------- */
 let polling=null,syncing=false;
@@ -554,6 +565,8 @@ const A={
  issue:(v,b)=>{const i=+v,k=S.rep.issues.indexOf(i);if(k<0)S.rep.issues.push(i);else S.rep.issues.splice(k,1);b.classList.toggle('sel',k<0);b.setAttribute('aria-pressed',k<0);const pc=b.closest('.pc');if(pc)pc.classList.toggle('sel',k<0);const zl=$('#zl');if(zl&&!S.pre)zl.innerHTML=zLine()},
  zone:v=>{const r=S.rep;r.zone=r.zone===v?null:v;r.issues=[];$('#zone').innerHTML=zoneHTML();repFoot()},
  snd:v=>playSnd(v),
+ wsz:v=>{if(szLocked())return;S.wsz=v;save();if(cur()==='home')renderGroup(false);else if(R[cur()])R[cur()]()},
+ szlist:()=>openSheet(szList()),
  rmode:v=>{S.rep.mode=v;R.repair()},
  rpick:(v,b)=>{const [g,i]=v.split(':');S.rep[g]=+i;b.parentNode.querySelectorAll('[data-a="rpick"]').forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-pressed',x===b)})},
  pick:(v,b)=>{const [g,i]=v.split(':');S[g]=isNaN(i)?i:+i;b.parentNode.querySelectorAll('[data-a="pick"]').forEach(x=>{x.classList.toggle('sel',x===b);x.setAttribute('aria-pressed',x===b)});if(g==='time'){const o=$('#slotok');if(o)o.disabled=false}},
@@ -593,7 +606,7 @@ const A={
  slotOk:()=>{if(S.time==null)return;const f=PEND;PEND=null;f&&f()},
  okDone:()=>{const o=SUCC;SUCC=null;closeSheet();if(STAY)return;if(o){setTimeout(()=>{S.view=o.id;S.stack=['orders'];swap(cur(),'orders',0);setTimeout(()=>go('track'),300)},280)}},
  subscribe:()=>{if(!hasCar()){needCar(()=>{closeSheet();A.subscribe()});return}const pl=PLANS.find(x=>x.k===S.plan);slotSheet(L('موعد غسيلك الأسبوعي','Your weekly wash time'),L('نفس اليوم والوقت كل أسبوع، وتقدر تغيّره بعدين','Same day and time every week, change it any time'),()=>{const day=both(()=>days()[S.day]),time=[TIMES[S.time][0],TIMES[S.time][1]];
-  checkout({type:'sub',title:pl.n,estimate:pl.p,summary:[cname(),slotPair()[ar()?0:1]],details:{...carDetails(),service:pl.n,when:slotPair()},
+  checkout({type:'sub',title:pl.n,estimate:washP(pl.p),summary:[cname(),X(SZN[wsz()]),slotPair()[ar()?0:1]],details:{...carDetails(),size:SZN[wsz()],service:pl.n,when:slotPair()},
    after:o=>{S.sub={plan:pl.k,left:pl.c,day,time,id:o.id};save();if(S.stack.includes('wash'))R.wash()}})})},
  useWash:()=>{if(!S.sub)return;const pl=PLANS.find(x=>x.k===S.sub.plan)||PLANS[0];if(S.sub.left<1){toast(L('خلصت غسلات هذا الشهر','No washes left this month'));return}
   checkout({type:'service',title:['غسلة من الاشتراك','Wash from my plan'],summary:[cname(),L('أقرب وقت','As soon as possible')],details:{...carDetails(),service:['غسلة من الاشتراك','Wash from my plan'],when:['أقرب وقت','As soon as possible']},
