@@ -263,7 +263,24 @@ const DIAG=[
  {z:ALLZ,s:'light',li:'fuel',n:['البنزين','Low fuel'],c:['البنزين قرب يخلص','Fuel is running low'],v:['عبّي بنزين، ولو ما طفت نفحص العوامة','Fill up; if it stays on we check the fuel sender'],r:[0,0],ok:1},
  {z:ALLZ,s:'light',li:'glow',n:['شمعات الديزل','Diesel glow plug'],c:['شمعات الإشعال في مكينة الديزل','The glow plugs in a diesel engine'],v:['فحص شمعات الديزل','Glow plug check'],r:[150,800]},
  {z:ALLZ,s:'light',li:'trans',n:['حرارة القير','Gearbox temperature'],c:['زيت القير حار أو ناقص','Gearbox fluid is hot or low'],v:['فحص القير وزيته','Gearbox and fluid check'],r:[200,2500],warn:1},
- {z:ALLZ,s:'light',li:'pads',n:['تآكل الفحمات','Brake pad wear'],c:['فحمات الفرامل قربت تخلص','Brake pads are nearly worn out'],v:['تغيير فحمات الفرامل','Brake pad change'],r:[200,500]}];
+ {z:ALLZ,s:'light',li:'pads',n:['تآكل الفحمات','Brake pad wear'],c:['فحمات الفرامل قربت تخلص','Brake pads are nearly worn out'],v:['تغيير فحمات الفرامل','Brake pad change'],r:[200,500]},
+ {z:ALLZ,s:'light',more:1,li:'master',n:['تنبيه عام','Master warning'],c:['تنبيه عام، وغالباً معه رسالة في شاشة الطبلون','A general warning, usually with a message on the dash screen'],v:['فحص كمبيوتر','Computer diagnostic'],r:[100,800]},
+ {z:ALLZ,s:'light',more:1,li:'service',n:['موعد الصيانة','Service due'],c:['موعد الصيانة الدورية','Your regular service is due'],v:['صيانة دورية وتغيير زيت','Regular service and oil change'],r:[150,500]},
+ {z:ALLZ,s:'light',more:1,li:'coolant',n:['ماء الرديتر','Coolant level'],c:['ماء الرديتر ناقص','Coolant is low'],v:['فحص وتعبئة ماء الرديتر','Coolant check and top-up'],r:[50,600]},
+ {z:ALLZ,s:'light',more:1,li:'washer',n:['ماء المساحات','Washer fluid'],c:['ماء المساحات ناقص','Washer fluid is low'],v:['تعبئة ماء المساحات','Washer fluid top-up'],r:[0,0],ok:1},
+ {z:ALLZ,s:'light',more:1,li:'bulb',n:['لمبة محترقة','Bulb out'],c:['لمبة من أنوار السيارة محترقة','One of the car lights is out'],v:['تغيير اللمبة','Bulb change'],r:[30,250]},
+ {z:ALLZ,s:'light',more:1,li:'key',n:['المفتاح','Key'],c:['بطارية الريموت ضعيفة أو المفتاح بعيد','Weak key battery or the key is out of range'],v:['تغيير بطارية الريموت','Key battery change'],r:[20,100]},
+ {z:ALLZ,s:'light',more:1,li:'security',n:['منع السرقة','Immobiliser'],c:['السيارة ما تعرّفت على المفتاح','The car does not recognise the key'],v:['فحص المفتاح ونظام منع السرقة','Key and immobiliser check'],r:[100,900]},
+ {z:ALLZ,s:'light',more:1,li:'epc',n:['EPC','EPC'],c:['عطل في دواسة البنزين أو البوابة','A fault in the throttle or accelerator pedal'],v:['فحص كمبيوتر','Computer diagnostic'],r:[150,1200]},
+ {z:ALLZ,s:'light',more:1,li:'dpf',n:['فلتر الديزل','Diesel filter'],c:['فلتر عادم الديزل مسدود','The diesel exhaust filter is clogged'],v:['تنظيف فلتر الديزل','Diesel filter clean'],r:[200,1500]},
+ {z:ALLZ,s:'light',more:1,li:'adblue',n:['AdBlue','AdBlue'],c:['سائل AdBlue ناقص','AdBlue fluid is low'],v:['تعبئة AdBlue','AdBlue top-up'],r:[50,150]},
+ {z:ALLZ,s:'light',more:1,li:'lane',n:['مساعد المسار','Lane assist'],c:['حساس مساعد المسار أو الكاميرا','The lane assist sensor or camera'],v:['فحص الحساسات والكاميرا','Sensor and camera check'],r:[100,800]},
+ {z:ALLZ,s:'light',more:1,li:'belt',n:['حزام الأمان','Seat belt'],c:['حزام الأمان مو مربوط','A seat belt is not fastened'],v:['اربط الحزام، ولو ما طفت نفحص الحساس','Fasten it; if it stays on we check the sensor'],r:[0,0],ok:1},
+ {z:ALLZ,s:'light',more:1,li:'door',n:['باب مفتوح','Door open'],c:['باب أو الشنطة مو مسكّرة زين','A door or the boot is not fully closed'],v:['سكّر الأبواب، ولو ما طفت نفحص الحساس','Close them; if it stays on we check the sensor'],r:[0,0],ok:1},
+ {z:ALLZ,s:'light',more:1,li:'high',n:['الأنوار العالية','High beam'],c:['الأنوار العالية شغالة، وهذي لمبة عادية','High beams are on; this light is normal'],v:['ما يحتاج شي','Nothing needed'],r:[0,0],ok:1},
+ {z:ALLZ,s:'light',more:1,li:'fog',n:['أنوار الضباب','Fog lights'],c:['أنوار الضباب شغالة، وهذي لمبة عادية','Fog lights are on; this light is normal'],v:['ما يحتاج شي','Nothing needed'],r:[0,0],ok:1},
+ {z:ALLZ,s:'light',more:1,li:'cruise',n:['مثبت السرعة','Cruise control'],c:['مثبت السرعة شغال، وهذي لمبة عادية','Cruise control is on; this light is normal'],v:['ما يحتاج شي','Nothing needed'],r:[0,0],ok:1},
+ {z:ALLZ,s:'light',more:1,li:'eco',n:['وضع التوفير','Eco mode'],c:['وضع التوفير شغال، وهذي لمبة عادية','Eco mode is on; this light is normal'],v:['ما يحتاج شي','Nothing needed'],r:[0,0],ok:1}];
 /* Repair flow: where is the problem? Each problem has a sample sound type and a typical repair range (samples). */
 const INSPECT=149;
 const ZONES=[

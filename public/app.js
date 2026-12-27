@@ -538,7 +538,8 @@ const zN=k=>X((ZONES.find(z=>z.k===k)||{n:['','']}).n);
 const dzCard=()=>`<section class="card dz"><div class="dzh"><i>${ic('search',20)}</i><span><b>${L('حدد مكان المشكلة في المركبة','Where is the problem on your car?')}</b><span class="mute xs">${L('اختر من وين تحس بالمشكلة، ونساعدك تعرف وش فيها','Pick where you notice it, and we help you find out what it is')}</span></span></div><div class="zseg" role="group">${ZONES.map(z=>`<button data-a="dz" data-v="${z.k}">${X(z.n)}</button>`).join('')}</div></section>`;
 const dCands=()=>{const g=DG;let l=DIAG.filter(d=>d.s===g.s&&d.z.includes(g.z)&&(!g.w||!d.w||d.w.includes(g.w)));if(!l.length&&g.w)l=DIAG.filter(d=>d.s===g.s&&d.z.includes(g.z));return l};
 /* dashboard warning lights, drawn here: red = stop soon, amber = check soon */
-const LR='#E8705F',LA='#F2A33A';
+const LR='#E8705F',LA='#F2A33A',LG='#86D3A6',LB='#86BEEB';
+const LCOL=[{c:LR,n:['أحمر','Red']},{c:LA,n:['أصفر أو برتقالي','Yellow or amber']},{c:LG,n:['أخضر','Green']},{c:LB,n:['أزرق','Blue']}];
 const LI={engine:[LA,I.engine],oil:[LR,I.oil],bat:[LR,I.bat],
  temp:[LR,'<path d="M10.2 11.6V4.2a1.8 1.8 0 0 1 3.6 0v7.4a3.3 3.3 0 1 1-3.6 0z"/><path d="M12 7.5v6"/><path d="M15.5 5.5h2.5M15.5 8.5h2.5"/><path d="M3 20.5c1.5-1.2 3-1.2 4.5 0s3 1.2 4.5 0 3-1.2 4.5 0 3 1.2 4.5 0"/>'],
  brake:[LR,'<circle cx="12" cy="12" r="5.5"/><path d="M12 9v3.5M12 14.9v.1"/><path d="M5.2 6.5a8.5 8.5 0 0 0 0 11M18.8 6.5a8.5 8.5 0 0 1 0 11"/>'],
@@ -550,6 +551,19 @@ const LI={engine:[LA,I.engine],oil:[LR,I.oil],bat:[LR,I.bat],
  glow:[LA,'<path d="M3 8h3M18 8h3"/><path d="M6 8c0 6 1.5 8 3 8s1.5-4 3-4 1.5 4 3 4 3-2 3-8"/>'],
  trans:[LA,'<circle cx="9.5" cy="12" r="4.8"/><circle cx="9.5" cy="12" r="1.7"/><path d="M9.5 4.8v2.4M9.5 16.8v2.4M2.3 12h2.4M14.3 12h2.4"/><path d="M19 10V5a1.2 1.2 0 0 1 2.4 0v5a2.2 2.2 0 1 1-2.4 0z"/>'],
  pads:[LA,'<circle cx="12" cy="12" r="5.5"/><path d="M5.2 6.5a8.5 8.5 0 0 0 0 11M18.8 6.5a8.5 8.5 0 0 1 0 11" stroke-dasharray="2.2 2.2"/>'],
+ master:[LA,I.alert],service:[LA,I.wrench],washer:[LA,I.wiper],bulb:[LA,I.bulb],key:[LA,I.key],
+ coolant:[LA,'<path d="M12 3v8.5"/><path d="M9 11.5a3 3 0 1 0 6 0"/><path d="M15 5h2M15 8h2"/><path d="M3 18.5c1.5-1.2 3-1.2 4.5 0s3 1.2 4.5 0 3-1.2 4.5 0 3 1.2 4.5 0M3 21.5c1.5-1.2 3-1.2 4.5 0s3 1.2 4.5 0 3-1.2 4.5 0 3 1.2 4.5 0"/>'],
+ security:[LR,'<path d="M3 15v-3l1.6-3.6A1.6 1.6 0 0 1 6 7.5h8"/><path d="M2.5 15h12"/><rect x="15" y="12" width="7" height="6" rx="1"/><path d="M16.5 12v-2a2 2 0 0 1 4 0v2"/>'],
+ epc:[LA,'<rect x="2.5" y="7" width="19" height="10" rx="2"/><text x="12" y="14.2" text-anchor="middle" font-size="6" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">EPC</text>'],
+ dpf:[LA,'<rect x="4" y="7" width="16" height="10" rx="2"/><path d="M2 12h2M20 12h2"/><circle cx="8.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="12" cy="13.5" r=".8" fill="currentColor"/><circle cx="15.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="9.5" cy="14" r=".8" fill="currentColor"/><circle cx="14.5" cy="14" r=".8" fill="currentColor"/>'],
+ adblue:[LA,'<path d="M12 3s5 5.5 5 9.5a5 5 0 0 1-10 0C7 8.5 12 3 12 3z"/><text x="12" y="15" text-anchor="middle" font-size="4.6" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">AD</text>'],
+ lane:[LA,'<path d="M4 21L8 3M20 21L16 3"/><path d="M9.5 15.5v-3l1.2-2.5h2.6l1.2 2.5v3z"/>'],
+ belt:[LR,'<circle cx="12" cy="4.5" r="2"/><path d="M8 21v-6l-1-5a2 2 0 0 1 2-2.3h6a2 2 0 0 1 2 2.3l-1 5v6"/><path d="M9 8l6 9"/>'],
+ door:[LR,'<path d="M8 4h8l1.5 4v10a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V8z"/><path d="M6.5 11L3 14.5M17.5 11l3.5 3.5"/>'],
+ high:[LB,'<path d="M10 6c-3.5 0-5 2.7-5 6s1.5 6 5 6c1.5 0 2-1 2-6s-.5-6-2-6z"/><path d="M15 7.5h6M15 10.5h6M15 13.5h6M15 16.5h6"/>'],
+ fog:[LG,'<path d="M10 6c-3.5 0-5 2.7-5 6s1.5 6 5 6c1.5 0 2-1 2-6s-.5-6-2-6z"/><path d="M14 8l6-1.5M14 12h6M14 16l6 1.5"/><path d="M17 5.5c-.8 2.2.8 4.3 0 6.5s.8 4.3 0 6.5"/>'],
+ cruise:[LG,'<path d="M4.5 17a8 8 0 1 1 15 0"/><path d="M12 13.5l3.5-4"/><circle cx="12" cy="13.5" r="1" fill="currentColor"/>'],
+ eco:[LG,'<path d="M5 19C5 10 11 5 20 5c0 9-5 14-13 14"/><path d="M5 19l8-8"/>'],
  tpms:[LA,'<path d="M6.5 5.5c-2 2.3-2.4 7-.6 10.7L6.5 18h11l.6-1.8c1.8-3.7 1.4-8.4-.6-10.7"/><path d="M6.5 20.6h2M10.7 20.6h2.6M15.5 20.6h2"/><path d="M12 8v5M12 15.4v.1"/>']};
 const liIc=(k,s=26)=>{const x=LI[k];return x?`<span class="dli" style="color:${x[0]}"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[1]}</svg></span>`:''};
 const dOpt=(a,v,i,t,sel)=>`<button class="dopt${sel?' sel':''}" data-a="${a}" data-v="${v}"><i>${ic(i,22)}</i><b>${t}</b></button>`;
@@ -562,13 +576,15 @@ function diagHTML(){const g=DG,sym=g.s&&DSYM.find(x=>x.k===g.s),wh=g.w&&DWHEN.fi
  if(g.s==='sound'&&!g.w)return top+`<h3 class="sec">${L('متى يطلع الصوت؟','When do you hear it?')}</h3><div class="dgrid">${DWHEN.map(x=>dOpt('dW',x.k,x.i,X(x.n))).join('')}</div>`;
  const l=dCands(),snd=g.s==='sound';
  return top+`<h3 class="sec">${snd?L('أي صوت يشبه صوت سيارتك؟','Which sound is closest to yours?'):g.s==='light'?L('أي لمبة طالعة عندك؟','Which light is on?'):L('وش أقرب شي للي تلاحظه؟','Which is closest to what you notice?')}</h3>${snd?`<p class="mute xs zhint">${ic('vol',14)} ${L('اضغط السماعة تسمع صوت تقريبي، وبعدين اختر','Tap the speaker to hear a rough example, then pick')}</p>`:''}
-${g.s==='light'?`<div class="dgrid dlg">${l.map((d,i)=>`<button class="dopt dlo" data-a="dP" data-v="${i}">${liIc(d.li,24)}<b>${X(d.n)}</b>${d.warn?`<span class="dw">${ic('alert',14)}</span>`:''}</button>`).join('')}</div><div class="stack" style="margin-top:8px"><button class="dc dcn" data-a="dNone">${L('لمبة ثانية، أو ما أدري','Another light, or not sure')}</button></div>`:`<div class="stack">${l.map((d,i)=>`<div class="dc"><button class="dcl" data-a="dP" data-v="${i}">${d.li?liIc(d.li):''}${X(d.n)}${d.warn?`<span class="dw">${ic('alert',14)}</span>`:''}</button>${snd&&d.snd?`<button class="pcs" data-a="snd" data-v="${d.snd}" aria-label="${L('اسمع الصوت','Hear the sound')}">${ic('vol',18)}</button>`:''}</div>`).join('')}
+${g.s==='light'?`${(()=>{const b=(d,i)=>`<button class="dopt dlo" data-a="dP" data-v="${i}">${liIc(d.li,24)}<b>${X(d.n)}</b>${d.warn?`<span class="dw">${ic('alert',14)}</span>`:''}</button>`,ix=l.map((d,i)=>[d,i]),col=k=>(LI[k]||[])[0];
+ const cols=LCOL.filter(c=>ix.some(x=>x[0].more&&col(x[0].li)===c.c)),ex=DG.col?ix.filter(x=>x[0].more&&col(x[0].li)===DG.col):[];
+ return `<p class="mute xs" style="margin:-4px 0 8px">${L('لونها وش؟ اختر اللون ويطلع لك كل لمباته','What colour is it? Pick a colour to see all its lights')}</p><div class="lcols">${cols.map(c=>`<button class="lcol${DG.col===c.c?' sel':''}" data-a="dCol" data-v="${c.c}" aria-pressed="${DG.col===c.c}"><i style="background:${c.c}"></i>${X(c.n)}</button>`).join('')}</div>${ex.length?`<div class="dgrid dlg" style="margin-top:10px">${ex.map(x=>b(...x)).join('')}</div>`:''}<h3 class="sec">${L('الأشهر','Most common')}</h3><div class="dgrid dlg">${ix.filter(x=>!x[0].more).map(x=>b(...x)).join('')}</div>`})()}<div class="stack" style="margin-top:8px"><button class="dc dcn" data-a="dNone">${L('لمبة ثانية، أو ما أدري','Another light, or not sure')}</button></div>`:`<div class="stack">${l.map((d,i)=>`<div class="dc"><button class="dcl" data-a="dP" data-v="${i}">${d.li?liIc(d.li):''}${X(d.n)}${d.warn?`<span class="dw">${ic('alert',14)}</span>`:''}</button>${snd&&d.snd?`<button class="pcs" data-a="snd" data-v="${d.snd}" aria-label="${L('اسمع الصوت','Hear the sound')}">${ic('vol',18)}</button>`:''}</div>`).join('')}
 <button class="dc dcn" data-a="dNone">${L('ولا شي منها، أو ما أدري','None of these, or not sure')}</button></div>`}`}
 function dResult(d){const insp=`<p class="mute sm">${L(`نفحصها لك بالورشة بسعر ثابت ${P(INSPECT)}، والسعر النهائي يوصلك قبل لا يبدأ أي شغل.`,`We inspect it at the workshop for a fixed ${P(INSPECT)}, and you get the final price before any work starts.`)}</p>`;
  const body=d?`<div class="dres"><p class="k">${d.ok?L('غالباً طبيعي','Probably normal'):L('غالباً السبب','Most likely')}</p><h3>${d.li?liIc(d.li,30):''}${X(d.c)}</h3><p class="mute sm">${L('الخدمة المناسبة','Suggested service')}: <b>${X(d.v)}</b></p>${d.r&&d.r[1]?`<p class="mute sm">${L(`التصليح غالباً بين ${P(d.r[0])} و ${P(d.r[1])} (تقدير).`,`Repairs usually cost ${P(d.r[0])} to ${P(d.r[1])} (estimate).`)}</p>`:''}</div>${d.warn?`<p class="note warn">${ic('alert',18)}<span>${L('الأفضل لا تسوق السيارة، خل السطحة تشيلها للورشة.','Better not to drive it. Let the tow truck take it to the workshop.')}</span></p>`:''}`
  :`<div class="dres"><p class="k">${L('ولا يهمك','No problem')}</p><h3>${L('نفحصها لك ونقولك وش فيها','We check it and tell you what it is')}</h3></div>`;
  return body+insp+`<p class="demo" style="margin:4px 0 12px">${L('هذا تخمين مبدئي يساعدك، والفحص هو اللي يأكد.','This is a first guess to help you. The inspection confirms it.')}</p><button class="btn" data-a="dGo">${ic('tow',22)}${L('كمّل طلب الصيانة','Continue to the repair order')}</button>`}
-function diagOpen(z){DG={z,s:null,w:null,pick:null,none:false};openSheet(diagHTML())}
+function diagOpen(z){DG={z,s:null,w:null,pick:null,none:false,col:null};openSheet(diagHTML())}
 const diagShow=()=>openSheet(diagHTML());
 function diagGo(){const g=DG,l=g.pick!=null?dCands():[],d=g.pick!=null?l[g.pick]:null;const keep=cur()==='repair'&&S.rep&&!S.pre;
  if(!keep){S.pre=null;S.rep=newRep()}const r=S.rep;r.zone=g.z;r.issues=d&&d.zi!=null&&g.z!=='idk'?[d.zi]:[];
@@ -643,6 +659,7 @@ const A={
  dz:v=>{if(v==='idk'){S.pre=null;S.rep=newRep();S.rep.zone='idk';go('repair');return}diagOpen(v)},
  dS:v=>{DG.s=v;DG.w=null;diagShow()},
  dW:v=>{DG.w=v;diagShow()},
+ dCol:v=>{DG.col=DG.col===v?null:v;sb.innerHTML=diagHTML()},
  dP:v=>{DG.pick=+v;diagShow()},
  dNone:()=>{DG.none=true;diagShow()},
  dBack:()=>{const g=DG;if(g.pick!=null||g.none){g.pick=null;g.none=false}else if(g.w)g.w=null;else if(g.s)g.s=null;else{closeSheet();return}diagShow()},
