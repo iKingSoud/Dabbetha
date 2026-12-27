@@ -287,6 +287,8 @@ const areaSel=()=>`<label class="lbl" for="tw-a">${L('السطحة تاخذها 
 const locHTML=()=>{const l=S.rep&&S.rep.loc;return l?`<div class="card locok">${ic('pin',20)}<span><b>${L('حددت موقع الاستلام','Pickup spot set')}</b></span><button class="btn sm ghost" data-a="locOpen">${L('غيّره','Change')}</button></div>`
  :`<button class="btn ghost locbtn" data-a="locOpen">${ic('pin',18)}${L('حدد موقعي على الخريطة','Set my spot on the map')}</button><p class="mute xs" style="margin:6px 2px 0">${L('اختياري، بس يخلي السطحة توصلك على طول بدون اتصالات.','Optional, but the tow truck finds you without calling.')}</p>`};
 let LMAP=null;
+/* the district whose centre is closest to the pin, if it is within 5 km */
+function nearArea(p){let best=null,bd=1e9;const r=Math.PI/180;AREAS.forEach(a=>{const g=GEO[a[0]];if(!g)return;const dl=(g[0]-p.lat)*r,dn=(g[1]-p.lng)*r,h=Math.sin(dl/2)**2+Math.cos(p.lat*r)*Math.cos(g[0]*r)*Math.sin(dn/2)**2,d=12742*Math.asin(Math.sqrt(h));if(d<bd){bd=d;best=a[0]}});return bd<=5?best:null}
 function loadLeaflet(){if(window.L&&window.L.map)return Promise.resolve();return new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='vendor/leaflet/leaflet.css';document.head.appendChild(c);const j=document.createElement('script');j.src='vendor/leaflet/leaflet.js';j.onload=ok;j.onerror=no;document.head.appendChild(j)})}
 function locHere(quiet){if(!navigator.geolocation){if(!quiet)toast(L('جهازك ما يعطي الموقع، حرّك الخريطة لمكانك','Your device gives no location, move the map to your spot'));return}
  const b=$('#lochere');b&&b.classList.add('busy');
@@ -750,7 +752,9 @@ const A={
  view:v=>{S.view=v;S.vid=false;closeSheet();go('track');refreshOrders(false)},
  locOpen:()=>locOpen(),
  locHere:()=>locHere(false),
- locSet:()=>{if(!LMAP)return;const c=LMAP.getCenter();S.rep.loc={lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6)};closeSheet();const b=$('#locb');if(b)b.innerHTML=locHTML();toast(L('تم تحديد موقع الاستلام','Pickup spot set'))},
+ locSet:()=>{if(!LMAP)return;const c=LMAP.getCenter();S.rep.loc={lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6)};closeSheet();
+  const near=nearArea(S.rep.loc);if(near){S.contact.area=near;save();R.repair();toast(L(`حددنا الحي: ${near}، وتقدر تغيّره`,`District set: ${X((AREAS.find(x=>x[0]===near)||[near,near]))}, you can change it`))}
+  else{const b=$('#locb');if(b)b.innerHTML=locHTML();toast(L('حددنا موقعك، اختر الحي من فوق عشان نحسب السطحة','Spot set, pick the district above to price the tow'))}},
  locClear:()=>{S.rep.loc=null;closeSheet();const b=$('#locb');if(b)b.innerHTML=locHTML()},
  mview:v=>{const d=document.createElement('div');d.className='mview';d.innerHTML=`<img src="${esc(v)}" alt=""><button aria-label="${L('إغلاق','Close')}">×</button>`;d.addEventListener('click',()=>d.remove());$('#app').appendChild(d)},
  refresh:()=>{refreshOrders(true);toast(L('جاري التحديث…','Refreshing…'))},
