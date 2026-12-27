@@ -1,7 +1,7 @@
 /* ضبّطها: app screens and behaviour */
 (function(){
 const D=window.DAB, API=window.DabAPI, LS=API.LS;
-const {GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG}=D;
+let {GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG}=D;
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -106,12 +106,17 @@ const ITEMS={};
 CATS.forEach(c=>c.items.forEach(x=>{if(typeof x==='string'){if(!ITEMS[x])ITEMS[x]={part:1,k:x,cat:c.k}}else if(!ITEMS[x.k])ITEMS[x.k]={...x,cat:c.k}}));
 Object.entries(FIX).forEach(([k,f])=>{const c=ITEMS[k]&&ITEMS[k].cat;f.parts.forEach(p=>{if(PT[p]&&!ITEMS[p])ITEMS[p]={part:1,k:p,cat:c}})});
 /* owner's edits from admin (names, descriptions, prices, hidden services, districts), applied over data.js */
+let SITE_T={};const TX=(k,a,e)=>{const o=SITE_T[k];return o&&o[ar()?0:1]?o[ar()?0:1]:L(a,e)};
 function applySite(st){if(!st)return;const cat=st.catalog||{};
  CATS.forEach(c=>{c.items=c.items.filter(x=>{if(typeof x!=='object')return true;const o=cat[x.k];if(!o)return true;
   if(o.n)x.n=o.n;if(o.d)x.d=o.d;if('p' in o)x.p=o.p;if(ITEMS[x.k])Object.assign(ITEMS[x.k],{n:x.n,d:x.d,p:x.p});
   if(o.off){delete ITEMS[x.k];return false}return true})});
  Object.entries(cat).forEach(([k,o])=>{
   if(k.startsWith('p_')&&PT[k.slice(2)]){const t=PT[k.slice(2)];if(o.pp)t.p=o.pp;if('inst' in o)t.inst=o.inst}
+  else if(k.startsWith('t_')&&o.d)SITE_T[k.slice(2)]=o.d;
+  else if(k==='c_insp'&&o.p!=null)INSPECT=o.p;
+  else if(k==='c_markup'&&o.p!=null)MARKUP=1+o.p/100;
+  else if(k.startsWith('c_tow_')&&TOWRATE[k.slice(6)]&&o.pp){TOWRATE[k.slice(6)].b=o.pp[0];TOWRATE[k.slice(6)].k=o.pp[1]}
   else if(/^g\d+$/.test(k)&&DIAG[+k.slice(1)]){const d=DIAG[+k.slice(1)];if(o.c)d.c=o.c;if(o.v)d.v=o.v;if(o.r)d.r=o.r;if('warn' in o)d.warn=o.warn?1:0;d.off=!!o.off}});
  if(Array.isArray(st.areas)&&st.areas.length){AREAS.length=0;st.areas.forEach(a=>{AREAS.push([a[0],a[1]||a[0]]);if(a.length>=4)GEO[a[0]]=[a[2],a[3]]})}}
 async function loadSite(){try{const st=await API.site(),was=JSON.stringify(LS.get('dab_site',null));LS.set('dab_site',st);
@@ -204,7 +209,7 @@ const carLine=pre=>!hasCar()?`<button class="card carline" data-a="addCar">${ic(
 const isDone=o=>o.step>=(STEPS[o.type]||STEPS.service).length-1;
 const stepT=o=>X(((STEPS[o.type]||STEPS.service)[o.step]||{}).t);
 const activeOrder=()=>S.remote.find(o=>!o.cancelled&&!isDone(o));
-const trialLine=()=>`<p class="trial">${ic('info',16)}${L('نسخة تجريبية: الطلبات تنحفظ فعلاً، بس ما فيه دفع','Trial version: orders are really saved, but there is no payment')}</p>`;
+const trialLine=()=>`<p class="trial">${ic('info',16)}${TX('trial','نسخة تجريبية: الطلبات تنحفظ فعلاً، بس ما فيه دفع','Trial version: orders are really saved, but there is no payment')}</p>`;
 const activeCard=()=>{const o=activeOrder();if(!o)return '';const n=(STEPS[o.type]||STEPS.service).length;
  return `<button class="card ord" data-a="view" data-v="${esc(o.id)}"><span class="ord-h"><span class="live"></span><b>${L('طلبك الحالي','Current order')}</b><span class="mute xs">#${esc(o.code)}</span></span><span class="ord-t">${esc(stepT(o))}</span><span class="bar"><i style="width:${(o.step+1)/n*100}%"></i></span><span class="mute xs">${esc(X(o.title))} · ${L('اضغط للتفاصيل','Tap for details')}</span></button>`};
 const washPromo=()=>`<button class="card promo" data-a="go" data-v="wash">${ic('repeat',28)}<span><b>${L('اشتراك الغسيل الشهري','Monthly wash plan')}</b><span class="sm mute">${L('غسلات بسعر ثابت عند بابك، حتى آخر الليل','Washes at your door at a fixed price, even late at night')}</span></span>${ic('chev',18,'flip')}</button>`;
@@ -213,7 +218,7 @@ R.home=()=>{const c=car();
 $('#s-home').innerHTML=`<header class="top">${MB()}<div class="brand">${LOGO}</div>
 <button class="lang" data-a="lang" aria-label="${L('Switch to English','التبديل إلى العربية')}">${L('EN','عربي')}</button>
 <button class="carchip" data-a="${c?'go':'addCar'}" data-v="garage">${ic(c?'car':'plus',18)}<span>${c?`${esc(X(brand(c).n))} ${esc(X(model(c).n))}`:L('مركبتي','My vehicle')}</span></button></header>
-<h1 class="hi">${L('هلا، وش نضبّط لسيارتك اليوم؟','Hi, what can we fix for your car today?')}</h1>
+<h1 class="hi">${TX('hi','هلا، وش نضبّط لسيارتك اليوم؟','Hi, what can we fix for your car today?')}</h1>
 <div class="search" id="search"><div class="sbox">${ic('search',22)}<input id="sq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${L('ابحث: زيت، كفرات، تظليل، كامري…','Search: oil, tyres, tint, Camry…')}" aria-label="${L('ابحث عن خدمة أو قطعة أو سيارة','Search for a service, part or car')}" value="${esc(S.sq)}" role="combobox" aria-expanded="false" aria-controls="sres"><button class="sx" data-a="sclear" aria-label="${L('امسح','Clear')}" ${S.sq?'':'hidden'}>${ic('x',18)}</button></div><div class="sres" id="sres" role="listbox"></div></div>
 
 ${activeCard()}
@@ -221,14 +226,14 @@ ${dzCard()}
 <h3 class="sec">${L('وش تبي لسيارتك؟','What does your car need?')}<button class="seeall" data-a="go" data-v="allcats">${L('كل الخدمات','All services')}</button></h3>
 <div class="groups">${GROUPS.map(g=>`<button class="grp tn t-${g.k}" data-a="grp" data-v="${g.k}" aria-expanded="false" aria-controls="gpanel"><i>${ic(g.i,30)}</i><b>${X(g.n)}</b>${ic('chev',18,'dn')}</button>`).join('')}</div>
 <div class="gpanel" id="gpanel"><div class="gin" id="gin"></div></div>
-<section class="hero"><p class="k">${L('الصيانة والإصلاح','Maintenance and repair')}</p>
-<h2>${L('سيارتك فيها عطل؟ نشيلها ونرجّعها لك مضبوطة','Car trouble? We pick it up and bring it back fixed')}</h2>
-<p>${L('سطحة تاخذها لورشة موثوقة، وتشوف كل شي بعينك، والسعر مكتوب قبل لا يبدأ الشغل وما يزيد.','A tow truck takes it to a vetted workshop. You see everything, and the price is written before work starts and never goes up.')}</p>
+<section class="hero"><p class="k">${TX('hk','الصيانة والإصلاح','Maintenance and repair')}</p>
+<h2>${TX('ht','سيارتك فيها عطل؟ نشيلها ونرجّعها لك مضبوطة','Car trouble? We pick it up and bring it back fixed')}</h2>
+<p>${TX('hd','سطحة تاخذها لورشة موثوقة، وتشوف كل شي بعينك، والسعر مكتوب قبل لا يبدأ الشغل وما يزيد.','A tow truck takes it to a vetted workshop. You see everything, and the price is written before work starts and never goes up.')}</p>
 <div class="flow">${FLOW.map(f=>`<span><i>${ic(f[0],22)}</i>${X(f[1])}</span>`).join('')}</div>
 <button class="btn" data-a="repair">${ic('tow',22)}${L('اطلب صيانة بالسطحة','Book a repair with pickup')}</button>
 ${TRUCK.replace('class="truck"',`class="truck${ar()?'':' flip'}"`)}</section>
 ${trialLine()}
-<p class="demo">${L('كل الأسعار وأسماء الورش أمثلة للتجربة.','All prices and workshop names are samples for the trial.')}</p>`;
+<p class="demo">${TX('demo','كل الأسعار وأسماء الورش أمثلة للتجربة.','All prices and workshop names are samples for the trial.')}</p>`;
  bindSearch();if(S.grp)renderGroup(false)};
 const gi=(a,v,i,t,sub,cls='')=>`<button class="gi${cls}" data-a="${a}" data-v="${v}"><i>${ic(i,22)}</i><span><b>${t}</b><small>${sub}</small></span>${ic('chev',16,'flip')}</button>`;
 function groupHTML(g){
@@ -546,7 +551,7 @@ let SUCC=null;
 let DG=null;
 const DZ=ZONES.filter(z=>z.k!=='idk');
 const zN=k=>X((ZONES.find(z=>z.k===k)||{n:['','']}).n);
-const dzCard=()=>`<section class="card dz"><div class="dzh"><i>${ic('search',20)}</i><span><b>${L('حدد مكان المشكلة في المركبة','Where is the problem on your car?')}</b><span class="mute xs">${L('اختر من وين تحس بالمشكلة، ونساعدك تعرف وش فيها','Pick where you notice it, and we help you find out what it is')}</span></span></div><div class="zseg" role="group">${ZONES.map(z=>`<button data-a="dz" data-v="${z.k}">${X(z.n)}</button>`).join('')}</div></section>`;
+const dzCard=()=>`<section class="card dz"><div class="dzh"><i>${ic('search',20)}</i><span><b>${TX('dz','حدد مكان المشكلة في المركبة','Where is the problem on your car?')}</b><span class="mute xs">${L('اختر من وين تحس بالمشكلة، ونساعدك تعرف وش فيها','Pick where you notice it, and we help you find out what it is')}</span></span></div><div class="zseg" role="group">${ZONES.map(z=>`<button data-a="dz" data-v="${z.k}">${X(z.n)}</button>`).join('')}</div></section>`;
 const dCands=()=>{const g=DG;let l=DIAG.filter(d=>!d.off&&d.s===g.s&&d.z.includes(g.z)&&(!g.w||!d.w||d.w.includes(g.w)));if(!l.length&&g.w)l=DIAG.filter(d=>!d.off&&d.s===g.s&&d.z.includes(g.z));return l};
 /* dashboard warning lights, drawn here: red = stop soon, amber = check soon */
 const LR='#E8705F',LA='#F2A33A',LG='#86D3A6',LB='#86BEEB';
@@ -636,7 +641,7 @@ const carDetails=()=>{const c=car(),d={car:both(()=>cname())};if(c&&c.vin)d.vin=
 let AFTERCAR=null;
 function needCar(fn){if(hasCar())return fn();AFTERCAR=fn;S.add={b:null,m:null,y:null,q:'',custom:null,cm:''};openSheet(`<p class="note" style="margin-bottom:10px">${ic('car',18)}<span>${L('أضف مركبتك أول، عشان نعرف وش يناسبها.','Add your car first so we know what fits it.')}</span></p>`+addHTML());filterBrands()}
 /* service companies: the customer picks one when the service has active companies (admin adds them) */
-let PROV=[],PROVNEXT=null;const MARKUP=1.15;
+let PROV=[],PROVNEXT=null;let MARKUP=1.15;
 async function loadProviders(){try{PROV=(await API.providers()).providers||[]}catch{PROV=[]}}
 const provPrice=(p,it)=>r5(p.prices[it.k]*MARKUP*(isWash(it)?SZF[wsz()]:1));
 function pickProv(it,next){const l=PROV.filter(p=>p.cat===it.cat&&p.prices&&p.prices[it.k]!=null).map(p=>({...p,price:provPrice(p,it)})).sort((a,b)=>a.price-b.price);

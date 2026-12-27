@@ -89,6 +89,9 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px}
 .pt{display:grid;grid-template-columns:1.6fr repeat(4,minmax(70px,1fr));gap:8px;align-items:center;margin-top:6px}.pth{font-size:12.5px;color:var(--mute);margin-top:0}
 .rr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 @media(max-width:899px){.pt{grid-template-columns:repeat(4,minmax(0,1fr))}.pt b{grid-column:1/-1}.pth span:first-child{display:none}}
+.ch{font-size:16px;margin:0 0 8px}
+.hb{display:grid;grid-template-columns:minmax(90px,1.2fr) 2fr 32px;gap:8px;align-items:center;font-size:13.5px;margin-top:6px}.hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb i{height:10px;border-radius:6px;background:var(--pri);opacity:.75;min-width:4px}.hb b{text-align:end}
+.cols{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;height:150px;align-items:end}.col{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}.col i{width:100%;max-width:26px;border-radius:6px 6px 2px 2px;background:var(--sky);opacity:.7;min-height:2px}.col span{font-size:10.5px;color:var(--mute);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -112,14 +115,18 @@ function initParts(){partsWork={};PTK.forEach(k=>{const t=D.PT[k],o=site.catalog
 function initDiag(){diagWork=(D.DIAG||[]).map((d,i)=>{const o=site.catalog['g'+i]||{};return {c:o.c?[...o.c]:[...d.c],v:o.v?[...o.v]:[...d.v],r:o.r?[...o.r]:[...(d.r||[0,0])],warn:'warn' in o?o.warn:!!d.warn,off:!!o.off}})}
 function partOv(){const out={};PTK.forEach(k=>{const t=D.PT[k],w=partsWork[k],o={};if(!same(w.p,t.p))o.pp=w.p;if((w.inst??null)!==(t.inst??null))o.inst=w.inst;if(Object.keys(o).length)out['p_'+k]=o});return out}
 function diagOv(){const out={};(D.DIAG||[]).forEach((d,i)=>{const w=diagWork[i],o={};if(!same(w.c,d.c))o.c=w.c;if(!same(w.v,d.v))o.v=w.v;if(!same(w.r,d.r||[0,0]))o.r=w.r;if(w.warn!==!!d.warn)o.warn=w.warn;if(w.off)o.off=true;if(Object.keys(o).length)out['g'+i]=o});return out}
-const allOv=()=>({...svcOverrides(),...partOv(),...diagOv()});
-async function saveAll(btn,msg){btn.disabled=true;try{site.catalog=(await API.admin.saveCatalog(key,allOv())).catalog||{};initSvc();initParts();initDiag();render();toast(msg)}catch(err){btn.disabled=false;toast(err&&err.status===401?'انتهت الجلسة، ادخل مرة ثانية':'ما انحفظ، جرّب مرة ثانية')}}
+const TXT=[['hi','عنوان الصفحة الرئيسية','هلا، وش نضبّط لسيارتك اليوم؟','Hi, what can we fix for your car today?'],['dz','عنوان «حدد مكان المشكلة»','حدد مكان المشكلة في المركبة','Where is the problem on your car?'],['hk','عنوان قسم الصيانة الصغير','الصيانة والإصلاح','Maintenance and repair'],['ht','عنوان قسم الصيانة','سيارتك فيها عطل؟ نشيلها ونرجّعها لك مضبوطة','Car trouble? We pick it up and bring it back fixed'],['hd','وصف قسم الصيانة','سطحة تاخذها لورشة موثوقة، وتشوف كل شي بعينك، والسعر مكتوب قبل لا يبدأ الشغل وما يزيد.','A tow truck takes it to a vetted workshop. You see everything, and the price is written before work starts and never goes up.'],['trial','شريط النسخة التجريبية','نسخة تجريبية: الطلبات تنحفظ فعلاً، بس ما فيه دفع','Trial version: orders are really saved, but there is no payment'],['demo','الملاحظة أسفل الصفحة','كل الأسعار وأسماء الورش أمثلة للتجربة.','All prices and workshop names are samples for the trial.']];
+const TOWS=(D.TOW||[]).map(t=>[t.k,t.n[0]]);
+function initText(){textWork={};TXT.forEach(([k,,a,e])=>{const o=site.catalog['t_'+k];textWork[k]=o&&o.d?[...o.d]:[a,e]});const c=site.catalog;cfgWork={insp:c.c_insp&&c.c_insp.p!=null?c.c_insp.p:D.INSPECT,markup:c.c_markup&&c.c_markup.p!=null?c.c_markup.p:15,tow:{}};TOWS.forEach(([k])=>{const o=c['c_tow_'+k],t=D.TOWRATE[k];cfgWork.tow[k]=o&&o.pp?[o.pp[0],o.pp[1]]:[t.b,t.k]})}
+function textOv(){const out={};TXT.forEach(([k,,a,e])=>{if(!same(textWork[k],[a,e]))out['t_'+k]={d:textWork[k]}});if(cfgWork.insp!==D.INSPECT)out.c_insp={p:cfgWork.insp};if(cfgWork.markup!==15)out.c_markup={p:cfgWork.markup};TOWS.forEach(([k])=>{const t=D.TOWRATE[k],w=cfgWork.tow[k];if(w[0]!==t.b||w[1]!==t.k)out['c_tow_'+k]={pp:[w[0],w[1],0]}});return out}
+const allOv=()=>({...svcOverrides(),...partOv(),...diagOv(),...textOv()});
+async function saveAll(btn,msg){btn.disabled=true;try{site.catalog=(await API.admin.saveCatalog(key,allOv())).catalog||{};initSvc();initParts();initDiag();initText();render();toast(msg)}catch(err){btn.disabled=false;toast(err&&err.status===401?'انتهت الجلسة، ادخل مرة ثانية':'ما انحفظ، جرّب مرة ثانية')}}
 function initAreas(){areasWork=(site.areas||D.AREAS.map(a=>{const g=D.GEO[a[0]];return g?[a[0],a[1],g[0],g[1]]:[a[0],a[1]]})).map(a=>[...a])}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function svcOverrides(){const out={};Object.entries(svcWork).forEach(([k,w])=>{const d=DEF[k],o={};if(!same(w.n,d.n))o.n=w.n;if(!same(w.d,d.d))o.d=w.d;if((w.p??null)!==(d.p??null))o.p=w.p;if(w.off)o.off=true;if(Object.keys(o).length)out[k]=o});return out}
 const TYPE={repair:'صيانة بالورشة',part:'قطعة غيار',service:'خدمة عند العميل',sub:'اشتراك غسيل'};
 const KEY='dab_admin_key';
-let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null,partsWork=null,diagWork=null,dgSym='sound';
+let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null,partsWork=null,diagWork=null,dgSym='sound',textWork=null,cfgWork=null;
 const shopDisp=n=>n&&/^9665\d{8}$/.test(n)?'0'+n.slice(3):(n||'');
 const shopNames=()=>{const s=new Set((D.SHOPS||[]).map(x=>x.n[0]));orders.forEach(o=>{const n=o.details&&A(o.details.shop);if(n)s.add(n)});return [...s]};
 const waMsg=o=>{const d=o.details||{},c=o.contact||{};
@@ -148,7 +155,7 @@ function notConfigured(){
  <p class="mute">ما فيه كلمة مرور للوحة للحين. في Cloudflare افتح مشروع dabbetha، ثم Settings ثم Variables and Secrets، وأضف Secret اسمه <b dir="ltr">ADMIN_PASSWORD</b> بكلمة مرور تختارها (8 أحرف أو أكثر).</p></div>`}
 
 async function load(fromLogin){
- try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}try{provs=(await API.admin.providers(key)).providers||[]}catch{}try{site=await API.site()}catch{}initSvc();initAreas();initParts();initDiag();if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
+ try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}try{provs=(await API.admin.providers(key)).providers||[]}catch{}try{site=await API.site()}catch{}initSvc();initAreas();initParts();initDiag();initText();if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
   clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&view==='orders'&&!document.activeElement.closest('.o'))refresh()},30000)}
  catch(e){if(e.status===503)return notConfigured();if(e.status===401){sessionStorage.removeItem(KEY);return loginView(fromLogin?'كلمة المرور غلط':'')}
   if(e.status===429)return loginView('محاولات كثيرة، انتظر دقيقة');loginView('ما قدرنا نوصل للخادم')}}
@@ -183,8 +190,9 @@ function collectSvc(){document.querySelectorAll('.sv').forEach(el=>{const w=svcW
 function collectAreas(){const rows=[...document.querySelectorAll('.ar')];if(!rows.length)return;areasWork=rows.map(el=>{const v=f=>el.querySelector(`[data-af=${f}]`).value.trim();const a=[v('ar'),v('en')],lat=v('lat'),lng=v('lng');return lat&&lng?[...a,+lat,+lng]:a})}
 function collectParts(){document.querySelectorAll('.pt').forEach(el=>{const w=partsWork[el.dataset.k];if(!w)return;w.p=[0,1,2].map(i=>+el.querySelector(`[data-tf=p${i}]`).value||0);const iv=el.querySelector('[data-tf=inst]').value;w.inst=iv===''?null:+iv})}
 function collectDiag(){document.querySelectorAll('.dg').forEach(el=>{const w=diagWork[+el.dataset.i];if(!w)return;const v=f=>el.querySelector(`[data-gf=${f}]`);w.c=[v('c').value.trim(),w.c[1]];w.v=[v('v').value.trim(),w.v[1]];w.r=[+v('r0').value||0,+v('r1').value||0];w.warn=v('warn').checked;w.off=!v('on').checked})}
-function collectAll(){collectProvs();collectSvc();collectAreas();collectParts();collectDiag()}
-const NAV=[['orders','الطلبات'],['partners','الشركاء'],['services','الخدمات والأسعار'],['parts','قطع الغيار'],['diag','فحص المشكلة'],['areas','الأحياء'],['shops','أرقام الورش']];
+function collectText(){if(!document.querySelector('.tx'))return;document.querySelectorAll('.tx').forEach(el=>{textWork[el.dataset.k]=[el.querySelector('[data-xf=a]').value.trim(),el.querySelector('[data-xf=e]').value.trim()]});const v=id=>{const e=$('#'+id);return e&&e.value!==''?+e.value:null};const i=v('cf-insp'),m=v('cf-mk');if(i!=null)cfgWork.insp=i;if(m!=null)cfgWork.markup=m;TOWS.forEach(([k])=>{const b=v('cf-b-'+k),r=v('cf-k-'+k);if(b!=null&&r!=null)cfgWork.tow[k]=[b,r]})}
+function collectAll(){collectProvs();collectSvc();collectAreas();collectParts();collectDiag();collectText()}
+const NAV=[['orders','الطلبات'],['stats','الإحصائيات'],['partners','الشركاء'],['services','الخدمات والأسعار'],['parts','قطع الغيار'],['diag','فحص المشكلة'],['texts','النصوص والإعدادات'],['areas','الأحياء'],['shops','أرقام الورش']];
 function ordersView(){const c=counts(),list=visible();return `<div class="mh"><h1>الطلبات</h1><button class="btn sm ghost" id="rf">تحديث</button></div>
  <div class="stats"><div><b>${c.open}</b>شغّالة</div><div><b>${c.wait}</b>تنتظر موافقة</div><div><b>${c.done}</b>منتهية</div><div><b>${c.all}</b>الكل</div></div>
  <div class="bar"><input class="field" id="q" type="search" placeholder="ابحث برقم الطلب أو الاسم أو الجوال" value="${esc(q)}">
@@ -222,8 +230,29 @@ function diagView(){const l=(D.DIAG||[]).map((d,i)=>[d,i]).filter(x=>x[0].s===dg
  <div class="card">${l.map(([d,i])=>{const w=diagWork[i],ch=!!diagOv()['g'+i];return `<div class="dg sv${w.off?' off':''}" data-i="${i}"><div class="svh"><b>${esc(d.n[0])}</b><span class="mute sm">${d.z.length>2?'كل السيارة':d.z.map(z=>({front:'المقدمة',mid:'النص',rear:'المؤخرة'})[z]).join('، ')}</span>${ch?'<span class="pill wait">معدّلة</span>':''}<label class="pva" style="margin-inline-start:auto"><input type="checkbox" data-gf="warn"${w.warn?' checked':''}> لا يسوقها</label><label class="pva"><input type="checkbox" data-gf="on"${w.off?'':' checked'}> ظاهر</label></div>
   <div class="svg"><label class="wide">السبب المحتمل<input class="field" data-gf="c" maxlength="200" value="${esc(w.c[0])}"></label><label class="wide">الخدمة المناسبة<input class="field" data-gf="v" maxlength="120" value="${esc(w.v[0])}"></label><label>السعر من - إلى<span class="rr"><input class="field" data-gf="r0" type="number" min="0" value="${w.r[0]}"><input class="field" data-gf="r1" type="number" min="0" value="${w.r[1]}"></span></label></div></div>`}).join('')}
  <div class="acts" style="margin-top:10px"><button class="btn sm" data-gx="save" type="button">احفظ</button></div></div>`}
+function textsView(){return `<div class="mh"><h1>النصوص والإعدادات</h1></div>
+ <div class="card"><h3 class="ch">الإعدادات</h3><div class="svg">
+ <label>سعر الفحص بالورشة (ر.س)<input class="field" id="cf-insp" type="number" min="0" value="${cfgWork.insp}"></label>
+ <label>نسبة ضبّطها على سعر الشركاء (%)<input class="field" id="cf-mk" type="number" min="0" max="100" value="${cfgWork.markup}"></label></div>
+ <p class="mute sm" style="margin:12px 0 6px">سعر السطحة = فتح العداد + سعر الكيلو × المسافة ذهاب وعودة.</p>
+ ${TOWS.map(([k,n])=>`<div class="svg" style="margin-top:6px"><label>${esc(n)}: فتح العداد<input class="field" id="cf-b-${k}" type="number" min="0" value="${cfgWork.tow[k][0]}"></label><label>سعر الكيلو<input class="field" id="cf-k-${k}" type="number" min="0" step="1" value="${cfgWork.tow[k][1]}"></label></div>`).join('')}</div>
+ <div class="card" style="margin-top:12px"><h3 class="ch">نصوص الصفحة الرئيسية</h3>${TXT.map(([k,lab])=>`<div class="tx sv" data-k="${k}"><b class="sm">${lab}</b><div class="svg"><label class="wide">بالعربي<input class="field" data-xf="a" maxlength="300" value="${esc(textWork[k][0])}"></label><label class="wide">بالإنجليزي<input class="field" data-xf="e" maxlength="300" dir="ltr" value="${esc(textWork[k][1])}"></label></div></div>`).join('')}
+ <div class="acts" style="margin-top:10px"><button class="btn sm" data-tx="save" type="button">احفظ</button></div></div>`}
+function statsView(){const now=Date.now(),day=864e5,live=orders.filter(o=>!o.cancelled);
+ const since=d=>live.filter(o=>now-new Date(o.createdAt)<d*day).length;
+ const val=o=>o.adminPrice??o.estimate??0,sum=a=>a.reduce((t,o)=>t+val(o),0);
+ const fin=live.filter(done);const by=f=>{const m={};live.forEach(o=>{const k=f(o);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8)};
+ const bar=(l)=>{const mx=Math.max(1,...l.map(x=>x[1]));return l.length?l.map(([k,n])=>`<div class="hb"><span>${esc(k)}</span><i style="width:${n/mx*100}%"></i><b>${n}</b></div>`).join(''):'<p class="mute sm">ما فيه بيانات للحين.</p>'};
+ const days=[...Array(14)].map((_,i)=>{const d=new Date(now-(13-i)*day);const key=d.toDateString();return [d.toLocaleDateString('ar-SA',{day:'numeric',month:'short'}),live.filter(o=>new Date(o.createdAt).toDateString()===key).length]});
+ const mx=Math.max(1,...days.map(x=>x[1]));
+ return `<div class="mh"><h1>الإحصائيات</h1></div>
+ <div class="stats"><div><b>${since(1)}</b>طلبات اليوم</div><div><b>${since(7)}</b>آخر 7 أيام</div><div><b>${since(30)}</b>آخر 30 يوم</div><div><b>${orders.filter(o=>o.cancelled).length}</b>ملغية</div></div>
+ <div class="stats"><div><b>${sum(live).toLocaleString('en-US')}</b>قيمة الطلبات (ر.س)</div><div><b>${sum(fin).toLocaleString('en-US')}</b>قيمة المنتهية (ر.س)</div><div><b>${live.length?Math.round(sum(live)/live.length):0}</b>متوسط الطلب (ر.س)</div><div><b>${live.length?Math.round(fin.length/live.length*100):0}%</b>نسبة الإنجاز</div></div>
+ <div class="card"><h3 class="ch">الطلبات آخر 14 يوم</h3><div class="cols">${days.map(([l,n])=>`<div class="col" title="${n}"><i style="height:${n/mx*100}%"></i><span>${l}</span></div>`).join('')}</div></div>
+ <div class="grid" style="margin-top:12px"><div class="card"><h3 class="ch">أكثر الخدمات طلباً</h3>${bar(by(o=>A(o.details&&o.details.service)||A(o.title)))}</div><div class="card"><h3 class="ch">أكثر الأحياء</h3>${bar(by(o=>o.contact&&o.contact.area))}</div></div>
+ <p class="mute sm" style="margin-top:10px">القيمة من السعر النهائي اللي حطيته، أو التقدير لو ما فيه سعر. الطلبات الملغية ما تنحسب.</p>`}
 function render(){const c=counts();
- const body=view==='parts'?partsView():view==='diag'?diagView():view==='partners'?partnersView():view==='services'?servicesView():view==='areas'?areasView():view==='shops'?shopsView():ordersView();
+ const body=view==='stats'?statsView():view==='texts'?textsView():view==='parts'?partsView():view==='diag'?diagView():view==='partners'?partnersView():view==='services'?servicesView():view==='areas'?areasView():view==='shops'?shopsView():ordersView();
  $('#root').innerHTML=`<div class="app"><aside class="side"><div class="brand">ضبّطها<span>لوحة التحكم</span></div><nav>${NAV.map(n=>`<button class="nv${view===n[0]?' sel':''}" data-view="${n[0]}">${n[1]}${n[0]==='orders'&&c.open?`<span class="cnt">${c.open}</span>`:''}</button>`).join('')}</nav>
  <div class="sfoot"><a href="/" target="_blank" rel="noopener">افتح الموقع</a>${API.live()?'<button class="lnk" id="lo">خروج</button>':''}</div></aside>
  <main class="main">${API.live()?'':'<div class="banner">وضع المعاينة: ما فيه خادم هنا، فاللوحة تحفظ في هذا الجهاز وبدون كلمة مرور.</div>'}${body}</main></div>`;
@@ -234,6 +263,7 @@ function render(){const c=counts();
 }
 document.addEventListener('click',async e=>{
  const nv=e.target.closest('[data-view]');if(nv){collectAll();view=nv.dataset.view;sessionStorage.setItem('dab_admin_view',view);render();window.scrollTo(0,0);return}
+ const tb=e.target.closest('[data-tx]');if(tb){collectText();if(TXT.some(([k])=>!textWork[k][0])){toast('النص العربي ما يصير فاضي');return}saveAll(tb,'انحفظت النصوص والإعدادات');return}
  const ds=e.target.closest('[data-dsym]');if(ds){collectDiag();dgSym=ds.dataset.dsym;render();return}
  const px=e.target.closest('[data-px]');if(px){collectParts();saveAll(px,'انحفظت أسعار القطع');return}
  const gx=e.target.closest('[data-gx]');if(gx){collectDiag();if(diagWork.some(w=>!w.c[0]||!w.v[0])){toast('السبب والخدمة لازم يكونون مكتوبين');return}saveAll(gx,'انحفظ محتوى فحص المشكلة');return}
