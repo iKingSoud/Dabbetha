@@ -102,6 +102,15 @@ bdi{unicode-bidi:isolate}
 .hs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:2px 20px}
 .hs::-webkit-scrollbar{display:none}.hs .chip{flex:none}
 .chip{min-height:44px;padding:0 15px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.yp{position:relative}
+.ypb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:0 16px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);font-size:16px;font-weight:600}
+.ypb svg{color:var(--mute);transform:rotate(-90deg);transition:transform .25s var(--e)}
+.ypb.open{border-color:var(--pri)}.ypb.open svg{transform:rotate(90deg)}
+.ypl{margin-top:6px;max-height:240px;overflow-y:auto;overscroll-behavior:contain;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:var(--sh)}
+.ypl[hidden]{display:none}
+.ypo{min-height:44px;padding:0 14px;border-radius:12px;font-size:15px;text-align:start}
+.ypo:hover{background:var(--soft)}
+.ypo.sel{background:var(--soft);color:var(--pri);font-weight:600}
 .chip.sel{border-color:var(--pri);background:var(--soft);color:var(--pri);font-weight:600}
 .chip.night svg{color:var(--sky)}
 .field{width:100%;min-height:52px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);padding:12px 14px;font-size:16px;resize:none;transition:border-color .2s}

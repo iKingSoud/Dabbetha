@@ -531,18 +531,20 @@ function success(t,lines,o,stay){STAY=!!stay;openSheet(`<div class="okw"><svg cl
 let SUCC=null;
 
 /* ---------- add a car ---------- */
+// Model year: one button showing the chosen year (2026 by default); tapping it opens the years in a list.
+const yearPick=a=>{if(!a.y)a.y=YEARS[0];return `<h3 class="sec">${L('سنة الصنع','Model year')}</h3><div class="yp"><button type="button" class="ypb" data-a="aYo" aria-expanded="false" aria-controls="ypl"><span id="ypv">${a.y}</span>${ic('chev',18,'dn')}</button><div class="ypl" id="ypl" role="listbox" aria-label="${L('سنة الصنع','Model year')}" hidden>${YEARS.map(y=>`<button type="button" class="ypo${a.y===y?' sel':''}" role="option" aria-selected="${a.y===y}" data-a="aY" data-v="${y}">${y}</button>`).join('')}</div></div>`};
 const addHTML=()=>{const a=S.add,b=a.b&&BR.find(x=>x.k===a.b);
  if(a.custom!=null)return `<h2>${L('أضف سيارتك بنفسك','Add your car yourself')}</h2>
 <label class="lbl" for="cb">${L('الماركة','Brand')}</label><input id="cb" class="field" maxlength="30" value="${esc(a.custom)}">
 <label class="lbl" for="cm">${L('النوع','Model')}</label><input id="cm" class="field" maxlength="30" value="${esc(a.cm)}" placeholder="${L('مثلاً: 300','e.g. 300')}">
-<h3 class="sec">${L('سنة الصنع','Model year')}</h3><div class="hs">${YEARS.map(y=>`<button class="chip${a.y===y?' sel':''}" data-a="aY" data-v="${y}">${y}</button>`).join('')}</div>
+${yearPick(a)}
 ${idFields(a.vin,a.plate)}<button class="btn" data-a="aSave" style="margin-top:22px">${L('احفظ المركبة','Save car')}</button><button class="btn ghost" data-a="aBackList" style="margin-top:8px">${L('رجوع لقائمة الماركات','Back to brand list')}</button>`;
  return `<h2>${L('أضف مركبتك','Add your car')}</h2><p class="mute sm">${L(`${BR.length} ماركة، اكتب الماركة بالعربي أو بالإنجليزي`,`${BR.length} brands, type in Arabic or English`)}</p>
 <div class="srch">${ic('search',18)}<input id="bq" class="field" placeholder="${L('مثلاً: تويوتا أو Toyota','e.g. Toyota or تويوتا')}" aria-label="${L('ابحث عن الماركة','Search brand')}" value="${esc(a.q)}" autocomplete="off"></div>
 <div class="brands">${BR.map(x=>`<button class="bb${a.b===x.k?' sel':''}" data-a="aB" data-v="${x.k}" data-s="${esc(norm(x.n.join(' ')+' '+(x.al||'')))}"><b>${x.n[0]}</b><bdi>${x.n[1]}</bdi></button>`).join('')}</div>
 <div id="nob" hidden style="margin-top:8px"><p class="mute sm">${L('ما لقينا الماركة.','No match.')}</p><button class="addb" data-a="aCustom" style="margin-top:8px;min-height:52px">${ic('plus')}<span id="nobt"></span></button></div>
 ${b?`<h3 class="sec">${L('النوع','Model')}</h3><div class="chips">${b.m.map((m,i)=>`<button class="chip${a.m===i?' sel':''}" data-a="aM" data-v="${i}">${m.n[0]} <bdi class="en">${m.n[1]}</bdi></button>`).join('')}<button class="chip" data-a="aCustom">${L('نوع ثاني','Other model')}</button></div>`:''}
-${b&&a.m!=null?`<h3 class="sec">${L('سنة الصنع','Model year')}</h3><div class="hs">${YEARS.map(y=>`<button class="chip${a.y===y?' sel':''}" data-a="aY" data-v="${y}">${y}</button>`).join('')}</div>`:''}
+${b&&a.m!=null?`${yearPick(a)}`:''}
 ${b&&a.m!=null?idFields(a.vin,a.plate):''}<button class="btn" data-a="aSave" style="margin-top:22px"${b&&a.m!=null&&a.y?'':' disabled'}>${L('احفظ المركبة','Save car')}</button>`};
 function filterBrands(){const q=norm(S.add.q);let any=false;$$('.bb').forEach(b=>{const show=!q||b.dataset.s.split(' ').some(t=>t.startsWith(q)||stripAl(t).startsWith(q))||b.dataset.s.includes(q);b.hidden=!show;any=any||show});const n=$('#nob');if(n){n.hidden=any||!q;const t=$('#nobt');if(t)t.textContent=L(`أضف «${S.add.q.trim()}» بنفسك`,`Add “${S.add.q.trim()}” yourself`)}}
 function addRender(){const keep=$('#bq')&&document.activeElement===$('#bq');sb.innerHTML=addHTML();filterBrands();if(keep){const q=$('#bq');q.focus();q.setSelectionRange(q.value.length,q.value.length)}}
@@ -654,7 +656,8 @@ const A={
  addCar:()=>{AFTERCAR=null;S.add={b:null,m:null,y:null,q:'',custom:null,cm:''};openSheet(addHTML());filterBrands()},
  aB:v=>{S.add.b=v;S.add.m=null;S.add.y=null;addRender()},
  aM:v=>{S.add.m=+v;S.add.y=null;addRender()},
- aY:(v,b)=>{S.add.y=+v;if(S.add.custom!=null){S.add.custom=$('#cb').value;S.add.cm=$('#cm').value;b.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.toggle('sel',x===b));return}addRender()},
+ aYo:(v,b)=>{const l=$('#ypl'),open=l.hidden;l.hidden=!open;b.setAttribute('aria-expanded',open);b.classList.toggle('open',open);if(open){const s=l.querySelector('.sel');if(s)l.scrollTop=s.offsetTop-l.clientHeight/2+s.offsetHeight/2}},
+ aY:(v,b)=>{S.add.y=+v;const l=$('#ypl'),t=$('.ypb');l.querySelectorAll('.ypo').forEach(x=>{const on=x===b;x.classList.toggle('sel',on);x.setAttribute('aria-selected',on)});$('#ypv').textContent=v;l.hidden=true;if(t){t.setAttribute('aria-expanded','false');t.classList.remove('open');t.focus()}const sv=$('[data-a="aSave"]');if(sv&&S.add.custom==null&&S.add.b&&S.add.m!=null)sv.disabled=false},
  aCustom:()=>{const b=S.add.b&&BR.find(x=>x.k===S.add.b);S.add.custom=b?b.n[ar()?0:1]:S.add.q.trim();S.add.cm='';S.add.y=null;addRender()},
  aBackList:()=>{S.add.custom=null;addRender()},
  aSave:()=>{const a=S.add;const ids=readIds();if(!ids)return;
