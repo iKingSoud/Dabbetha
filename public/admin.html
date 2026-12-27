@@ -86,6 +86,9 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px}
 @media(max-width:899px){.app{grid-template-columns:1fr}.side{position:sticky;height:auto;flex-direction:row;align-items:center;padding:10px 12px;gap:10px;border-inline-end:0;border-bottom:1px solid var(--line);z-index:5;overflow-x:auto}
  .brand{font-size:16px;flex:none}.brand span{display:none}.side nav{display:flex;gap:4px}.nv{white-space:nowrap;min-height:38px;padding:0 10px;font-size:14px}.sfoot{display:none}.main{padding:16px 14px 70px}
  .svg{grid-template-columns:1fr 1fr}.svg label:nth-child(3){grid-column:1/-1}.ar{grid-template-columns:1fr 1fr}.ar .btn{grid-column:1/-1}}
+.pt{display:grid;grid-template-columns:1.6fr repeat(4,minmax(70px,1fr));gap:8px;align-items:center;margin-top:6px}.pth{font-size:12.5px;color:var(--mute);margin-top:0}
+.rr{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+@media(max-width:899px){.pt{grid-template-columns:repeat(4,minmax(0,1fr))}.pt b{grid-column:1/-1}.pth span:first-child{display:none}}
 </style>
 </head>
 <body>
@@ -103,12 +106,20 @@ const pcat=k=>PCATS.find(c=>c.k===k)||PCATS[0];
 const SCATS=(D.CATS||[]).map(c=>({k:c.k,n:c.n[0],items:c.items.filter(x=>typeof x==='object')})).filter(c=>c.items.length);
 const DEF={};SCATS.forEach(c=>c.items.forEach(x=>{DEF[x.k]={n:[...x.n],d:[...(x.d||['',''])],p:x.p??null,mode:x.mode||'home'}}));
 function initSvc(){svcWork={};Object.entries(DEF).forEach(([k,v])=>{const o=site.catalog[k]||{};svcWork[k]={n:o.n?[...o.n]:[...v.n],d:o.d?[...o.d]:[...v.d],p:'p' in o?o.p:v.p,off:!!o.off}})}
+const PTK=Object.keys(D.PT||{});
+const DSN={sound:'صوت',vib:'رجفة',smell:'ريحة',leak:'تسريب',light:'لمبات الطبلون'};
+function initParts(){partsWork={};PTK.forEach(k=>{const t=D.PT[k],o=site.catalog['p_'+k]||{};partsWork[k]={p:o.pp?[...o.pp]:[...t.p],inst:'inst' in o?o.inst:(t.inst??null)}})}
+function initDiag(){diagWork=(D.DIAG||[]).map((d,i)=>{const o=site.catalog['g'+i]||{};return {c:o.c?[...o.c]:[...d.c],v:o.v?[...o.v]:[...d.v],r:o.r?[...o.r]:[...(d.r||[0,0])],warn:'warn' in o?o.warn:!!d.warn,off:!!o.off}})}
+function partOv(){const out={};PTK.forEach(k=>{const t=D.PT[k],w=partsWork[k],o={};if(!same(w.p,t.p))o.pp=w.p;if((w.inst??null)!==(t.inst??null))o.inst=w.inst;if(Object.keys(o).length)out['p_'+k]=o});return out}
+function diagOv(){const out={};(D.DIAG||[]).forEach((d,i)=>{const w=diagWork[i],o={};if(!same(w.c,d.c))o.c=w.c;if(!same(w.v,d.v))o.v=w.v;if(!same(w.r,d.r||[0,0]))o.r=w.r;if(w.warn!==!!d.warn)o.warn=w.warn;if(w.off)o.off=true;if(Object.keys(o).length)out['g'+i]=o});return out}
+const allOv=()=>({...svcOverrides(),...partOv(),...diagOv()});
+async function saveAll(btn,msg){btn.disabled=true;try{site.catalog=(await API.admin.saveCatalog(key,allOv())).catalog||{};initSvc();initParts();initDiag();render();toast(msg)}catch(err){btn.disabled=false;toast(err&&err.status===401?'انتهت الجلسة، ادخل مرة ثانية':'ما انحفظ، جرّب مرة ثانية')}}
 function initAreas(){areasWork=(site.areas||D.AREAS.map(a=>{const g=D.GEO[a[0]];return g?[a[0],a[1],g[0],g[1]]:[a[0],a[1]]})).map(a=>[...a])}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function svcOverrides(){const out={};Object.entries(svcWork).forEach(([k,w])=>{const d=DEF[k],o={};if(!same(w.n,d.n))o.n=w.n;if(!same(w.d,d.d))o.d=w.d;if((w.p??null)!==(d.p??null))o.p=w.p;if(w.off)o.off=true;if(Object.keys(o).length)out[k]=o});return out}
 const TYPE={repair:'صيانة بالورشة',part:'قطعة غيار',service:'خدمة عند العميل',sub:'اشتراك غسيل'};
 const KEY='dab_admin_key';
-let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null;
+let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null,partsWork=null,diagWork=null,dgSym='sound';
 const shopDisp=n=>n&&/^9665\d{8}$/.test(n)?'0'+n.slice(3):(n||'');
 const shopNames=()=>{const s=new Set((D.SHOPS||[]).map(x=>x.n[0]));orders.forEach(o=>{const n=o.details&&A(o.details.shop);if(n)s.add(n)});return [...s]};
 const waMsg=o=>{const d=o.details||{},c=o.contact||{};
@@ -137,7 +148,7 @@ function notConfigured(){
  <p class="mute">ما فيه كلمة مرور للوحة للحين. في Cloudflare افتح مشروع dabbetha، ثم Settings ثم Variables and Secrets، وأضف Secret اسمه <b dir="ltr">ADMIN_PASSWORD</b> بكلمة مرور تختارها (8 أحرف أو أكثر).</p></div>`}
 
 async function load(fromLogin){
- try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}try{provs=(await API.admin.providers(key)).providers||[]}catch{}try{site=await API.site()}catch{}initSvc();initAreas();if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
+ try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}try{provs=(await API.admin.providers(key)).providers||[]}catch{}try{site=await API.site()}catch{}initSvc();initAreas();initParts();initDiag();if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
   clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&view==='orders'&&!document.activeElement.closest('.o'))refresh()},30000)}
  catch(e){if(e.status===503)return notConfigured();if(e.status===401){sessionStorage.removeItem(KEY);return loginView(fromLogin?'كلمة المرور غلط':'')}
   if(e.status===429)return loginView('محاولات كثيرة، انتظر دقيقة');loginView('ما قدرنا نوصل للخادم')}}
@@ -170,8 +181,10 @@ function card(o){const c=o.contact||{},d=o.details||{},st=steps(o);
 function collectProvs(){document.querySelectorAll('.pv').forEach(el=>{const p=provs[+el.dataset.pi];if(!p)return;p.name=el.querySelector('[data-pf=name]').value;p.phone=el.querySelector('[data-pf=phone]').value.trim();p.active=el.querySelector('[data-pf=active]').checked;const pr={};el.querySelectorAll('[data-pp]').forEach(i=>{if(i.value!=='')pr[i.dataset.pp]=+i.value});p.prices=pr})}
 function collectSvc(){document.querySelectorAll('.sv').forEach(el=>{const w=svcWork[el.dataset.k];if(!w)return;const v=f=>el.querySelector(`[data-sf=${f}]`);w.n=[v('na').value.trim(),v('ne').value.trim()];w.d=[v('da').value.trim(),v('de').value.trim()];const pv=v('p').value;w.p=pv===''?null:+pv;w.off=!v('on').checked})}
 function collectAreas(){const rows=[...document.querySelectorAll('.ar')];if(!rows.length)return;areasWork=rows.map(el=>{const v=f=>el.querySelector(`[data-af=${f}]`).value.trim();const a=[v('ar'),v('en')],lat=v('lat'),lng=v('lng');return lat&&lng?[...a,+lat,+lng]:a})}
-function collectAll(){collectProvs();collectSvc();collectAreas()}
-const NAV=[['orders','الطلبات'],['partners','الشركاء'],['services','الخدمات والأسعار'],['areas','الأحياء'],['shops','أرقام الورش']];
+function collectParts(){document.querySelectorAll('.pt').forEach(el=>{const w=partsWork[el.dataset.k];if(!w)return;w.p=[0,1,2].map(i=>+el.querySelector(`[data-tf=p${i}]`).value||0);const iv=el.querySelector('[data-tf=inst]').value;w.inst=iv===''?null:+iv})}
+function collectDiag(){document.querySelectorAll('.dg').forEach(el=>{const w=diagWork[+el.dataset.i];if(!w)return;const v=f=>el.querySelector(`[data-gf=${f}]`);w.c=[v('c').value.trim(),w.c[1]];w.v=[v('v').value.trim(),w.v[1]];w.r=[+v('r0').value||0,+v('r1').value||0];w.warn=v('warn').checked;w.off=!v('on').checked})}
+function collectAll(){collectProvs();collectSvc();collectAreas();collectParts();collectDiag()}
+const NAV=[['orders','الطلبات'],['partners','الشركاء'],['services','الخدمات والأسعار'],['parts','قطع الغيار'],['diag','فحص المشكلة'],['areas','الأحياء'],['shops','أرقام الورش']];
 function ordersView(){const c=counts(),list=visible();return `<div class="mh"><h1>الطلبات</h1><button class="btn sm ghost" id="rf">تحديث</button></div>
  <div class="stats"><div><b>${c.open}</b>شغّالة</div><div><b>${c.wait}</b>تنتظر موافقة</div><div><b>${c.done}</b>منتهية</div><div><b>${c.all}</b>الكل</div></div>
  <div class="bar"><input class="field" id="q" type="search" placeholder="ابحث برقم الطلب أو الاسم أو الجوال" value="${esc(q)}">
@@ -201,8 +214,16 @@ function areasView(){return `<div class="mh"><h1>الأحياء</h1></div>
 function shopsView(){return `<div class="mh"><h1>أرقام الورش</h1></div><p class="mute sm">أرقام واتساب الورش اللي يستخدمها زر «أرسل للورشة». الرقم يبدأ بـ 05.</p>
  <div class="card">${shopNames().map(n=>`<label class="sh"><span>${esc(n)}</span><input class="field" data-shop="${esc(n)}" type="tel" dir="ltr" inputmode="tel" maxlength="16" placeholder="05xxxxxxxx" value="${esc(shopDisp(phones[n]))}"></label>`).join('')}
  <button class="btn sm" id="shsave" style="margin-top:10px">احفظ الأرقام</button></div>`}
+function partsView(){return `<div class="mh"><h1>قطع الغيار</h1></div><p class="mute sm">أسعار القطع بالثلاث درجات (اقتصادي، متوسط، أصلي) ورسوم التركيب. الأسعار للسيارات العادية، والموقع يرفعها تلقائياً للسيارات الفخمة حسب الماركة.</p>
+ <div class="card"><div class="pt pth"><span>القطعة</span><span>اقتصادي</span><span>متوسط</span><span>أصلي</span><span>التركيب</span></div>${PTK.map(k=>{const t=D.PT[k],w=partsWork[k],ch=!!partOv()['p_'+k];return `<div class="pt" data-k="${k}"><b>${esc(t.s[0])}${ch?' <span class="pill wait">معدّلة</span>':''}</b>${[0,1,2].map(i=>`<input class="field" data-tf="p${i}" type="number" min="0" inputmode="numeric" aria-label="${['اقتصادي','متوسط','أصلي'][i]}" value="${w.p[i]}">`).join('')}<input class="field" data-tf="inst" type="number" min="0" inputmode="numeric" aria-label="التركيب" placeholder="—" value="${w.inst??''}"></div>`}).join('')}
+ <div class="acts" style="margin-top:10px"><button class="btn sm" data-px="save" type="button">احفظ الأسعار</button></div></div>`}
+function diagView(){const l=(D.DIAG||[]).map((d,i)=>[d,i]).filter(x=>x[0].s===dgSym);return `<div class="mh"><h1>فحص المشكلة</h1></div><p class="mute sm">محتوى «حدد مكان المشكلة»: لكل اختيار، السبب اللي يطلع للعميل والخدمة والسعر التقريبي، وهل نقول له لا يسوق السيارة. تقدر تخفي أي اختيار.</p>
+ <div class="pcats">${Object.entries(DSN).map(([k,n])=>`<button class="chip${dgSym===k?' sel':''}" data-dsym="${k}">${n}</button>`).join('')}</div>
+ <div class="card">${l.map(([d,i])=>{const w=diagWork[i],ch=!!diagOv()['g'+i];return `<div class="dg sv${w.off?' off':''}" data-i="${i}"><div class="svh"><b>${esc(d.n[0])}</b><span class="mute sm">${d.z.length>2?'كل السيارة':d.z.map(z=>({front:'المقدمة',mid:'النص',rear:'المؤخرة'})[z]).join('، ')}</span>${ch?'<span class="pill wait">معدّلة</span>':''}<label class="pva" style="margin-inline-start:auto"><input type="checkbox" data-gf="warn"${w.warn?' checked':''}> لا يسوقها</label><label class="pva"><input type="checkbox" data-gf="on"${w.off?'':' checked'}> ظاهر</label></div>
+  <div class="svg"><label class="wide">السبب المحتمل<input class="field" data-gf="c" maxlength="200" value="${esc(w.c[0])}"></label><label class="wide">الخدمة المناسبة<input class="field" data-gf="v" maxlength="120" value="${esc(w.v[0])}"></label><label>السعر من - إلى<span class="rr"><input class="field" data-gf="r0" type="number" min="0" value="${w.r[0]}"><input class="field" data-gf="r1" type="number" min="0" value="${w.r[1]}"></span></label></div></div>`}).join('')}
+ <div class="acts" style="margin-top:10px"><button class="btn sm" data-gx="save" type="button">احفظ</button></div></div>`}
 function render(){const c=counts();
- const body=view==='partners'?partnersView():view==='services'?servicesView():view==='areas'?areasView():view==='shops'?shopsView():ordersView();
+ const body=view==='parts'?partsView():view==='diag'?diagView():view==='partners'?partnersView():view==='services'?servicesView():view==='areas'?areasView():view==='shops'?shopsView():ordersView();
  $('#root').innerHTML=`<div class="app"><aside class="side"><div class="brand">ضبّطها<span>لوحة التحكم</span></div><nav>${NAV.map(n=>`<button class="nv${view===n[0]?' sel':''}" data-view="${n[0]}">${n[1]}${n[0]==='orders'&&c.open?`<span class="cnt">${c.open}</span>`:''}</button>`).join('')}</nav>
  <div class="sfoot"><a href="/" target="_blank" rel="noopener">افتح الموقع</a>${API.live()?'<button class="lnk" id="lo">خروج</button>':''}</div></aside>
  <main class="main">${API.live()?'':'<div class="banner">وضع المعاينة: ما فيه خادم هنا، فاللوحة تحفظ في هذا الجهاز وبدون كلمة مرور.</div>'}${body}</main></div>`;
@@ -213,10 +234,13 @@ function render(){const c=counts();
 }
 document.addEventListener('click',async e=>{
  const nv=e.target.closest('[data-view]');if(nv){collectAll();view=nv.dataset.view;sessionStorage.setItem('dab_admin_view',view);render();window.scrollTo(0,0);return}
+ const ds=e.target.closest('[data-dsym]');if(ds){collectDiag();dgSym=ds.dataset.dsym;render();return}
+ const px=e.target.closest('[data-px]');if(px){collectParts();saveAll(px,'انحفظت أسعار القطع');return}
+ const gx=e.target.closest('[data-gx]');if(gx){collectDiag();if(diagWork.some(w=>!w.c[0]||!w.v[0])){toast('السبب والخدمة لازم يكونون مكتوبين');return}saveAll(gx,'انحفظ محتوى فحص المشكلة');return}
  const sc=e.target.closest('[data-scat]');if(sc){collectSvc();svcCat=sc.dataset.scat;render();return}
  const sb=e.target.closest('[data-sv]');if(sb){collectSvc();const a=sb.dataset.sv;
   if(a==='reset'){const k=sb.closest('.sv').dataset.k,d=DEF[k];svcWork[k]={n:[...d.n],d:[...d.d],p:d.p,off:false};render();toast('رجعت للأصل، اضغط «احفظ الخدمات»');return}
-  if(a==='save'){const bad=Object.values(svcWork).find(w=>!w.n[0]);if(bad){toast('كل خدمة لازم لها اسم بالعربي');return}sb.disabled=true;try{site.catalog=(await API.admin.saveCatalog(key,svcOverrides())).catalog||{};initSvc();render();toast('انحفظت الخدمات، وتطلع للعملاء على طول')}catch(err){sb.disabled=false;toast(err&&err.status===401?'انتهت الجلسة، ادخل مرة ثانية':'ما انحفظت، جرّب مرة ثانية')}return}
+  if(a==='save'){const bad=Object.values(svcWork).find(w=>!w.n[0]);if(bad){toast('كل خدمة لازم لها اسم بالعربي');return}saveAll(sb,'انحفظت الخدمات، وتطلع للعملاء على طول');return}
   return}
  const ab=e.target.closest('[data-ar]');if(ab){collectAreas();const a=ab.dataset.ar;
   if(a==='add'){areasWork.push(['','']);render();const n=[...document.querySelectorAll('.ar [data-af=ar]')].pop();n&&n.focus();return}

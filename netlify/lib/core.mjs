@@ -292,6 +292,14 @@ function cleanCatalog(src) {
     if (v.d) o.d = pair(v.d, 300);
     if ("p" in v) o.p = num(v.p);
     if (v.off === true) o.off = true;
+    if (Array.isArray(v.pp)) o.pp = [0, 1, 2].map((i) => num(v.pp[i]) ?? 0);
+    if ("inst" in v) o.inst = num(v.inst);
+    if (v.c) o.c = pair(v.c, 200);
+    if (v.v) o.v = pair(v.v, 120);
+    if (Array.isArray(v.r)) o.r = [num(v.r[0]) ?? 0, num(v.r[1]) ?? 0];
+    if ("warn" in v) o.warn = v.warn === true;
+    if (o.c && !o.c[0]) delete o.c;
+    if (o.v && !o.v[0]) delete o.v;
     if (o.n && !o.n[0]) delete o.n;
     if (o.d && !o.d[0]) delete o.d;
     items[key] = o;

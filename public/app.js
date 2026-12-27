@@ -110,6 +110,9 @@ function applySite(st){if(!st)return;const cat=st.catalog||{};
  CATS.forEach(c=>{c.items=c.items.filter(x=>{if(typeof x!=='object')return true;const o=cat[x.k];if(!o)return true;
   if(o.n)x.n=o.n;if(o.d)x.d=o.d;if('p' in o)x.p=o.p;if(ITEMS[x.k])Object.assign(ITEMS[x.k],{n:x.n,d:x.d,p:x.p});
   if(o.off){delete ITEMS[x.k];return false}return true})});
+ Object.entries(cat).forEach(([k,o])=>{
+  if(k.startsWith('p_')&&PT[k.slice(2)]){const t=PT[k.slice(2)];if(o.pp)t.p=o.pp;if('inst' in o)t.inst=o.inst}
+  else if(/^g\d+$/.test(k)&&DIAG[+k.slice(1)]){const d=DIAG[+k.slice(1)];if(o.c)d.c=o.c;if(o.v)d.v=o.v;if(o.r)d.r=o.r;if('warn' in o)d.warn=o.warn?1:0;d.off=!!o.off}});
  if(Array.isArray(st.areas)&&st.areas.length){AREAS.length=0;st.areas.forEach(a=>{AREAS.push([a[0],a[1]||a[0]]);if(a.length>=4)GEO[a[0]]=[a[2],a[3]]})}}
 async function loadSite(){try{const st=await API.site(),was=JSON.stringify(LS.get('dab_site',null));LS.set('dab_site',st);
  if(JSON.stringify(st)!==was){applySite(st);buildIndex();S.stack.forEach(n=>{try{R[n]&&R[n]()}catch{}})}}catch{}}
@@ -544,7 +547,7 @@ let DG=null;
 const DZ=ZONES.filter(z=>z.k!=='idk');
 const zN=k=>X((ZONES.find(z=>z.k===k)||{n:['','']}).n);
 const dzCard=()=>`<section class="card dz"><div class="dzh"><i>${ic('search',20)}</i><span><b>${L('حدد مكان المشكلة في المركبة','Where is the problem on your car?')}</b><span class="mute xs">${L('اختر من وين تحس بالمشكلة، ونساعدك تعرف وش فيها','Pick where you notice it, and we help you find out what it is')}</span></span></div><div class="zseg" role="group">${ZONES.map(z=>`<button data-a="dz" data-v="${z.k}">${X(z.n)}</button>`).join('')}</div></section>`;
-const dCands=()=>{const g=DG;let l=DIAG.filter(d=>d.s===g.s&&d.z.includes(g.z)&&(!g.w||!d.w||d.w.includes(g.w)));if(!l.length&&g.w)l=DIAG.filter(d=>d.s===g.s&&d.z.includes(g.z));return l};
+const dCands=()=>{const g=DG;let l=DIAG.filter(d=>!d.off&&d.s===g.s&&d.z.includes(g.z)&&(!g.w||!d.w||d.w.includes(g.w)));if(!l.length&&g.w)l=DIAG.filter(d=>!d.off&&d.s===g.s&&d.z.includes(g.z));return l};
 /* dashboard warning lights, drawn here: red = stop soon, amber = check soon */
 const LR='#E8705F',LA='#F2A33A',LG='#86D3A6',LB='#86BEEB';
 const LCOL=[{c:LR,n:['أحمر','Red']},{c:LA,n:['أصفر أو برتقالي','Yellow or amber']},{c:LG,n:['أخضر','Green']},{c:LB,n:['أزرق','Blue']}];
