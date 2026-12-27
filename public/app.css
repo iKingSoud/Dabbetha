@@ -431,7 +431,9 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 /* pickup spot on the map */
 .locbtn{width:100%;margin-top:12px;gap:8px}
 .locok{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;color:var(--pri)}
-.locok>span{flex:1;display:grid;color:var(--ink)}
+.locok>span{flex:1 1 auto;min-width:0;color:var(--ink)}
+.locok>svg{flex:none}
+.locok .btn{width:auto;flex:none;min-height:38px;padding:0 14px;font-size:14px;border-radius:12px}
 .lmap{position:relative;height:min(52dvh,380px);border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card2)}
 #lmap{position:absolute;inset:0}
 .lpin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);z-index:500;color:var(--pri);pointer-events:none;filter:drop-shadow(0 2px 3px rgb(0 0 0/.5))}
