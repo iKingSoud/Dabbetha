@@ -54,7 +54,7 @@ function newCode() {
 
 // Strip private fields before sending to a customer.
 function forCustomer(o) {
-  const { tokenHash, contact, ip, ...rest } = o;
+  const { tokenHash, contact, ip, uk, ...rest } = o;
   return { ...rest, contact: { name: contact?.name } };
 }
 
@@ -109,6 +109,9 @@ export async function createOrder(store, body, ip = "") {
     createdAt: now,
     updatedAt: now,
     tokenHash: hash(token),
+    tk: randomBytes(18).toString("base64url"), // tracking page link
+    uk: randomBytes(18).toString("base64url"), // workshop upload link
+    media: [],
     ip: ip ? hash(ip).slice(0, 16) : "",
   };
   await store.setJSON(`o/${id}`, rec);
@@ -159,6 +162,13 @@ export async function adminList(store) {
   const { blobs } = await store.list({ prefix: "o/" });
   const keys = blobs.map((b) => b.key).slice(0, MAX_LIST);
   const orders = (await Promise.all(keys.map((k) => store.get(k, { type: "json" })))).filter(Boolean);
+  // Orders made before the tracking page get their link keys here.
+  await Promise.all(orders.filter((o) => !o.tk || !o.uk || !Array.isArray(o.media)).map((o) => {
+    o.tk ||= randomBytes(18).toString("base64url");
+    o.uk ||= randomBytes(18).toString("base64url");
+    if (!Array.isArray(o.media)) o.media = [];
+    return store.setJSON(`o/${o.id}`, o);
+  }));
   orders.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   return json({ orders: orders.map(({ tokenHash, ip, ...o }) => o) });
 }

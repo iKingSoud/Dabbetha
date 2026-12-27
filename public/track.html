@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0F1114">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ضبّطها، متابعة طلبك</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+body{display:block;overflow:auto;background:var(--bg)}
+.pg{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 18px 40px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.top img{height:28px}
+.top span{margin-inline-start:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+h1{font-size:20px;margin:0 0 4px}
+.mute{color:var(--mute)}.sm{font-size:14px}.xs{font-size:12.5px}
+.note{display:flex;gap:10px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--skybg);color:var(--sky)}
+.note.cx{background:var(--warnbg);color:var(--warn)}
+.note.pr{background:var(--soft);color:var(--pri)}
+.st>b{display:block}
+.st>p{margin:2px 0 0}
+.empty{text-align:center;padding:60px 10px}
+</style>
+</head>
+<body>
+<main class="pg" id="root"><div class="empty mute">جاري التحميل…</div></main>
+<script src="data.js"></script>
+<script src="api.js"></script>
+<script src="track.js"></script>
+</body>
+</html>

@@ -117,6 +117,7 @@ function applySite(st){if(!st)return;const cat=st.catalog||{};
   else if(k.startsWith('t_')&&o.d)SITE_T[k.slice(2)]=o.d;
   else if(k==='c_insp'&&o.p!=null)INSPECT=o.p;
   else if(k==='c_markup'&&o.p!=null)MARKUP=1+o.p/100;
+  else if(k==='c_minp'&&o.p!=null)MINP=o.p;
   else if(k.startsWith('c_tow_')&&TOWRATE[k.slice(6)]&&o.pp){TOWRATE[k.slice(6)].b=o.pp[0];TOWRATE[k.slice(6)].k=o.pp[1]}
   else if(/^g\d+$/.test(k)&&DIAG[+k.slice(1)]){const d=DIAG[+k.slice(1)];if(o.c)d.c=o.c;if(o.v)d.v=o.v;if(o.r)d.r=o.r;if('warn' in o)d.warn=o.warn?1:0;d.off=!!o.off}});
  if(Array.isArray(st.workshops)&&st.workshops.length){SHOPS.length=0;st.workshops.forEach(w=>SHOPS.push({n:w.n,a:w.a,r:w.r,spec:w.spec?1:0}));if(S.rep&&S.rep.shop>=SHOPS.length)S.rep.shop=0}
@@ -332,6 +333,9 @@ const trackFoot=o=>{
  if(o.type==='repair'&&o.step===4&&o.adminPrice!=null)return `<button class="btn" data-a="approve">${L('أعتمد السعر','Approve the price')} · ${P(o.adminPrice)}</button>`;
  if(isDone(o))return `<button class="btn" style="flex:1" data-a="rate">${L('قيّم الخدمة','Rate the service')}</button>`;
  return `<button class="btn ghost" data-a="refresh">${ic('refresh',18)}${L('حدّث الحالة','Refresh status')}</button>`};
+/* photos and videos the workshop or Dabbetha added under each step */
+const MG=(o,i)=>{const l=(o.media||[]).filter(m=>m.s===i);if(!l.length)return '';
+ return `<div class="mg">${l.map(m=>{const u=API.mediaUrl(o.id,m,o.tk);return m.t==='video'?`<video src="${esc(u)}#t=0.1" controls playsinline preload="metadata"></video>`:`<button data-a="mview" data-v="${esc(u)}" aria-label="${L('كبّر الصورة','Open photo')}"><img src="${esc(u)}" loading="lazy" alt=""></button>`}).join('')}</div>`};
 R.track=()=>{const el=$('#s-track'),o=S.remote.find(x=>x.id===S.view);
  if(!o){el.innerHTML=HD(L('الطلب','Order'))+`<div class="body"><div class="empty"><i>${ic('refresh',30)}</i><p class="mute">${L('جاري التحميل…','Loading…')}</p></div></div>`;return}
  const steps=STEPS[o.type]||STEPS.service,d=o.details||{};
@@ -339,7 +343,7 @@ R.track=()=>{const el=$('#s-track'),o=S.remote.find(x=>x.id===S.view);
  el.innerHTML=HD(esc(X(o.title)),'#'+esc(o.code))+`<div class="body">
 <div class="card carline">${ic(o.type==='repair'?'tow':o.type==='part'?'box':o.type==='sub'?'repeat':'wrench',26)}<span>${lines.map((l,i)=>i?`<span class="mute xs">${esc(l)}</span>`:`<b>${esc(l)}</b>`).join('')}</span></div>
 ${o.cancelled?`<div class="note cx" style="margin-top:12px">${ic('alert',18)}<span>${L('انلغى هذا الطلب.','This order was cancelled.')}${o.adminNote?' '+esc(o.adminNote):''}</span></div>`:o.adminNote&&!(o.type==='repair'&&o.step===4)?`<div class="note" style="margin-top:12px">${ic('info',18)}<span><b>${L('رسالة من ضبّطها','Message from Dabbetha')}</b><br>${esc(o.adminNote)}</span></div>`:''}
-<ol class="tl">${steps.map((s,i)=>{const cls=i<o.step||(i===o.step&&isDone(o))?'done':i===o.step?'cur':'todo';const open=!o.cancelled&&i===o.step;return `<li class="st ${cls}"><span class="d">${cls==='done'?ic('check',14):''}</span><b>${X(s.t)}</b><p class="mute sm">${X(s.d)}</p>${open?`<div class="body2">${stepBody(o,i)}</div>`:''}</li>`}).join('')}</ol>
+<ol class="tl">${steps.map((s,i)=>{const cls=i<o.step||(i===o.step&&isDone(o))?'done':i===o.step?'cur':'todo';const open=!o.cancelled&&i===o.step;return `<li class="st ${cls}"><span class="d">${cls==='done'?ic('check',14):''}</span><b>${X(s.t)}</b><p class="mute sm">${X(s.d)}</p>${open?`<div class="body2">${stepBody(o,i)}</div>`:''}${MG(o,i)}</li>`}).join('')}</ol>
 <p class="demo">${L('آخر تحديث','Last updated')}: ${new Date(o.updatedAt).toLocaleString(ar()?'ar-SA':'en-GB',{hour:'numeric',minute:'2-digit',day:'numeric',month:'short'})}</p>
 </div><div class="foot">${trackFoot(o)}</div>`};
 
@@ -643,9 +647,10 @@ const carDetails=()=>{const c=car(),d={car:both(()=>cname())};if(c&&c.vin)d.vin=
 let AFTERCAR=null;
 function needCar(fn){if(hasCar())return fn();AFTERCAR=fn;S.add={b:null,m:null,y:null,q:'',custom:null,cm:''};openSheet(`<p class="note" style="margin-bottom:10px">${ic('car',18)}<span>${L('أضف مركبتك أول، عشان نعرف وش يناسبها.','Add your car first so we know what fits it.')}</span></p>`+addHTML());filterBrands()}
 /* service companies: the customer picks one when the service has active companies (admin adds them) */
-let PROV=[],PROVNEXT=null;let MARKUP=1.15;
+let PROV=[],PROVNEXT=null;let MARKUP=1.15,MINP=0;
 async function loadProviders(){try{PROV=(await API.providers()).providers||[]}catch{PROV=[]}}
-const provPrice=(p,it)=>r5(p.prices[it.k]*MARKUP*(isWash(it)?SZF[wsz()]:1));
+/* customer price = partner price + our share: the % from settings, or the minimum profit if that is more */
+const provPrice=(p,it)=>{const b=p.prices[it.k]*(isWash(it)?SZF[wsz()]:1);return r5(b+Math.max(b*(MARKUP-1),MINP))};
 function pickProv(it,next){const l=PROV.filter(p=>p.cat===it.cat&&p.prices&&p.prices[it.k]!=null).map(p=>({...p,price:provPrice(p,it)})).sort((a,b)=>a.price-b.price);
  if(!l.length){S.prov=null;next();return}
  PROVNEXT=()=>next();PROVL=l;
@@ -724,6 +729,7 @@ const A={
  coTerms:(v,b)=>{const p=$('#co-pol');p.hidden=!p.hidden},
  coSubmit:()=>submitCO(),
  view:v=>{S.view=v;S.vid=false;closeSheet();go('track');refreshOrders(false)},
+ mview:v=>{const d=document.createElement('div');d.className='mview';d.innerHTML=`<img src="${esc(v)}" alt=""><button aria-label="${L('إغلاق','Close')}">×</button>`;d.addEventListener('click',()=>d.remove());$('#app').appendChild(d)},
  refresh:()=>{refreshOrders(true);toast(L('جاري التحديث…','Refreshing…'))},
  approve:async()=>{const o=S.remote.find(x=>x.id===S.view),m=S.mine.find(x=>x.id===S.view);if(!o||!m)return;
   try{const r=await API.approve(o.id,m.token);Object.assign(o,r.order);R.track();toast(L('اعتمدت السعر، والفني يبدأ','Price approved, the technician will start'))}

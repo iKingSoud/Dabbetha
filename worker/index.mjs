@@ -7,6 +7,7 @@ import {
   getProvidersAdmin, setProviders, getProvidersPublic, getSite, setCatalog, setAreas, getWorkshopsAdmin, setWorkshops, getTows, setTows,
 } from "../netlify/lib/core.mjs";
 import { d1Store } from "./d1-store.mjs";
+import { track, serveMedia, adminUpload, adminDeleteMedia, deleteAllMedia, upInfo, upPost, getBiz, setBiz } from "./media.mjs";
 
 const admin = (fn) => async (req, env, m) => {
   const auth = checkAdmin(req);
@@ -19,6 +20,7 @@ const body = async (req, max) => {
 };
 const bad = () => json({ error: "bad_request" }, 400);
 const store = (env) => d1Store(env.DB);
+const q = (req, k) => new URL(req.url).searchParams.get(k);
 
 // [path, methods, rate limiter binding, handler]
 const ROUTES = [
@@ -38,9 +40,27 @@ const ROUTES = [
   }],
   [/^\/api\/admin\/orders$/, ["GET"], "RL_ADMIN", admin(async (req, env) => adminList(store(env)))],
   [/^\/api\/admin\/orders\/([\w-]+)$/, ["PATCH", "DELETE"], "RL_ADMIN", admin(async (req, env, m) => {
-    if (req.method === "DELETE") return adminDelete(store(env), m[1]);
+    if (req.method === "DELETE") { await deleteAllMedia(store(env), env.MEDIA, m[1]); return adminDelete(store(env), m[1]); }
     const b = await body(req, 4000); if (!b) return bad();
     return adminUpdate(store(env), m[1], b);
+  })],
+  // Tracking page (customer link) and its photos and videos.
+  [/^\/api\/track\/([\w-]+)$/, ["GET"], "RL_ORDERS", async (req, env, m) => track(store(env), m[1], q(req, "k"))],
+  [/^\/api\/track\/([\w-]+)\/m\/([\w-]+)$/, ["GET", "HEAD"], "RL_MEDIA", async (req, env, m) =>
+    serveMedia(store(env), env.MEDIA, req, m[1], m[2], q(req, "k"))],
+  [/^\/api\/admin\/orders\/([\w-]+)\/media$/, ["POST"], "RL_ADMIN", admin(async (req, env, m) =>
+    adminUpload(store(env), env.MEDIA, req, m[1], q(req, "s")))],
+  [/^\/api\/admin\/orders\/([\w-]+)\/media\/([\w-]+)$/, ["DELETE"], "RL_ADMIN", admin(async (req, env, m) =>
+    adminDeleteMedia(store(env), env.MEDIA, m[1], m[2]))],
+  // Workshop / tow upload link.
+  [/^\/api\/up\/([\w-]+)$/, ["GET", "POST"], "RL_UPLOAD", async (req, env, m) => {
+    if (req.method === "GET") return upInfo(store(env), m[1], q(req, "u"));
+    return upPost(store(env), env.MEDIA, req, m[1], q(req, "u"));
+  }],
+  [/^\/api\/admin\/biz$/, ["GET", "PUT"], "RL_ADMIN", admin(async (req, env) => {
+    if (req.method === "GET") return getBiz(store(env));
+    const b = await body(req, 2000); if (!b) return bad();
+    return setBiz(store(env), b);
   })],
   [/^\/api\/providers$/, ["GET"], "RL_ORDERS", async (req, env) => getProvidersPublic(store(env))],
   [/^\/api\/admin\/providers$/, ["GET", "PUT"], "RL_ADMIN", admin(async (req, env) => {
@@ -94,7 +114,7 @@ export default {
       if (!o || !APP_ORIGINS.includes(o)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: {
         "access-control-allow-origin": o, "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE",
-        "access-control-allow-headers": "content-type, x-admin-key", "access-control-max-age": "86400", vary: "origin" } });
+        "access-control-allow-headers": "content-type, x-admin-key, range", "access-control-max-age": "86400", vary: "origin" } });
     }
     return withCors(req, await route(req, env, url));
   },
