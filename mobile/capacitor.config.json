@@ -3,10 +3,25 @@
   "appName": "ضبّطها",
   "webDir": "../public",
   "backgroundColor": "#0F1114",
-  "ios": { "contentInset": "never", "backgroundColor": "#0F1114" },
-  "android": { "backgroundColor": "#0F1114" },
+  "ios": {
+    "backgroundColor": "#0F1114",
+    "webContentsDebuggingEnabled": true
+  },
+  "android": {
+    "backgroundColor": "#0F1114",
+    "webContentsDebuggingEnabled": true
+  },
   "plugins": {
-    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#0F1114", "showSpinner": false },
-    "StatusBar": { "style": "DARK", "backgroundColor": "#0F1114", "overlaysWebView": false }
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#0F1114",
+      "showSpinner": false,
+      "launchAutoHide": true
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0F1114",
+      "overlaysWebView": false
+    }
   }
 }

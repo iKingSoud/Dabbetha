@@ -34,6 +34,12 @@
   <div id="drawer" hidden><div class="dim" data-a="dclose"></div><nav id="dpanel" tabindex="-1"></nav></div>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
+<script>
+/* if the screens fail to draw (seen once in the phone app), show why instead of a blank screen */
+window.__errs=[];addEventListener('error',function(e){__errs.push((e.message||'error')+' @ '+String(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
+addEventListener('unhandledrejection',function(e){__errs.push('promise: '+String(e.reason&&e.reason.message||e.reason))});
+setTimeout(function(){var h=document.getElementById('s-home');if(!h||h.innerHTML.trim())return;h.style.display='block';var d=document.createElement('div');d.style.cssText='padding:60px 22px;color:#ECEDEF;font:15px/1.6 system-ui';d.textContent='ما اشتغلت الصفحة. صوّر هذي الشاشة وأرسلها: ';var m=document.createElement('pre');m.style.cssText='white-space:pre-wrap;color:#F2A595;font-size:12px';m.textContent=__errs.join('\n')||'no error caught';d.appendChild(m);h.appendChild(d)},3000);
+</script>
 <script src="data.js"></script>
 <script src="api.js"></script>
 <script src="app.js"></script>
