@@ -283,6 +283,24 @@ const footTxt=()=>repTotal()?P(repTotal()):S.rep.mode==='tow'&&!S.contact.area?L
 const towLine=()=>{const km=towKm(),t=TOWRATE[curTow()],sh=SHOPS[S.rep.shop];if(km==null)return `<p class="zline">${ic('pin',18)}<span>${L('اختر حيّك ونحسب لك سعر السطحة الثابت قبل لا تطلب.','Pick your district and we show the fixed tow price before you order.')}</span></p>`;
  return `<p class="zline">${ic('tow',18)}<span>${L(`من ${esc(S.contact.area)} لـ${X(sh.n)} حوالي ${km} كم. السطحة ذهاب وعودة <b>${P(towPrice(curTow()))}</b> ثابت.`,`From ${esc(S.contact.area)} to ${X(sh.n)}, about ${km} km. Tow both ways <b>${P(towPrice(curTow()))}</b>, fixed.`)} <span class="mute">${L(`مثال للتجربة: ${t.b} ر.س فتح + ${t.k} ر.س لكل كم.`,`Trial sample: ${t.b} SAR base + ${t.k} SAR per km.`)}</span></span></p>`};
 const areaSel=()=>`<label class="lbl" for="tw-a">${L('السطحة تاخذها من حي','Pickup district')}</label><select id="tw-a" class="field"><option value="">${L('اختر الحي','Choose a district')}</option>${AREAS.map(a=>`<option value="${a[0]}"${areaAr(S.contact.area)===a[0]?' selected':''}>${X(a)}</option>`).join('')}</select>`;
+/* pickup pin on the map, so the tow truck drives straight to the car */
+const locHTML=()=>{const l=S.rep&&S.rep.loc;return l?`<div class="card locok">${ic('pin',20)}<span><b>${L('حددت موقع الاستلام','Pickup spot set')}</b><span class="mute xs" dir="ltr">${l.lat.toFixed(5)}, ${l.lng.toFixed(5)}</span></span><button class="btn sm ghost" data-a="locOpen">${L('غيّره','Change')}</button></div>`
+ :`<button class="btn ghost locbtn" data-a="locOpen">${ic('pin',18)}${L('حدد موقعي على الخريطة','Set my spot on the map')}</button><p class="mute xs" style="margin:6px 2px 0">${L('اختياري، بس يخلي السطحة توصلك على طول بدون اتصالات.','Optional, but the tow truck finds you without calling.')}</p>`};
+let LMAP=null;
+function loadLeaflet(){if(window.L&&window.L.map)return Promise.resolve();return new Promise((ok,no)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='vendor/leaflet/leaflet.css';document.head.appendChild(c);const j=document.createElement('script');j.src='vendor/leaflet/leaflet.js';j.onload=ok;j.onerror=no;document.head.appendChild(j)})}
+function locHere(quiet){if(!navigator.geolocation){if(!quiet)toast(L('جهازك ما يعطي الموقع، حرّك الخريطة لمكانك','Your device gives no location, move the map to your spot'));return}
+ const b=$('#lochere');b&&b.classList.add('busy');
+ navigator.geolocation.getCurrentPosition(p=>{b&&b.classList.remove('busy');if(LMAP)LMAP.setView([p.coords.latitude,p.coords.longitude],17)},
+  ()=>{b&&b.classList.remove('busy');if(!quiet)toast(L('ما قدرنا نوصل لموقعك، اسمح بالموقع أو حرّك الخريطة لمكانك','Could not get your location, allow it or move the map to your spot'))},{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}
+async function locOpen(){const r=S.rep,g=GEO[areaAr(S.contact.area)],start=r.loc?[r.loc.lat,r.loc.lng]:g||[21.5433,39.1728];
+ openSheet(`<h2>${L('وين السيارة؟','Where is the car?')}</h2><p class="mute sm" style="margin-top:-6px">${L('حرّك الخريطة لين يصير الدبوس على مكان السيارة.','Move the map until the pin sits on the car.')}</p>
+ <div class="lmap"><div id="lmap"></div><span class="lpin">${ic('pin',34)}</span></div>
+ <div class="stack" style="margin-top:12px"><button class="btn ghost" id="lochere" data-a="locHere">${L('استخدم موقعي الحالي','Use my current location')}</button><button class="btn" data-a="locSet">${L('ثبّت الموقع','Set this spot')}</button>${r.loc?`<button class="btn ghost" data-a="locClear">${L('شيل الموقع','Remove the spot')}</button>`:''}</div>`);
+ try{await loadLeaflet()}catch{toast(L('ما انفتحت الخريطة، تأكد من النت','The map did not load, check your connection'));return}
+ const el=$('#lmap');if(!el)return;if(LMAP){LMAP.remove();LMAP=null}
+ LMAP=window.L.map(el,{zoomControl:true,attributionControl:true}).setView(start,r.loc?17:g?15:12);
+ window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(LMAP);
+ setTimeout(()=>LMAP&&LMAP.invalidateSize(),450);if(!r.loc)locHere(true)}
 const towsHTML=()=>{const t=curTow(),rc=recTow(),low=isLow();
  return TOW.map(o=>{const bad=low&&o.k==='flat';return `<button class="opt${t===o.k?' sel':''}" data-a="tow" data-v="${o.k}"><span class="opt-h"><b>${X(o.n)}</b>${o.k===rc?`<span class="badge">${L('ننصح فيه','Recommended')}</span>`:''}${o.extra?`<span class="tag">${L('خيار إضافي','Optional extra')}</span>`:''}<span class="pr2">${towPrice(o.k)!=null?P(towPrice(o.k)):L('حسب المسافة','By distance')}</span></span><span class="mute sm">${X(o.d)}</span>${bad?`<span class="warnline">${ic('alert',16)}${S.rep.ack?L('ما تناسب سيارتك، واخترتها على مسؤوليتك','Not suitable for your car, chosen at your own risk'):L('ما تناسب سيارتك لأنها منخفضة','Not suitable, your car sits low')}</span>`:''}</button>`}).join('')};
 const repTotal=()=>{const t=S.rep.mode==='tow'?(towPrice(curTow())||0):0;return t+(S.pre&&S.pre.p?S.pre.p:0)+(!S.pre&&S.rep.zone?INSPECT:0)};
@@ -299,7 +317,7 @@ ${pre&&curFix()&&curFix().paper?paperHTML():''}
 <textarea id="note" class="field" rows="2" maxlength="300" placeholder="${L('اكتب لنا أكثر (اختياري)','Tell us more (optional)')}" aria-label="${L('ملاحظات','Notes')}" style="margin-top:12px">${esc(r.note)}</textarea>
 <h3 class="sec">${L('كيف توصل السيارة للورشة؟','How does the car get there?')}</h3>
 <div class="seg"><button class="${r.mode==='tow'?'sel':''}" data-a="rmode" data-v="tow">${L('السطحة تاخذها','We tow it')}<br><span class="xs">${L('من عنوانك','From your address')}</span></button><button class="${r.mode==='self'?'sel':''}" data-a="rmode" data-v="self">${L('أوصلها بنفسي','I drive it in')}<br><span class="xs">${L('بدون سطحة','No tow')}</span></button></div>
-${r.mode==='tow'?`<div style="margin-top:12px">${areaSel()}</div><div id="twl">${towLine()}</div>`:''}
+${r.mode==='tow'?`<div style="margin-top:12px">${areaSel()}</div><div id="twl">${towLine()}</div><div id="locb">${locHTML()}</div>`:''}
 ${r.mode==='tow'&&!hasCar()?`<h3 class="sec">${L('نوع السطحة','Tow truck type')}</h3><p class="note">${ic('info',18)}<span>${L('أضف مركبتك فوق، ونقترح لك نوع السطحة اللي يناسبها.','Add your car above and we will suggest the right tow truck.')}</span></p>`:''}
 ${r.mode==='tow'&&hasCar()?`<h3 class="sec">${L('نوع السطحة','Tow truck type')}</h3>
 <p class="mute sm" style="margin:-4px 0 10px">${L('اخترنا لك المناسب لسيارتك، وتقدر تغيّر.','We picked the right one for your car. You can change it.')}</p>
@@ -722,6 +740,7 @@ const A={
   if(r.parts.length)details.parts=both(()=>partNames(r));
   if(pre&&curFix()&&curFix().paper)details.paper=PAPER[r.paper].n;
   if(r.note)details.note=[r.note,r.note];
+  if(r.mode==='tow'&&r.loc){const v=`${r.loc.lat},${r.loc.lng}`;details.loc=[v,v]}
   if(r.mode==='tow')details.tow=both(()=>`${X(T.n)} · ${towKm()} ${L('كم','km')} · ${P(towPrice(curTow()))}`);else details.tow=['أوصلها بنفسي','I drive it in'];
   checkout({type:'repair',title:pre?pre.n:['صيانة بالسطحة','Repair with pickup'],estimate:repTotal()||null,towAck:r.mode==='tow'&&curTow()==='flat'&&isLow(),
    summary:[cname(),r.mode==='tow'?X(T.n):L('توصلها بنفسك','You drive it in'),X(sh.n),X(repWhen())].concat(details.issues?[X(details.issues)]:[]).concat(r.parts.length?[partNames(r)]:[]).concat(details.paper?[X(details.paper)]:[]),details,
@@ -729,6 +748,10 @@ const A={
  coTerms:(v,b)=>{const p=$('#co-pol');p.hidden=!p.hidden},
  coSubmit:()=>submitCO(),
  view:v=>{S.view=v;S.vid=false;closeSheet();go('track');refreshOrders(false)},
+ locOpen:()=>locOpen(),
+ locHere:()=>locHere(false),
+ locSet:()=>{if(!LMAP)return;const c=LMAP.getCenter();S.rep.loc={lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6)};closeSheet();const b=$('#locb');if(b)b.innerHTML=locHTML();toast(L('تم تحديد موقع الاستلام','Pickup spot set'))},
+ locClear:()=>{S.rep.loc=null;closeSheet();const b=$('#locb');if(b)b.innerHTML=locHTML()},
  mview:v=>{const d=document.createElement('div');d.className='mview';d.innerHTML=`<img src="${esc(v)}" alt=""><button aria-label="${L('إغلاق','Close')}">×</button>`;d.addEventListener('click',()=>d.remove());$('#app').appendChild(d)},
  refresh:()=>{refreshOrders(true);toast(L('جاري التحديث…','Refreshing…'))},
  approve:async()=>{const o=S.remote.find(x=>x.id===S.view),m=S.mine.find(x=>x.id===S.view);if(!o||!m)return;

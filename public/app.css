@@ -428,3 +428,11 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .mview{position:fixed;inset:0;z-index:60;background:rgb(0 0 0/.92);display:grid;place-items:center;padding:20px}
 .mview img{max-width:100%;max-height:100%;border-radius:12px}
 .mview button{position:absolute;top:calc(env(safe-area-inset-top) + 12px);inset-inline-end:14px;width:42px;height:42px;border-radius:50%;background:rgb(255 255 255/.14);color:#fff;font-size:22px;border:0}
+/* pickup spot on the map */
+.locbtn{width:100%;margin-top:12px;gap:8px}
+.locok{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;color:var(--pri)}
+.locok>span{flex:1;display:grid;color:var(--ink)}
+.lmap{position:relative;height:min(52dvh,380px);border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card2)}
+#lmap{position:absolute;inset:0}
+.lpin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);z-index:500;color:var(--pri);pointer-events:none;filter:drop-shadow(0 2px 3px rgb(0 0 0/.5))}
+.lmap .leaflet-control-attribution{font-size:10px}
