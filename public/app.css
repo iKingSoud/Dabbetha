@@ -387,3 +387,29 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
  #dpanel{width:360px}
  #toast{max-width:440px;margin-inline:auto}
 }
+
+/* where is the problem: home card and guided check */
+.dz{margin-top:16px;padding:14px}
+.dzh{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.dzh i{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--soft);color:var(--pri);flex:none}
+.dzh span{display:flex;flex-direction:column;gap:2px}.dzh b{font-size:16px;font-weight:600}
+.dcr{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 0}
+.dcr span{font-size:13px;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--pri)}
+.dcr .lnk{margin-inline-start:auto;font-size:14px}
+.dgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dopt{display:flex;align-items:center;gap:10px;min-height:58px;padding:10px 12px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);font-size:15px}
+.dopt i{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--soft);color:var(--pri);flex:none}
+.dopt b{font-weight:600;line-height:1.35}
+.dopt:active,.dc:active{background:var(--soft)}
+.dc{display:flex;align-items:stretch;width:100%;border-radius:16px;border:1.5px solid var(--line);background:var(--card);overflow:hidden}
+.dcl{flex:1;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 14px;font-size:15px}
+.dc .pcs{width:52px}
+.dcn{min-height:48px;padding:0 14px;align-items:center;color:var(--mute);font-size:14px;border-style:dashed}
+.dw{color:var(--warn);display:inline-flex}
+.dres{padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);margin:14px 0 10px}
+.dres .k{font-size:13px;color:var(--pri);font-weight:600}
+.dres h3{font-size:18px;font-weight:600;margin:4px 0 8px;line-height:1.4}
+.dres p{margin:4px 0}
+.note.warn{background:var(--warnbg)}.note.warn svg{color:var(--warn)}
+.dhelp{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:14px}
+@media(min-width:900px){.dz{padding:18px;max-width:760px}}

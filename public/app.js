@@ -1,7 +1,7 @@
 /* ضبّطها: app screens and behaviour */
 (function(){
 const D=window.DAB, API=window.DabAPI, LS=API.LS;
-const {GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR}=D;
+const {GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG}=D;
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -206,6 +206,7 @@ $('#s-home').innerHTML=`<header class="top">${MB()}<div class="brand">${LOGO}</d
 <div class="search" id="search"><div class="sbox">${ic('search',22)}<input id="sq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${L('ابحث: زيت، كفرات، تظليل، كامري…','Search: oil, tyres, tint, Camry…')}" aria-label="${L('ابحث عن خدمة أو قطعة أو سيارة','Search for a service, part or car')}" value="${esc(S.sq)}" role="combobox" aria-expanded="false" aria-controls="sres"><button class="sx" data-a="sclear" aria-label="${L('امسح','Clear')}" ${S.sq?'':'hidden'}>${ic('x',18)}</button></div><div class="sres" id="sres" role="listbox"></div></div>
 
 ${activeCard()}
+${dzCard()}
 <h3 class="sec">${L('وش تبي لسيارتك؟','What does your car need?')}<button class="seeall" data-a="go" data-v="allcats">${L('كل الخدمات','All services')}</button></h3>
 <div class="groups">${GROUPS.map(g=>`<button class="grp tn t-${g.k}" data-a="grp" data-v="${g.k}" aria-expanded="false" aria-controls="gpanel"><i>${ic(g.i,30)}</i><b>${X(g.n)}</b>${ic('chev',18,'dn')}</button>`).join('')}</div>
 <div class="gpanel" id="gpanel"><div class="gin" id="gin"></div></div>
@@ -249,7 +250,7 @@ const zLine=()=>{const z=zone();if(!z)return '';if(z.k==='idk')return `<p class=
  const r=zRange();return `<p class="zline">${ic('tag',18)}<span>${L(`الفحص ${P(INSPECT)} ثابت، والتصليح غالباً بين ${P(r[0])} و ${P(r[1])} (تقدير).`,`Inspection ${P(INSPECT)} fixed. Repairs usually cost ${P(r[0])} to ${P(r[1])} (estimate).`)} <span class="mute">${L('السعر النهائي يوصلك هنا بعد الفحص وقبل لا يبدأ الشغل.','The final price reaches you here after inspection, before work starts.')}</span></span></p>`};
 const zoneHTML=()=>{const r=S.rep,z=zone();return `<div class="zseg" role="group">${ZONES.map(x=>`<button class="${r.zone===x.k?'sel':''}" data-a="zone" data-v="${x.k}" aria-pressed="${r.zone===x.k}">${X(x.n)}</button>`).join('')}</div>
 ${z&&z.iss.length?`<div class="chips zchips">${z.iss.map((x,i)=>{const on=r.issues.includes(i);return `<span class="pc${on?' sel':''}"><button class="pcl" data-a="issue" data-v="${i}" aria-pressed="${on}">${X(x.n)}</button><button class="pcs" data-a="snd" data-v="${x.snd}" aria-label="${L('اسمع الصوت','Hear the sound')}">${ic('vol',18)}</button></span>`}).join('')}</div><p class="mute xs zhint">${ic('vol',14)} ${L('اضغط السماعة تسمع صوت تقريبي للتوضيح','Tap the speaker to hear a rough example')}</p>`:''}
-<div id="zl">${zLine()}</div>`};
+<div id="zl">${zLine()}</div><button class="lnk dhelp" data-a="dHelp">${ic('search',16)}${L('ما تعرف وش فيها؟ خلنا نساعدك تحددها','Not sure what it is? Let us help you find it')}</button>`};
 const partNames=r=>(r.parts||[]).map(k=>{const it=resolve(k);return it?X(itemName(it)):''}).filter(Boolean).join(L('، ',', '));
 function newRep(){return {wnow:false,wd:firstDay('shop'),wh:null,paper:'full',zone:null,issues:[],parts:[],note:'',mode:'tow',when:0,shop:0,tow:null,ack:false}}
 const curTow=()=>S.rep.tow||recTow();
@@ -530,6 +531,36 @@ let STAY=false;
 function success(t,lines,o,stay){STAY=!!stay;openSheet(`<div class="okw"><svg class="okc" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"/><path d="M15 27l7 7 15-15"/></svg><h2>${t}</h2>${lines.map(l=>`<p class="mute">${l}</p>`).join('')}${o?`<p class="code">#${esc(o.code)}</p><p class="mute sm">${esc(X(o.title))}</p><p class="mute sm">${L('تتابع حالته من «طلباتي»، وبنتواصل معك على جوالك.','Follow it in “My orders”. We will contact you on your phone.')}</p>`:''}<button class="btn" data-a="okDone" style="margin-top:10px">${o?L('شوف طلبي','See my order'):L('تمام','Done')}</button></div>`);SUCC=o}
 let SUCC=null;
 
+/* ---------- where is the problem? guided check for people who don't know cars ---------- */
+let DG=null;
+const DZ=ZONES.filter(z=>z.k!=='idk');
+const zN=k=>X((ZONES.find(z=>z.k===k)||{n:['','']}).n);
+const dzCard=()=>`<section class="card dz"><div class="dzh"><i>${ic('search',20)}</i><span><b>${L('حدد مكان المشكلة في المركبة','Where is the problem on your car?')}</b><span class="mute xs">${L('اختر من وين تحس بالمشكلة، ونساعدك تعرف وش فيها','Pick where you notice it, and we help you find out what it is')}</span></span></div><div class="zseg" role="group">${ZONES.map(z=>`<button data-a="dz" data-v="${z.k}">${X(z.n)}</button>`).join('')}</div></section>`;
+const dCands=()=>{const g=DG;let l=DIAG.filter(d=>d.s===g.s&&d.z.includes(g.z)&&(!g.w||!d.w||d.w.includes(g.w)));if(!l.length&&g.w)l=DIAG.filter(d=>d.s===g.s&&d.z.includes(g.z));return l};
+const dOpt=(a,v,i,t,sel)=>`<button class="dopt${sel?' sel':''}" data-a="${a}" data-v="${v}"><i>${ic(i,22)}</i><b>${t}</b></button>`;
+function diagHTML(){const g=DG,sym=g.s&&DSYM.find(x=>x.k===g.s),wh=g.w&&DWHEN.find(x=>x.k===g.w);
+ const crumbs=[zN(g.z),sym&&X(sym.n),wh&&X(wh.n)].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('');
+ const top=`<h2>${L('خلنا نعرف وش فيها','Let us find out what it is')}</h2><p class="dcr">${crumbs}<button class="lnk" data-a="dBack">${L('رجوع','Back')}</button></p>`;
+ if(g.pick!=null){const d=dCands()[g.pick];return top+dResult(d)}
+ if(g.none)return top+dResult(null);
+ if(!g.s)return top+`<h3 class="sec">${L('وش تلاحظ؟','What do you notice?')}</h3><div class="dgrid">${DSYM.map(x=>dOpt('dS',x.k,x.i,X(x.n))).join('')}</div>`;
+ if(g.s==='sound'&&!g.w)return top+`<h3 class="sec">${L('متى يطلع الصوت؟','When do you hear it?')}</h3><div class="dgrid">${DWHEN.map(x=>dOpt('dW',x.k,x.i,X(x.n))).join('')}</div>`;
+ const l=dCands(),snd=g.s==='sound';
+ return top+`<h3 class="sec">${snd?L('أي صوت يشبه صوت سيارتك؟','Which sound is closest to yours?'):L('وش أقرب شي للي تلاحظه؟','Which is closest to what you notice?')}</h3>${snd?`<p class="mute xs zhint">${ic('vol',14)} ${L('اضغط السماعة تسمع صوت تقريبي، وبعدين اختر','Tap the speaker to hear a rough example, then pick')}</p>`:''}
+<div class="stack">${l.map((d,i)=>`<div class="dc"><button class="dcl" data-a="dP" data-v="${i}">${X(d.n)}${d.warn?`<span class="dw">${ic('alert',14)}</span>`:''}</button>${snd&&d.snd?`<button class="pcs" data-a="snd" data-v="${d.snd}" aria-label="${L('اسمع الصوت','Hear the sound')}">${ic('vol',18)}</button>`:''}</div>`).join('')}
+<button class="dc dcn" data-a="dNone">${L('ولا شي منها، أو ما أدري','None of these, or not sure')}</button></div>`}
+function dResult(d){const insp=`<p class="mute sm">${L(`نفحصها لك بالورشة بسعر ثابت ${P(INSPECT)}، والسعر النهائي يوصلك قبل لا يبدأ أي شغل.`,`We inspect it at the workshop for a fixed ${P(INSPECT)}, and you get the final price before any work starts.`)}</p>`;
+ const body=d?`<div class="dres"><p class="k">${d.ok?L('غالباً طبيعي','Probably normal'):L('غالباً السبب','Most likely')}</p><h3>${X(d.c)}</h3><p class="mute sm">${L('الخدمة المناسبة','Suggested service')}: <b>${X(d.v)}</b></p>${d.r&&d.r[1]?`<p class="mute sm">${L(`التصليح غالباً بين ${P(d.r[0])} و ${P(d.r[1])} (تقدير).`,`Repairs usually cost ${P(d.r[0])} to ${P(d.r[1])} (estimate).`)}</p>`:''}</div>${d.warn?`<p class="note warn">${ic('alert',18)}<span>${L('الأفضل لا تسوق السيارة، خل السطحة تشيلها للورشة.','Better not to drive it. Let the tow truck take it to the workshop.')}</span></p>`:''}`
+ :`<div class="dres"><p class="k">${L('ولا يهمك','No problem')}</p><h3>${L('نفحصها لك ونقولك وش فيها','We check it and tell you what it is')}</h3></div>`;
+ return body+insp+`<p class="demo" style="margin:4px 0 12px">${L('هذا تخمين مبدئي يساعدك، والفحص هو اللي يأكد.','This is a first guess to help you. The inspection confirms it.')}</p><button class="btn" data-a="dGo">${ic('tow',22)}${L('كمّل طلب الصيانة','Continue to the repair order')}</button>`}
+function diagOpen(z){DG={z,s:null,w:null,pick:null,none:false};openSheet(diagHTML())}
+const diagShow=()=>openSheet(diagHTML());
+function diagGo(){const g=DG,l=g.pick!=null?dCands():[],d=g.pick!=null?l[g.pick]:null;const keep=cur()==='repair'&&S.rep&&!S.pre;
+ if(!keep){S.pre=null;S.rep=newRep()}const r=S.rep;r.zone=g.z;r.issues=d&&d.zi!=null&&g.z!=='idk'?[d.zi]:[];
+ const sym=g.s&&DSYM.find(x=>x.k===g.s),wh=g.w&&DWHEN.find(x=>x.k===g.w);
+ r.note=[sym&&X(sym.n),wh&&X(wh.n),d&&X(d.n)].filter(Boolean).join(L('، ',', ')).slice(0,300);
+ closeSheet();if(keep)R.repair();else go('repair')}
+
 /* ---------- add a car ---------- */
 // Model year: one button showing the chosen year (2026 by default); tapping it opens the years in a list.
 const yearPick=a=>{if(!a.y)a.y=YEARS[0];return `<h3 class="sec">${L('سنة الصنع','Model year')}</h3><div class="yp"><button type="button" class="ypb" data-a="aYo" aria-expanded="false" aria-controls="ypl"><span id="ypv">${a.y}</span>${ic('chev',18,'dn')}</button><div class="ypl" id="ypl" role="listbox" aria-label="${L('سنة الصنع','Model year')}" hidden>${YEARS.map(y=>`<button type="button" class="ypo${a.y===y?' sel':''}" role="option" aria-selected="${a.y===y}" data-a="aY" data-v="${y}">${y}</button>`).join('')}</div></div>`};
@@ -594,6 +625,14 @@ const A={
  sres:v=>{const e=SR[+v];if(e)pickResult(e)},
  sclear:()=>{S.sq='';const i=$('#sq');if(i){i.value='';i.focus()}$('.sx').hidden=true;renderSearch()},
  issue:(v,b)=>{const i=+v,k=S.rep.issues.indexOf(i);if(k<0)S.rep.issues.push(i);else S.rep.issues.splice(k,1);b.classList.toggle('sel',k<0);b.setAttribute('aria-pressed',k<0);const pc=b.closest('.pc');if(pc)pc.classList.toggle('sel',k<0);const zl=$('#zl');if(zl&&!S.pre)zl.innerHTML=zLine()},
+ dz:v=>{if(v==='idk'){S.pre=null;S.rep=newRep();S.rep.zone='idk';go('repair');return}diagOpen(v)},
+ dS:v=>{DG.s=v;DG.w=null;diagShow()},
+ dW:v=>{DG.w=v;diagShow()},
+ dP:v=>{DG.pick=+v;diagShow()},
+ dNone:()=>{DG.none=true;diagShow()},
+ dBack:()=>{const g=DG;if(g.pick!=null||g.none){g.pick=null;g.none=false}else if(g.w)g.w=null;else if(g.s)g.s=null;else{closeSheet();return}diagShow()},
+ dGo:()=>diagGo(),
+ dHelp:()=>{const z=S.rep&&S.rep.zone&&S.rep.zone!=='idk'?S.rep.zone:null;if(z)diagOpen(z);else openSheet(`<h2>${L('خلنا نعرف وش فيها','Let us find out what it is')}</h2><h3 class="sec">${L('من وين تحس بالمشكلة؟','Where do you notice it?')}</h3><div class="dgrid">${DZ.map(x=>dOpt('dz',x.k,x.i,X(x.n))).join('')}</div>`)},
  zone:v=>{const r=S.rep;r.zone=r.zone===v?null:v;r.issues=[];$('#zone').innerHTML=zoneHTML();repFoot()},
  snd:v=>playSnd(v),
  paper:(v,b)=>{S.rep.paper=v;b.parentNode.querySelectorAll('[data-a="paper"]').forEach(x=>{const on=x===b;x.classList.toggle('sel',on);x.setAttribute('aria-pressed',on)})},

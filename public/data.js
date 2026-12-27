@@ -211,6 +211,51 @@ const FIX={
  pr4:{q:1,iss:[['حماية من الحصى','Stone protection'],['عازل حرارة','Heat block'],['سفر كثير','Lots of highway driving']],parts:['pr1','pr3']}
 };
 
+/* Guided check for people who don't know cars: where (zone), what they notice, when (for sounds).
+   zi points to the matching problem in ZONES (or null). r is a typical repair range (samples). warn: don't drive it. */
+const DSYM=[
+ {k:'sound',i:'vol',n:['صوت','A sound']},{k:'vib',i:'shock',n:['رجفة أو رجّة','Shaking']},
+ {k:'smell',i:'wind',n:['ريحة','A smell']},{k:'leak',i:'drop',n:['تسريب تحت السيارة','A leak under the car']},
+ {k:'light',i:'alert',n:['لمبة في الطبلون','A dashboard light']}];
+const DWHEN=[
+ {k:'brake',i:'disc',n:['مع الفرامل','When braking']},{k:'turn',i:'tire',n:['وقت اللف','When turning']},
+ {k:'drive',i:'road',n:['وقت المشي أو المطبات','When driving or over bumps']},{k:'idle',i:'engine',n:['والسيارة واقفة شغالة','Parked with the engine on']}];
+const ALLZ=['front','mid','rear'];
+const DIAG=[
+ {z:['front'],s:'sound',w:['brake'],zi:0,snd:'squeal',n:['صفير حاد مع الفرامل','Sharp squeal when braking'],c:['فحمات الفرامل الأمامية قربت تخلص','Front brake pads are wearing out'],v:['فحص وتغيير فحمات الفرامل','Brake pad check and change'],r:[200,450]},
+ {z:['front'],s:'sound',w:['brake'],zi:1,snd:'grind',n:['حديد يحك في حديد','Metal grinding'],c:['الفحمات خلصت والحديد يحك في الهوب','Pads are gone and metal rubs the discs'],v:['تغيير الفحمات وخرط أو تغيير الهوبات','New pads, and skim or replace the discs'],r:[350,800],warn:1},
+ {z:['rear'],s:'sound',w:['brake'],zi:0,snd:'squeal',n:['صفير من ورا مع الفرامل','Squeal from the back when braking'],c:['فحمات الفرامل الخلفية قربت تخلص','Rear brake pads are wearing out'],v:['فحص وتغيير الفحمات الخلفية','Rear pad check and change'],r:[180,400]},
+ {z:['front'],s:'sound',w:['idle','drive'],zi:2,snd:'knock',n:['طقطقة سريعة من المكينة','Fast ticking from the engine'],c:['زيت المكينة ناقص أو الصبابات تحتاج ضبط','Low engine oil or valves need adjusting'],v:['فحص المكينة والزيت','Engine and oil check'],r:[300,2500]},
+ {z:['front'],s:'sound',w:['idle','turn'],zi:3,snd:'belt',n:['صرير عالي يطلع وينطفي','High screech that comes and goes'],c:['سير المكينة مرتخي أو قديم','The engine belt is loose or worn'],v:['تغيير سير المكينة','Engine belt change'],r:[120,350]},
+ {z:['front'],s:'sound',w:['drive'],zi:4,snd:'clunk',n:['طقة بالمطبات','Knock over bumps'],c:['مساعدات أو مقصات أمامية تعبانة','Worn front shocks or control arms'],v:['فحص المقصات والمساعدات','Suspension check'],r:[250,900]},
+ {z:['front'],s:'sound',w:['turn'],zi:5,snd:'whine',n:['صوت وقت ما تلف الدركسون','Noise as you turn the wheel'],c:['مضخة الدركسون أو عكوس الكفرات','Power steering pump or CV joints'],v:['فحص الدركسون والعكوس','Steering and CV joint check'],r:[200,700]},
+ {z:['mid'],s:'sound',w:['drive'],zi:0,snd:'thud',n:['دقة مع تبديل القير','A thud when it changes gear'],c:['القير يحتاج فحص أو تغيير زيت','The gearbox needs a check or fluid change'],v:['فحص القير','Gearbox check'],r:[400,3500]},
+ {z:['mid'],s:'sound',w:['drive'],zi:1,snd:'hum',n:['هدير يزيد مع السرعة','Hum that rises with speed'],c:['رمان بلي أو العادم','Wheel bearing or exhaust'],v:['فحص الرمان بلي والعادم','Bearing and exhaust check'],r:[250,900]},
+ {z:['mid'],s:'sound',w:['idle','drive'],zi:2,snd:'rattle',n:['خشخشة من تحت','Rattle underneath'],c:['درع العادم أو قطعة مفكوكة تحت السيارة','Exhaust shield or a loose part underneath'],v:['فحص أسفل السيارة','Underbody check'],r:[150,500]},
+ {z:['rear'],s:'sound',w:['drive'],zi:1,snd:'clunk',n:['طقة من ورا بالمطبات','Knock at the back over bumps'],c:['مساعدات خلفية تعبانة','Worn rear shocks'],v:['فحص المساعدات الخلفية','Rear suspension check'],r:[300,1000]},
+ {z:['rear'],s:'sound',w:['drive'],zi:2,snd:'hum',n:['هدير من الكفر الخلفي','Hum from a rear wheel'],c:['رمان بلي خلفي','Rear wheel bearing'],v:['فحص وتغيير الرمان بلي','Bearing check and change'],r:[250,700]},
+ {z:['rear'],s:'sound',w:['idle','drive'],zi:3,snd:'rattle',n:['خشخشة من ورا','Rattle at the back'],c:['العادم أو شي مفكوك ورا','Exhaust or something loose at the back'],v:['فحص العادم','Exhaust check'],r:[100,300]},
+ {z:['front'],s:'vib',n:['الدركسون يرجف على السرعة','Steering wheel shakes at speed'],c:['الكفرات تحتاج ترصيص ووزن','Wheels need alignment and balancing'],v:['ترصيص ووزن أذرعة','Wheel alignment and balancing'],r:[80,200]},
+ {z:['front'],s:'vib',n:['رجّة وقت الفرامل','Shaking when braking'],c:['هوبات الفرامل معوجة','Warped brake discs'],v:['خرط أو تغيير الهوبات','Skim or replace the discs'],r:[200,600]},
+ {z:['front','mid'],s:'vib',n:['السيارة ترجف وهي واقفة','Car shakes while parked'],c:['كراسي المكينة أو البواجي','Engine mounts or spark plugs'],v:['فحص كراسي المكينة والبواجي','Engine mount and plug check'],r:[200,900]},
+ {z:['mid'],s:'vib',zi:3,n:['رجّة على السرعة من الوسط','Shaking at speed from the middle'],c:['عمود الدوران أو وزن الكفرات','Driveshaft or wheel balance'],v:['فحص عمود الدوران والوزن','Driveshaft and balance check'],r:[150,600]},
+ {z:['rear'],s:'vib',n:['رجّة من ورا على السرعة','Shaking from the back at speed'],c:['الكفرات الخلفية تحتاج وزن','Rear wheels need balancing'],v:['وزن الكفرات','Wheel balancing'],r:[60,150]},
+ {z:['front'],s:'smell',n:['ريحة زيت محروق','Burning oil smell'],c:['تسريب زيت على المكينة','Oil leaking onto the engine'],v:['فحص تسريب الزيت','Oil leak check'],r:[150,800]},
+ {z:['front'],s:'smell',n:['ريحة حلوة من قدام','Sweet smell from the front'],c:['تسريب ماء الرديتر','Coolant leak'],v:['فحص الرديتر والتبريد','Radiator and cooling check'],r:[150,900]},
+ {z:['front','mid','rear'],s:'smell',n:['ريحة بنزين','Fuel smell'],c:['تسريب في خط البنزين','A fuel line leak'],v:['فحص خطوط البنزين','Fuel line check'],r:[150,700],warn:1},
+ {z:['mid'],s:'smell',n:['ريحة حريق من تحت','Burning smell underneath'],c:['الكلتش أو فرامل اليد علقانة','Clutch or a stuck handbrake'],v:['فحص الكلتش وفرامل اليد','Clutch and handbrake check'],r:[150,1500]},
+ {z:['rear'],s:'smell',n:['ريحة عادم قوية','Strong exhaust smell'],c:['شرخ في العادم','A crack in the exhaust'],v:['فحص العادم','Exhaust check'],r:[150,600]},
+ {z:['front'],s:'leak',n:['سائل بني أو أسود','Brown or black fluid'],c:['تسريب زيت المكينة','Engine oil leak'],v:['فحص تسريب الزيت','Oil leak check'],r:[150,800]},
+ {z:['front'],s:'leak',n:['سائل أخضر أو وردي','Green or pink fluid'],c:['تسريب ماء الرديتر','Coolant leak'],v:['فحص الرديتر والتبريد','Radiator and cooling check'],r:[150,900]},
+ {z:['front','mid'],s:'leak',n:['ماء شفاف بدون ريحة','Clear water, no smell'],c:['غالباً ماء المكيف، وهذا طبيعي','Usually water from the AC, which is normal'],v:['فحص سريع للاطمئنان','A quick check for peace of mind'],r:[0,0],ok:1},
+ {z:['mid'],s:'leak',n:['سائل أحمر','Red fluid'],c:['تسريب زيت القير','Gearbox fluid leak'],v:['فحص القير والتسريب','Gearbox and leak check'],r:[200,900]},
+ {z:['rear','front'],s:'leak',n:['سائل زيتي عند الكفر','Oily fluid by a wheel'],c:['تسريب زيت الفرامل','Brake fluid leak'],v:['فحص الفرامل','Brake check'],r:[150,600],warn:1},
+ {z:ALLZ,s:'light',n:['لمبة المكينة (برتقالية)','Engine light (amber)'],c:['حساس أو عطل يحتاج فحص كمبيوتر','A sensor or fault that needs a computer scan'],v:['فحص كمبيوتر','Computer diagnostic'],r:[100,1500]},
+ {z:ALLZ,s:'light',n:['لمبة الزيت (حمراء)','Oil light (red)'],c:['ضغط الزيت ناقص','Low oil pressure'],v:['فحص الزيت والمكينة','Oil and engine check'],r:[100,2500],warn:1},
+ {z:ALLZ,s:'light',n:['لمبة الحرارة','Temperature light'],c:['المكينة تسخن','The engine is overheating'],v:['فحص التبريد والرديتر','Cooling system check'],r:[150,1500],warn:1},
+ {z:ALLZ,s:'light',n:['لمبة البطارية','Battery light'],c:['الدينمو أو البطارية','Alternator or battery'],v:['فحص الدينمو والبطارية','Alternator and battery check'],r:[150,900]},
+ {z:ALLZ,s:'light',n:['لمبة الفرامل أو ABS','Brake or ABS light'],c:['زيت الفرامل ناقص أو حساس ABS','Low brake fluid or an ABS sensor'],v:['فحص الفرامل','Brake check'],r:[100,700],warn:1}];
+
 /* Repair flow: where is the problem? Each problem has a sample sound type and a typical repair range (samples). */
 const INSPECT=149;
 const ZONES=[
@@ -280,5 +325,5 @@ const PLANS=[{k:'p4',n:['4 غسلات بالشهر','4 washes a month'],d:['غس
 const AREAS=[['الروضة','Al Rawdah'],['الصفا','Al Safa'],['السامر','Al Samer'],['النعيم','Al Naeem'],['الزهراء','Al Zahra'],['الشاطئ','Al Shati'],['الحمراء','Al Hamra'],['السلامة','Al Salamah'],['البوادي','Al Bawadi'],['الفيصلية','Al Faisaliyah'],['الربوة','Al Rabwah'],['المروة','Al Marwah'],['النسيم','Al Naseem'],['الأجاويد','Al Ajawid'],['أبحر الشمالية','North Obhur'],['أبحر الجنوبية','South Obhur'],['الحمدانية','Al Hamdaniyah'],['الرحاب','Al Rehab'],['العزيزية','Al Aziziyah'],['مشرفة','Mushrifah'],['النهضة','Al Nahdah'],['المحمدية','Al Mohammadiyah'],['الخالدية','Al Khalidiyah'],['الأندلس','Al Andalus'],['البساتين','Al Basateen'],['الصواري','Al Sawari'],['الياقوت','Al Yaqoot'],['الرياض','Al Riyadh'],['طيبة','Taibah'],['الأمير فواز','Prince Fawaz']];
 const POPULAR=['oil','tire','pr1','bat','w2','in2','ac1','in1'];
 
-window.DAB={GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR};
+window.DAB={GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG};
 })();
