@@ -64,10 +64,34 @@ const ROUTES = [
   })],
 ];
 
+// The phone app (Capacitor) loads its screens locally and calls this API.
+const APP_ORIGINS = ["capacitor://localhost", "https://localhost", "http://localhost"];
+const withCors = (req, res) => {
+  const o = req.headers.get("origin");
+  if (!o || !APP_ORIGINS.includes(o)) return res;
+  const r = new Response(res.body, res);
+  r.headers.set("access-control-allow-origin", o);
+  r.headers.set("vary", "origin");
+  return r;
+};
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    const o = req.headers.get("origin");
+    if (req.method === "OPTIONS") {
+      if (!o || !APP_ORIGINS.includes(o)) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: {
+        "access-control-allow-origin": o, "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE",
+        "access-control-allow-headers": "content-type, x-admin-key", "access-control-max-age": "86400", vary: "origin" } });
+    }
+    return withCors(req, await route(req, env, url));
+  },
+};
+
+async function route(req, env, url) {
+  {
     useEnv(env);
     for (const [re, methods, limiter, handler] of ROUTES) {
       const m = url.pathname.match(re);
@@ -86,5 +110,5 @@ export default {
       }
     }
     return json({ error: "not_found" }, 404);
-  },
-};
+  }
+}

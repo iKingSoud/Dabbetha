@@ -9,8 +9,10 @@ const LS={
 const STEPCOUNT={repair:8,part:5,service:5,sub:3};
 const rnd=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return Array.from(a,b=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[b%62]).join('')};
 
+/* inside the phone app (Capacitor) the screens are local, so the API is on the website */
+const BASE=(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?'https://dabbetha.com':'';
 async function call(method,url,body,headers={}){
- const r=await fetch(url,{method,headers:{'content-type':'application/json',...headers},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+ const r=await fetch(BASE+url,{method,headers:{'content-type':'application/json',...headers},body:body?JSON.stringify(body):undefined,cache:'no-store'});
  let j={};try{j=await r.json()}catch{}
  if(!r.ok){const e=new Error(j.error||('http_'+r.status));e.status=r.status;e.fields=j.fields||[];throw e}
  return j;
@@ -50,7 +52,7 @@ const API={
  async init(){
   try{
    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),3000);
-   const r=await fetch('/api/health',{cache:'no-store',signal:ctl.signal});clearTimeout(t);
+   const r=await fetch(BASE+'/api/health',{cache:'no-store',signal:ctl.signal});clearTimeout(t);
    const j=await r.json();if(r.ok&&j.app==='dabbetha'){this.mode='live';this.adminReady=!!j.admin}
   }catch{}
   return this.mode;

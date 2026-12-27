@@ -1,0 +1,21 @@
+{
+  "name": "dabbetha-mobile",
+  "private": true,
+  "description": "ضبّطها app for the App Store and Google Play, built from ../public with Capacitor",
+  "scripts": {
+    "ios": "cap sync ios && cap open ios",
+    "android": "cap sync android && cap open android",
+    "assets": "capacitor-assets generate --ios --android --iconBackgroundColor '#F2A33A' --splashBackgroundColor '#0F1114' --splashBackgroundColorDark '#0F1114'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/splash-screen": "^9.0.0",
+    "@capacitor/status-bar": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^9.0.0"
+  }
+}
