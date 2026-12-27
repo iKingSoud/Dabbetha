@@ -61,7 +61,7 @@ const API={
  async create(b){return this.live()?call('POST','/api/orders',b):mock.create(b)},
  async mine(items){if(!items.length)return {orders:[]};return this.live()?call('POST','/api/orders/mine',{items}):mock.mine(items)},
  async approve(id,token){return this.live()?call('POST',`/api/orders/${encodeURIComponent(id)}/approve`,{token}):mock.approve(id,token)},
- async providers(){if(this.live())return call('GET','/api/providers');return {providers:LS.get('dab_providers',[]).filter(p=>p.active).map(({phone,...p})=>p)}},
+ async providers(){if(this.live())return call('GET','/api/providers');return {providers:LS.get('dab_providers',[]).filter(p=>p.active).map(({phone,cp,...p})=>p)}},
  async site(){if(this.live())return call('GET','/api/site');return LS.get('dab_site_preview',{catalog:{},areas:null})},
  admin:{
   async list(key){return API.live()?call('GET','/api/admin/orders',null,{'x-admin-key':key}):mock.list()},
@@ -74,6 +74,8 @@ const API={
   async saveAreas(key,areas){if(API.live())return call('PUT','/api/admin/areas',{areas},{'x-admin-key':key});const s=LS.get('dab_site_preview',{catalog:{},areas:null});s.areas=areas;LS.set('dab_site_preview',s);return {areas}},
   async workshops(key){return API.live()?call('GET','/api/admin/workshops',null,{'x-admin-key':key}):{workshops:LS.get('dab_ws_preview',null)}},
   async saveWorkshops(key,workshops){if(API.live())return call('PUT','/api/admin/workshops',{workshops},{'x-admin-key':key});const l=workshops.filter(w=>w.n&&w.n[0]).map(w=>({...w,id:w.id||rnd(8)}));LS.set('dab_ws_preview',l);const st=LS.get('dab_site_preview',{catalog:{},areas:null});st.workshops=l.filter(w=>w.active!==false).map(({phone,cp,active,...w})=>w);LS.set('dab_site_preview',st);return {workshops:l}},
+  async tows(key){return API.live()?call('GET','/api/admin/tows',null,{'x-admin-key':key}):{tows:LS.get('dab_tows_preview',[])}},
+  async saveTows(key,tows){if(API.live())return call('PUT','/api/admin/tows',{tows},{'x-admin-key':key});const l=tows.filter(t=>t.name).map(t=>({...t,id:t.id||rnd(8)}));LS.set('dab_tows_preview',l);return {tows:l}},
   async saveShops(key,phones){if(API.live())return call('PUT','/api/admin/shops',{phones},{'x-admin-key':key});const o={};for(const [k,v] of Object.entries(phones)){let d=String(v||'').replace(/\D/g,'');if(/^05\d{8}$/.test(d))d='966'+d.slice(1);if(d)o[k]=d}LS.set('dab_shop_phones',o);return {phones:o}}
  },
  LS

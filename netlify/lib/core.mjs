@@ -252,7 +252,7 @@ function cleanProviders(src) {
       }
     }
     const id = typeof p.id === "string" && /^[\w-]{4,20}$/.test(p.id) ? p.id : randomBytes(6).toString("base64url");
-    list.push({ id, name, cat, phone, active: p.active !== false, prices });
+    list.push({ id, name, cat, phone, cp: clean(p.cp, 60), active: p.active !== false, prices });
   }
   return { list };
 }
@@ -269,7 +269,7 @@ export async function setProviders(store, body) {
 }
 export async function getProvidersPublic(store) {
   const s = (await store.get(PROV_KEY, { type: "json" })) || {};
-  return json({ providers: (s.list || []).filter((p) => p.active).map(({ phone, ...p }) => p) });
+  return json({ providers: (s.list || []).filter((p) => p.active).map(({ phone, cp, ...p }) => p) });
 }
 
 // Site content the owner edits in admin: service names, descriptions, prices,
@@ -373,4 +373,35 @@ export async function setWorkshops(store, body) {
 export async function publicWorkshops(store) {
   const s = await store.get(WS_KEY, { type: "json" });
   return s ? s.list.filter((w) => w.active).map(({ phone, cp, active, ...w }) => w) : null;
+}
+
+// Tow trucks (companies or drivers), admin only.
+const TOW_KEY = "settings/tows";
+const TOW_TYPES = ["flat", "hyd", "box"];
+function cleanTows(src) {
+  if (!Array.isArray(src)) return null;
+  const list = [];
+  for (const t of src.slice(0, 100)) {
+    if (!t || typeof t !== "object") continue;
+    const name = clean(t.name, 60);
+    if (!name) continue;
+    const phone = t.phone ? waNumber(t.phone) : "";
+    if (phone === null) return { error: "bad_phone", name };
+    const types = Array.isArray(t.types) ? t.types.filter((x) => TOW_TYPES.includes(x)) : [];
+    const areas = Array.isArray(t.areas) ? [...new Set(t.areas.map((a) => clean(a, 40)).filter(Boolean))].slice(0, 100) : [];
+    const id = typeof t.id === "string" && /^[\w-]{4,20}$/.test(t.id) ? t.id : randomBytes(6).toString("base64url");
+    list.push({ id, name, cp: clean(t.cp, 60), phone, types, areas, active: t.active !== false });
+  }
+  return { list };
+}
+export async function getTows(store) {
+  const s = (await store.get(TOW_KEY, { type: "json" })) || {};
+  return json({ tows: s.list || [] });
+}
+export async function setTows(store, body) {
+  const r = cleanTows(body && body.tows);
+  if (!r) return json({ error: "bad_request" }, 400);
+  if (r.error) return json({ error: r.error, name: r.name }, 400);
+  await store.setJSON(TOW_KEY, { list: r.list, updatedAt: new Date().toISOString() });
+  return json({ tows: r.list });
 }
