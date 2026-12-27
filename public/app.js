@@ -140,7 +140,7 @@ const itemFrom=it=>it.part?partPrice(it.k,0):isWash(it)&&it.p?washP(it.p):it.p;
 const szHTML=()=>{const cur=wsz(),lk=szLocked();return `<div class="szbox t-wash"><div class="szh"><b>${L('حجم سيارتك','Your car size')}</b><button class="lnk" data-a="szlist">${L('وش يدخل في كل حجم؟','Which cars fit each size?')}</button></div>
 <div class="zseg sz" role="group">${['s','m','l'].map(k=>`<button class="${cur===k?'sel':''}" data-a="wsz" data-v="${k}" aria-pressed="${cur===k}"${lk&&cur!==k?' disabled':''}>${X(SZN[k])}</button>`).join('')}</div>
 <p class="mute xs szn">${lk?`${ic('check',14)} ${L(`حددناه من سيارتك ${cname()}، وما يتغيّر`,`Set from your ${cname()}, it can't be changed`)}`:hasCar()?L('ما عرفنا حجم سيارتك، اختر الأقرب لها','We could not tell your car size, pick the closest'):L('لما تضيف سيارتك نحدد حجمها لحالنا','Add your car and we set the size for you')}</p></div>`};
-const szList=()=>`<h2>${L('حجم السيارة في الغسيل','Car sizes for washing')}</h2><p class="mute sm">${L('نحدد الحجم من موديل سيارتك. الأسعار أمثلة للتجربة.','We set the size from your model. Prices are trial samples.')}</p>${['s','m','l'].map(k=>`<h3 class="sec">${X(SZN[k])}<span class="mute xs">${k==='s'?L('السعر الأساسي','Base price'):'×'+SZF[k]}</span></h3><div class="szl">${BR.map(b=>{const ms=b.m.filter(x=>(SZ[b.k]||{})[x.n[1]]===k);return ms.length?`<p><b>${X(b.n)}:</b> ${ms.map(x=>X(x.n)).join(L('، ',', '))}</p>`:''}).join('')}</div>`).join('')}`;
+const szList=()=>`<h2>${L('حجم السيارة في الغسيل','Car sizes for washing')}</h2><p class="mute sm">${L('نحدد الحجم من موديل سيارتك.','We set the size from your model.')}</p>${['s','m','l'].map(k=>`<h3 class="sec">${X(SZN[k])}<span class="mute xs">${k==='s'?L('السعر الأساسي','Base price'):'×'+SZF[k]}</span></h3><div class="szl">${BR.map(b=>{const ms=b.m.filter(x=>(SZ[b.k]||{})[x.n[1]]===k);return ms.length?`<p><b>${X(b.n)}:</b> ${ms.map(x=>X(x.n)).join(L('، ',', '))}</p>`:''}).join('')}</div>`).join('')}`;
 const modeTxt=it=>it.part?(PT[it.k].shop?L('توصيل أو تركيب بالورشة','Delivered or fitted at the workshop'):L('توصيل أو تركيب عند البيت','Delivered or fitted at home')):it.mode==='tow'?L('بالورشة، نشيلها بالسطحة','At the workshop, with pickup'):it.mode==='sub'?L('اشتراك شهري','Monthly plan'):L('نجيك لين بيتك','We come to you');
 const catOf=k=>CATS.find(c=>c.k===k);
 /* three service groups, each with one fixed colour everywhere in the app */
@@ -212,7 +212,7 @@ const carLine=pre=>!hasCar()?`<button class="card carline" data-a="addCar">${ic(
 const isDone=o=>o.step>=(STEPS[o.type]||STEPS.service).length-1;
 const stepT=o=>X(((STEPS[o.type]||STEPS.service)[o.step]||{}).t);
 const activeOrder=()=>S.remote.find(o=>!o.cancelled&&!isDone(o));
-const trialLine=()=>`<p class="trial">${ic('info',16)}${TX('trial','نسخة تجريبية: الطلبات تنحفظ فعلاً، بس ما فيه دفع','Trial version: orders are really saved, but there is no payment')}</p>`;
+const trialLine=()=>'';
 const activeCard=()=>{const o=activeOrder();if(!o)return '';const n=(STEPS[o.type]||STEPS.service).length;
  return `<button class="card ord" data-a="view" data-v="${esc(o.id)}"><span class="ord-h"><span class="live"></span><b>${L('طلبك الحالي','Current order')}</b><span class="mute xs">#${esc(o.code)}</span></span><span class="ord-t">${esc(stepT(o))}</span><span class="bar"><i style="width:${(o.step+1)/n*100}%"></i></span><span class="mute xs">${esc(X(o.title))} · ${L('اضغط للتفاصيل','Tap for details')}</span></button>`};
 const washPromo=()=>`<button class="card promo" data-a="go" data-v="wash">${ic('repeat',28)}<span><b>${L('اشتراك الغسيل الشهري','Monthly wash plan')}</b><span class="sm mute">${L('غسلات بسعر ثابت عند بابك، حتى آخر الليل','Washes at your door at a fixed price, even late at night')}</span></span>${ic('chev',18,'flip')}</button>`;
@@ -235,8 +235,7 @@ ${dzCard()}
 <div class="flow">${FLOW.map(f=>`<span><i>${ic(f[0],22)}</i>${X(f[1])}</span>`).join('')}</div>
 <button class="btn" data-a="repair">${ic('tow',22)}${L('اطلب صيانة بالسطحة','Book a repair with pickup')}</button>
 ${TRUCK.replace('class="truck"',`class="truck${ar()?'':' flip'}"`)}</section>
-${trialLine()}
-<p class="demo">${TX('demo','كل الأسعار وأسماء الورش أمثلة للتجربة.','All prices and workshop names are samples for the trial.')}</p>`;
+${trialLine()}`;
  bindSearch();if(S.grp)renderGroup(false)};
 const gi=(a,v,i,t,sub,cls='')=>`<button class="gi${cls}" data-a="${a}" data-v="${v}"><i>${ic(i,22)}</i><span><b>${t}</b><small>${sub}</small></span>${ic('chev',16,'flip')}</button>`;
 function groupHTML(g){
@@ -281,7 +280,7 @@ const towPrice=k=>{const km=towKm();if(km==null)return null;const t=TOWRATE[k];r
 const nearShop=()=>{if(!S.contact.area)return 0;let b=0;SHOPS.forEach((x,i)=>{if(towKm(i)<towKm(b))b=i});return b};
 const footTxt=()=>repTotal()?P(repTotal()):S.rep.mode==='tow'&&!S.contact.area?L('اختر الحي','Pick district'):L('بعد الفحص','After check');
 const towLine=()=>{const km=towKm(),t=TOWRATE[curTow()],sh=SHOPS[S.rep.shop];if(km==null)return `<p class="zline">${ic('pin',18)}<span>${L('اختر حيّك ونحسب لك سعر السطحة الثابت قبل لا تطلب.','Pick your district and we show the fixed tow price before you order.')}</span></p>`;
- return `<p class="zline">${ic('tow',18)}<span>${L(`من ${esc(S.contact.area)} لـ${X(sh.n)} حوالي ${km} كم. السطحة ذهاب وعودة <b>${P(towPrice(curTow()))}</b> ثابت.`,`From ${esc(S.contact.area)} to ${X(sh.n)}, about ${km} km. Tow both ways <b>${P(towPrice(curTow()))}</b>, fixed.`)} <span class="mute">${L(`مثال للتجربة: ${t.b} ر.س فتح + ${t.k} ر.س لكل كم.`,`Trial sample: ${t.b} SAR base + ${t.k} SAR per km.`)}</span></span></p>`};
+ return `<p class="zline">${ic('tow',18)}<span>${L(`من ${esc(S.contact.area)} لـ${X(sh.n)} حوالي ${km} كم. السطحة ذهاب وعودة <b>${P(towPrice(curTow()))}</b> ثابت.`,`From ${esc(S.contact.area)} to ${X(sh.n)}, about ${km} km. Tow both ways <b>${P(towPrice(curTow()))}</b>, fixed.`)} <span class="mute">${L(`${t.b} ر.س فتح + ${t.k} ر.س لكل كم.`,`${t.b} SAR base + ${t.k} SAR per km.`)}</span></span></p>`};
 const areaSel=()=>`<label class="lbl" for="tw-a">${L('السطحة تاخذها من حي','Pickup district')}</label><select id="tw-a" class="field"><option value="">${L('اختر الحي','Choose a district')}</option>${AREAS.map(a=>`<option value="${a[0]}"${areaAr(S.contact.area)===a[0]?' selected':''}>${X(a)}</option>`).join('')}</select>`;
 /* pickup pin on the map, so the tow truck drives straight to the car */
 const locHTML=()=>{const l=S.rep&&S.rep.loc;return l?`<div class="card locok">${ic('pin',20)}<span><b>${L('حددت موقع الاستلام','Pickup spot set')}</b></span><button class="btn sm ghost" data-a="locOpen">${L('غيّره','Change')}</button></div>`
@@ -374,8 +373,7 @@ R.cat=()=>{const C=catOf(S.cat)||CATS[0];const hasPart=C.items.some(x=>typeof x=
 $('#s-cat').innerHTML=HD(X(C.n))+`<div class="body t-${grpOf(C.k).k}"><p class="gtag tn t-${grpOf(C.k).k}"><i>${ic(grpOf(C.k).i,16)}</i>${X(grpOf(C.k).n)}</p><p class="mute" style="margin:2px 0 16px">${X(C.d)}</p>
 ${hasPart?carLine(L('الأسعار والقطع تناسب','Prices and parts fit'))+'<div style="height:12px"></div>':''}${C.k==='wash'?szHTML()+'<div style="height:12px"></div>':''}
 <div class="stack">${C.items.map(itemRow).join('')}</div>
-${C.k==='wash'?washPromo():''}
-<p class="demo">${L('الأسعار أمثلة للتجربة.','Prices are samples for the trial.')}</p></div>`};
+${C.k==='wash'?washPromo():''}</div>`};
 R.allcats=()=>{
 $('#s-allcats').innerHTML=HD(L('كل الخدمات','All services'))+`<div class="body">
 <button class="item" data-a="repair" style="margin-top:4px"><i>${ic('tow',30)}</i><span><b>${L('الصيانة بالسطحة','Repair with pickup')}</b><span class="mute sm">${L('أي عطل، نشيلها لورشة موثوقة بسعر ثابت','Any fault, towed to a vetted workshop at a fixed price')}</span></span>${ic('chev',18,'flip')}</button>
@@ -407,7 +405,6 @@ R.wash=()=>{const el=$('#s-wash');
  el.innerHTML=HD(L('اشتراك الغسيل','Wash plan'))+`<div class="body"><p class="mute" style="margin:2px 0 16px">${L('نجي لين بيتك بنفس اليوم والوقت كل أسبوع، وتقدر تأجّل أي غسلة.','We come to your home on the same day and time each week, and you can skip any wash.')}</p>
 <div class="stack">${PLANS.map(p=>`<button class="opt${S.plan===p.k?' sel':''}" data-a="pick" data-v="plan:${p.k}" aria-pressed="${S.plan===p.k}"><span class="opt-h"><b>${X(p.n)}</b>${p.k==='p4'?`<span class="badge">${L('الأكثر طلباً','Most popular')}</span>`:''}<span class="pr">${P(washP(p.p))}</span></span><span class="mute sm">${X(p.d)} · ${L('الغسلة بـ','Each wash ')}${P(Math.round(washP(p.p)/p.c))}</span></button>`).join('')}</div>
 <div class="feat">${[['moon',['نجي حتى بعد منتصف الليل','We come even after midnight']],['wash',['غسيل داخلي وخارجي','Inside and outside']],['repeat',['أجّل أو غيّر الموعد بضغطة','Skip or move a wash in one tap']]].map(f=>`<span>${ic(f[0])}${X(f[1])}</span>`).join('')}</div>
-<p class="demo">${L('الأسعار أمثلة، وما فيه دفع في النسخة التجريبية.','Prices are samples. No payment in the trial.')}</p>
 </div><div class="foot"><button class="btn" data-a="subscribe">${L('اطلب الاشتراك','Request this plan')}</button></div>`};
 
 /* orders */
@@ -428,7 +425,7 @@ $('#s-garage').innerHTML=`${TOP('garage',L('مركبتي','My car'))}<div class=
 R.me=()=>{const c=S.contact;
 $('#s-me').innerHTML=`${TOP('me',L('حسابي','Account'))}<div class="body">
 <div class="card prof"><span class="av">${ic('user',26)}</span><span class="rt"><b>${esc(c.name)||L('ضيف','Guest')}</b><span class="mute sm">${c.phone?`<bdi>${esc(c.phone)}</bdi> · `:''}${esc(c.area)||L('جدة','Jeddah')}</span></span><button class="lnk" data-a="editContact">${L('عدّل','Edit')}</button></div>
-<div class="card list">${[['globe',L('اللغة','Language'),L('العربية، اضغط للإنجليزي','English, tap for Arabic'),'lang'],['car',L('مركبتي','My car'),cname(),'go:garage'],['list',L('طلباتي','My orders'),S.remote.length?L(`${S.remote.length} طلب`,`${S.remote.length} orders`):L('ما فيه طلبات','No orders yet'),'tab:orders'],['repeat',L('اشتراك الغسيل','Wash plan'),S.sub?L('مطلوب','Requested'):L('ما فيه اشتراك','No plan yet'),'go:wash'],['shield',L('الشروط (نص تجريبي)','Terms (sample)'),L('اقرأ الشروط المبدئية','Read the draft terms'),'terms'],['info',L('عن النسخة التجريبية','About this trial'),L('وش يشتغل ووش لا','What works and what does not'),'about']].map(r=>{const [a,v]=r[3].split(':');return `<button class="row" data-a="${a}"${v?` data-v="${v}"`:''}><span class="ri">${ic(r[0])}</span><span class="rt"><b>${r[1]}</b><span class="mute sm">${esc(r[2])}</span></span>${ic('chev',18,'flip')}</button>`}).join('')}</div>
+<div class="card list">${[['globe',L('اللغة','Language'),L('العربية، اضغط للإنجليزي','English, tap for Arabic'),'lang'],['car',L('مركبتي','My car'),cname(),'go:garage'],['list',L('طلباتي','My orders'),S.remote.length?L(`${S.remote.length} طلب`,`${S.remote.length} orders`):L('ما فيه طلبات','No orders yet'),'tab:orders'],['repeat',L('اشتراك الغسيل','Wash plan'),S.sub?L('مطلوب','Requested'):L('ما فيه اشتراك','No plan yet'),'go:wash'],['shield',L('الشروط','Terms'),L('اقرأ الشروط المبدئية','Read the draft terms'),'terms'],].map(r=>{const [a,v]=r[3].split(':');return `<button class="row" data-a="${a}"${v?` data-v="${v}"`:''}><span class="ri">${ic(r[0])}</span><span class="rt"><b>${r[1]}</b><span class="mute sm">${esc(r[2])}</span></span>${ic('chev',18,'flip')}</button>`}).join('')}</div>
 ${API.live()?'':`<a class="card row" href="admin.html" style="margin-top:12px;text-decoration:none;color:inherit;padding:12px 14px"><span class="ri">${ic('list')}</span><span class="rt"><b>${L('لوحة التحكم (معاينة)','Admin view (preview)')}</b><span class="mute sm">${L('شوف الطلبات وغيّر حالتها كأنك صاحب التطبيق','See orders and change their status as the owner')}</span></span>${ic('chev',18,'flip')}</a>`}
 ${trialLine()}</div>`};
 
@@ -477,8 +474,7 @@ function openDrawer(){dFocus=document.activeElement;let n=0;
  dp.innerHTML=`<div class="dtop"><div class="brand">${LOGO}</div><button class="ib" data-a="dclose" aria-label="${L('سكّر القائمة','Close menu')}">${ic('x',20)}</button></div>
  <button class="dcar" data-a="dgo" data-v="go:garage">${ic('car',26)}<span><span class="mute xs">${hasCar()?L('سيارتك','Your car'):L('ما أضفت سيارتك','No car yet')}</span><b>${esc(cname())}</b>${hasCar()?`<bdi class="en">${esc(cen())}</bdi>`:''}</span>${ic('chev',18,'flip')}</button>
  ${GROUPS.map(g=>`<p class="dlab dg t-${g.k}"><span></span>${X(g.n)}</p>`+(g.k==='fix'?it('repair','tow',L('الصيانة بالسطحة','Repair with pickup'),'main t-fix'):'')+g.cats.map(k=>{const C=catOf(k);return it('cat:'+k,C.i,X(C.n),'tn t-'+g.k)}).join('')+(g.k==='wash'?it('go:wash','repeat',L('اشتراك الغسيل','Wash plan'),'tn t-wash'):'')).join('')}${it('go:allcats','grid',L('كل الخدمات','All services'))}
- <p class="dlab">${L('حسابك','Your account')}</p>${it('tab:orders','list',L('طلباتي','My orders'))}${it('tab:garage','car',L('مركبتي','My car'))}${it('tab:me','user',L('حسابي','Account'))}${it('lang','globe',L('اللغة','Language'),'',L('English','عربي'))}
- <p class="demo" style="margin-top:auto;padding-top:16px">${L('نسخة تجريبية، الأسعار والأسماء أمثلة.','Trial version, prices and names are samples.')}</p>`;
+ <p class="dlab">${L('حسابك','Your account')}</p>${it('tab:orders','list',L('طلباتي','My orders'))}${it('tab:garage','car',L('مركبتي','My car'))}${it('tab:me','user',L('حسابي','Account'))}${it('lang','globe',L('اللغة','Language'),'',L('English','عربي'))}`;
  dw.hidden=false;void dw.offsetWidth;dw.classList.add('open');$$('.menu').forEach(b=>b.setAttribute('aria-expanded','true'));dp.focus({preventScroll:true})}
 function closeDrawer(){if(dw.hidden)return;dw.classList.remove('open');$$('.menu').forEach(b=>b.setAttribute('aria-expanded','false'));setTimeout(()=>{if(!dw.classList.contains('open'))dw.hidden=true},430);dFocus&&dFocus.focus&&dFocus.focus({preventScroll:true})}
 /* sample sounds, made here with Web Audio (no recordings) */
@@ -527,12 +523,10 @@ const slotPair=()=>both(()=>`${dayName(S.day)} ${dayDate(S.day)} · ${hourLbl(S.
 /* ---------- checkout: the only place details are collected ---------- */
 let CO=null;
 const TERMS=()=>`<ol>
-<li>${L('هذي نسخة تجريبية لتجربة فكرة ضبّطها، والطلبات توصل لصاحب التطبيق عشان يتواصل معك.','This is a trial of the Dabbetha idea. Orders reach the app owner, who will contact you.')}</li>
 <li>${L('الأسعار المعروضة تقريبية وأمثلة، والسعر النهائي يتأكد معك قبل أي شغل.','Prices shown are rough samples. The final price is confirmed with you before any work.')}</li>
-<li>${L('ما فيه دفع داخل التطبيق في هذي النسخة.','There is no in-app payment in this version.')}</li>
+<li>${L('ما فيه دفع داخل التطبيق.','There is no in-app payment.')}</li>
 <li>${L('نحفظ اسمك وجوالك وحيّك وتفاصيل السيارة والطلب بس، عشان نخدمك فيه.','We keep only your name, phone, area and the car and order details, to handle your order.')}</li>
-<li>${L('تقدر تطلب حذف بياناتك في أي وقت من صاحب التطبيق.','You can ask the app owner to delete your data at any time.')}</li></ol>
-<p class="samp" style="margin-top:8px">${L('نص تجريبي، مو صيغة قانونية نهائية.','Sample text, not final legal wording.')}</p>`;
+<li>${L('تقدر تطلب حذف بياناتك في أي وقت من صاحب التطبيق.','You can ask the app owner to delete your data at any time.')}</li></ol>`;
 function coHTML(){const c=S.contact,s=CO;const known=AREAS.some(a=>a[0]===c.area||a[1]===c.area);
  return `<h2>${L('آخر خطوة: بياناتك','Last step: your details')}</h2>
 <div class="sum"><b>${esc(X(s.title))}</b>${s.summary.map(l=>`<span class="mute sm">${esc(l)}</span>`).join('')}${s.estimate?`<span class="sm">${L('التقدير','Estimate')}: <b>${P(s.estimate)}</b> <span class="samp">${L('(مثال)','(sample)')}</span></span>`:''}</div>
@@ -547,7 +541,6 @@ function coHTML(){const c=S.contact,s=CO;const known=AREAS.some(a=>a[0]===c.area
 <label class="chk plain" style="margin-top:16px"><input type="checkbox" id="co-t"><span>${L('قرأت الشروط وأوافق عليها','I have read and agree to the terms')} <button class="lnk" style="min-height:0;padding:0" data-a="coTerms">${L('(اقرأها)','(read them)')}</button></span></label>
 <div class="pol" id="co-pol" hidden>${TERMS()}</div>
 <p class="err" id="e-terms" hidden>${L('لازم توافق على الشروط','Please agree to the terms')}</p>
-<p class="note" style="margin-top:14px">${ic('info',18)}<span>${L('نسخة تجريبية: طلبك ينحفظ ويوصل لصاحب التطبيق، وما فيه دفع.','Trial version: your order is saved and reaches the app owner. No payment.')}</span></p>
 <button class="btn" id="co-go" data-a="coSubmit" style="margin-top:16px">${L('أرسل الطلب','Send order')}</button>`}
 function checkout(spec){CO=spec;openSheet(coHTML());const a=$('#co-a');a&&a.addEventListener('change',()=>{$('#co-ao').hidden=a.value!=='__other'})}
 function readCO(){const area=$('#co-a').value==='__other'?$('#co-ao').value.trim():$('#co-a').value;
@@ -802,7 +795,7 @@ const A={
 <button class="btn" data-a="ecSave" style="margin-top:18px">${L('احفظ','Save')}</button><button class="btn ghost" data-a="ecClear" style="margin-top:8px">${L('امسح بياناتي من الجوال','Clear my details from this phone')}</button>`)},
  ecSave:()=>{S.contact.name=$('#ec-n').value.trim().slice(0,60);S.contact.phone=$('#ec-p').value.trim().slice(0,16);save();closeSheet();R.me()},
  ecClear:()=>{S.contact={name:'',phone:'',area:'',address:''};save();closeSheet();R.me();toast(L('انمسحت بياناتك من الجوال','Your details were cleared from this phone'))},
- terms:()=>openSheet(`<h2>${L('الشروط (نص تجريبي)','Terms (sample)')}</h2><div class="pol" style="max-height:none">${TERMS()}</div><button class="btn" data-a="close">${L('تمام','OK')}</button>`),
+ terms:()=>openSheet(`<h2>${L('الشروط','Terms')}</h2><div class="pol" style="max-height:none">${TERMS()}</div><button class="btn" data-a="close">${L('تمام','OK')}</button>`),
  about:()=>openSheet(`<h2>${L('عن النسخة التجريبية','About this trial')}</h2><div class="stack" style="margin-top:10px">${[['check',L('الطلبات تنحفظ فعلاً، وتتابع حالتها في «طلباتي».','Orders are really saved and you follow them in “My orders”.')],['check',L('صاحب التطبيق يشوف الطلبات ويحدّث حالتها.','The app owner sees orders and updates their status.')],['x',L('ما فيه دفع داخل التطبيق.','No in-app payment.')],['x',L('الأسعار وأسماء الورش أمثلة.','Prices and workshop names are samples.')],['x',L('الفيديو والصور في التتبع صور توضيحية.','Video and photos in tracking are illustrations.')]].map(r=>`<div class="note">${ic(r[0],18)}<span>${r[1]}</span></div>`).join('')}</div><p class="demo">${API.live()?L('متصل بالخادم','Connected to the server'):L('وضع المعاينة: الطلبات محفوظة في هذا الجهاز بس','Preview mode: orders are kept on this device only')}</p><button class="btn" data-a="close" style="margin-top:12px">${L('تمام','OK')}</button>`)
 };
 const ackHTML=()=>`<h2>${L('هذي السطحة ما تناسب سيارتك','This tow truck does not suit your car')}</h2>
@@ -813,7 +806,6 @@ const ackHTML=()=>`<h2>${L('هذي السطحة ما تناسب سيارتك','T
 <li>${L('أي ضرر يصير بسبب نوع السطحة اللي اخترتها ما يدخل في ضمان ضبّطها.','Damage caused by the tow type you chose is not covered by the Dabbetha guarantee.')}</li>
 <li>${L('تقدر ترجع للهيدروليك في أي وقت قبل ما توصلك السطحة.','You can switch back to hydraulic any time before the truck arrives.')}</li></ol></div>
 <label class="chk"><input type="checkbox" id="ackc"><span>${L('قرأت وأوافق: اخترت السطحة العادية على مسؤوليتي، وأي ضرر يصير للسيارة بسبب نوع السطحة يكون علي، مو على ضبّطها.','I have read and agree: I chose the standard flatbed at my own risk, and any damage to the car caused by this tow type is my responsibility, not Dabbetha\'s.')}</span></label>
-<p class="demo" style="margin:10px 0 14px">${L('نص تجريبي، مو صيغة قانونية نهائية.','Sample text, not final legal wording.')}</p>
 <div class="stack"><button class="btn" id="ackok" data-a="ackOk" disabled>${L('أكمل بالسطحة العادية','Continue with standard flatbed')}</button><button class="btn ghost" data-a="ackNo">${L('خلّها هيدروليك','Keep hydraulic')}</button></div>`;
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');
