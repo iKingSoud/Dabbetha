@@ -292,6 +292,8 @@ function cleanCatalog(src) {
     if (v.d) o.d = pair(v.d, 300);
     if ("p" in v) o.p = num(v.p);
     if (v.off === true) o.off = true;
+    if (v.del === true) o.del = true;
+    if (v.cat) { o.cat = clean(v.cat, 20).replace(/[^a-zA-Z0-9_]/g, ""); o.mode = v.mode === "tow" ? "tow" : "home"; }
     if (Array.isArray(v.pp)) o.pp = [0, 1, 2].map((i) => num(v.pp[i]) ?? 0);
     if ("inst" in v) o.inst = num(v.inst);
     if (v.c) o.c = pair(v.c, 200);
@@ -321,8 +323,8 @@ function cleanAreas(src) {
 }
 async function readSetting(store, key) { return (await store.get(key, { type: "json" })) || null; }
 export async function getSite(store) {
-  const [c, a] = await Promise.all([readSetting(store, CAT_KEY), readSetting(store, AREAS_KEY)]);
-  return json({ catalog: (c && c.items) || {}, areas: (a && a.list) || null });
+  const [c, a, w] = await Promise.all([readSetting(store, CAT_KEY), readSetting(store, AREAS_KEY), publicWorkshops(store)]);
+  return json({ catalog: (c && c.items) || {}, areas: (a && a.list) || null, workshops: w && w.length ? w : null });
 }
 export async function setCatalog(store, body) {
   const items = cleanCatalog(body && body.catalog);
@@ -336,4 +338,39 @@ export async function setAreas(store, body) {
   if (!list || !list.length) return json({ error: "bad_request" }, 400);
   await store.setJSON(AREAS_KEY, { list, updatedAt: new Date().toISOString() });
   return json({ areas: list });
+}
+
+// Workshops for tow repair, managed by the owner in admin. Phones stay admin only.
+const WS_KEY = "settings/workshops";
+function cleanWorkshops(src) {
+  if (!Array.isArray(src)) return null;
+  const list = [];
+  for (const w of src.slice(0, 100)) {
+    if (!w || typeof w !== "object") continue;
+    const n = pair(w.n, 60);
+    if (!n[0]) continue;
+    const a = pair(w.a, 40);
+    const phone = w.phone ? waNumber(w.phone) : "";
+    if (phone === null) return { error: "bad_phone", name: n[0] };
+    const cp = clean(w.cp, 60);
+    const r = Number(w.r);
+    const id = typeof w.id === "string" && /^[\w-]{4,20}$/.test(w.id) ? w.id : randomBytes(6).toString("base64url");
+    list.push({ id, n, a, r: Number.isFinite(r) && r >= 0 && r <= 5 ? String(Math.round(r * 10) / 10) : "", spec: w.spec === true || w.spec === 1, phone, cp, active: w.active !== false });
+  }
+  return { list };
+}
+export async function getWorkshopsAdmin(store) {
+  const s = (await store.get(WS_KEY, { type: "json" })) || null;
+  return json({ workshops: s ? s.list : null });
+}
+export async function setWorkshops(store, body) {
+  const r = cleanWorkshops(body && body.workshops);
+  if (!r || !r.list.length) return json({ error: "bad_request" }, 400);
+  if (r.error) return json({ error: r.error, name: r.name }, 400);
+  await store.setJSON(WS_KEY, { list: r.list, updatedAt: new Date().toISOString() });
+  return json({ workshops: r.list });
+}
+export async function publicWorkshops(store) {
+  const s = await store.get(WS_KEY, { type: "json" });
+  return s ? s.list.filter((w) => w.active).map(({ phone, cp, active, ...w }) => w) : null;
 }

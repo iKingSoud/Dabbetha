@@ -108,7 +108,8 @@ Object.entries(FIX).forEach(([k,f])=>{const c=ITEMS[k]&&ITEMS[k].cat;f.parts.for
 /* owner's edits from admin (names, descriptions, prices, hidden services, districts), applied over data.js */
 let SITE_T={};const TX=(k,a,e)=>{const o=SITE_T[k];return o&&o[ar()?0:1]?o[ar()?0:1]:L(a,e)};
 function applySite(st){if(!st)return;const cat=st.catalog||{};
- CATS.forEach(c=>{c.items=c.items.filter(x=>{if(typeof x!=='object')return true;const o=cat[x.k];if(!o)return true;
+ Object.entries(cat).forEach(([k,o])=>{if(!o.cat||o.del||ITEMS[k])return;const c=CATS.find(x=>x.k===o.cat);if(!c)return;const it={k,n:o.n||['',''],d:o.d||['',''],p:o.p??null,mode:o.mode||'home',i:c.i};c.items.push(it);ITEMS[k]={...it,cat:c.k}});
+ CATS.forEach(c=>{c.items=c.items.filter(x=>{if(typeof x!=='object')return true;const o=cat[x.k];if(!o)return true;if(o.del){delete ITEMS[x.k];return false}
   if(o.n)x.n=o.n;if(o.d)x.d=o.d;if('p' in o)x.p=o.p;if(ITEMS[x.k])Object.assign(ITEMS[x.k],{n:x.n,d:x.d,p:x.p});
   if(o.off){delete ITEMS[x.k];return false}return true})});
  Object.entries(cat).forEach(([k,o])=>{
@@ -118,6 +119,7 @@ function applySite(st){if(!st)return;const cat=st.catalog||{};
   else if(k==='c_markup'&&o.p!=null)MARKUP=1+o.p/100;
   else if(k.startsWith('c_tow_')&&TOWRATE[k.slice(6)]&&o.pp){TOWRATE[k.slice(6)].b=o.pp[0];TOWRATE[k.slice(6)].k=o.pp[1]}
   else if(/^g\d+$/.test(k)&&DIAG[+k.slice(1)]){const d=DIAG[+k.slice(1)];if(o.c)d.c=o.c;if(o.v)d.v=o.v;if(o.r)d.r=o.r;if('warn' in o)d.warn=o.warn?1:0;d.off=!!o.off}});
+ if(Array.isArray(st.workshops)&&st.workshops.length){SHOPS.length=0;st.workshops.forEach(w=>SHOPS.push({n:w.n,a:w.a,r:w.r,spec:w.spec?1:0}));if(S.rep&&S.rep.shop>=SHOPS.length)S.rep.shop=0}
  if(Array.isArray(st.areas)&&st.areas.length){AREAS.length=0;st.areas.forEach(a=>{AREAS.push([a[0],a[1]||a[0]]);if(a.length>=4)GEO[a[0]]=[a[2],a[3]]})}}
 async function loadSite(){try{const st=await API.site(),was=JSON.stringify(LS.get('dab_site',null));LS.set('dab_site',st);
  if(JSON.stringify(st)!==was){applySite(st);buildIndex();S.stack.forEach(n=>{try{R[n]&&R[n]()}catch{}})}}catch{}}
@@ -304,7 +306,7 @@ ${r.mode==='tow'&&hasCar()?`<h3 class="sec">${L('نوع السطحة','Tow truck
 <h3 class="sec">${L('متى؟','When?')}</h3>
 <div id="rw">${whenHTML('rwhen','shop',r.wd,r.wh,false,false)}</div>
 <h3 class="sec">${L('الورشة','Workshop')}</h3>
-<div class="stack">${SHOPS.map((s,i)=>`<button class="opt${r.shop===i?' sel':''}" data-a="rpick" data-v="shop:${i}" aria-pressed="${r.shop===i}"><span class="opt-h"><b>${X(s.n)}</b>${i===nearShop()?`<span class="badge">${L('الأقرب لك','Closest')}</span>`:''}</span><span class="mute sm">${X(s.a)} · ${s.spec&&hasCar()?`${L('متخصصة في','Specialist in')} ${esc(X(brand(car()).n))}`:L('كل الماركات','All brands')} · ★ ${s.r}${S.contact.area?` · ${towKm(i)} ${L('كم','km')}`:''}</span></button>`).join('')}</div>
+<div class="stack">${SHOPS.map((s,i)=>`<button class="opt${r.shop===i?' sel':''}" data-a="rpick" data-v="shop:${i}" aria-pressed="${r.shop===i}"><span class="opt-h"><b>${X(s.n)}</b>${i===nearShop()?`<span class="badge">${L('الأقرب لك','Closest')}</span>`:''}</span><span class="mute sm">${X(s.a)} · ${s.spec&&hasCar()?`${L('متخصصة في','Specialist in')} ${esc(X(brand(car()).n))}`:L('كل الماركات','All brands')}${s.r?` · ★ ${s.r}`:''}${S.contact.area?` · ${towKm(i)} ${L('كم','km')}`:''}</span></button>`).join('')}</div>
 <div class="card gets"><b>${L('وش يوصلك معنا','What you get')}</b>${GETS.map(g=>`<span>${ic('check',18)}${X(g)}</span>`).join('')}</div>
 </div><div class="foot"><span class="tot"><span class="mute xs" id="totl">${repTotLabel()}</span><b id="towp">${footTxt()}</b></span><button class="btn" style="flex:1" data-a="confirmRepair">${L('كمّل الطلب','Continue')}</button></div>`;
  const n=$('#note');n&&n.addEventListener('input',()=>{S.rep.note=n.value});

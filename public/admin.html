@@ -92,6 +92,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px}
 .ch{font-size:16px;margin:0 0 8px}
 .hb{display:grid;grid-template-columns:minmax(90px,1.2fr) 2fr 32px;gap:8px;align-items:center;font-size:13.5px;margin-top:6px}.hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb i{height:10px;border-radius:6px;background:var(--pri);opacity:.75;min-width:4px}.hb b{text-align:end}
 .cols{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;height:150px;align-items:end}.col{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}.col i{width:100%;max-width:26px;border-radius:6px 6px 2px 2px;background:var(--sky);opacity:.7;min-height:2px}.col span{font-size:10.5px;color:var(--mute);white-space:nowrap}
+.wsg{display:grid;grid-template-columns:1.2fr 1.2fr 1fr 1fr 1fr 80px;gap:8px}.wsg label{display:grid;gap:4px;font-size:12.5px;color:var(--mute)}
+@media(max-width:899px){.wsg{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -108,7 +110,10 @@ const PCATS=(D.CATS||[]).map(c=>({k:c.k,n:c.n[0],items:c.items.filter(x=>typeof 
 const pcat=k=>PCATS.find(c=>c.k===k)||PCATS[0];
 const SCATS=(D.CATS||[]).map(c=>({k:c.k,n:c.n[0],items:c.items.filter(x=>typeof x==='object')})).filter(c=>c.items.length);
 const DEF={};SCATS.forEach(c=>c.items.forEach(x=>{DEF[x.k]={n:[...x.n],d:[...(x.d||['',''])],p:x.p??null,mode:x.mode||'home'}}));
-function initSvc(){svcWork={};Object.entries(DEF).forEach(([k,v])=>{const o=site.catalog[k]||{};svcWork[k]={n:o.n?[...o.n]:[...v.n],d:o.d?[...o.d]:[...v.d],p:'p' in o?o.p:v.p,off:!!o.off}})}
+function initSvc(){svcWork={};Object.entries(DEF).forEach(([k,v])=>{const o=site.catalog[k]||{};svcWork[k]={n:o.n?[...o.n]:[...v.n],d:o.d?[...o.d]:[...v.d],p:'p' in o?o.p:v.p,off:!!o.off,del:!!o.del}});
+ Object.entries(site.catalog).forEach(([k,o])=>{if(o.cat&&!DEF[k])svcWork[k]={n:[...(o.n||['',''])],d:[...(o.d||['',''])],p:o.p??null,off:!!o.off,cat:o.cat,mode:o.mode||'home',custom:true}})}
+const svcItems=k=>{const c=SCATS.find(x=>x.k===k);return [...(c?c.items.map(x=>x.k):[]).filter(id=>svcWork[id]&&!svcWork[id].del),...Object.keys(svcWork).filter(id=>svcWork[id].custom&&svcWork[id].cat===k)]};
+const newKey=()=>'x'+Math.random().toString(36).slice(2,9);
 const PTK=Object.keys(D.PT||{});
 const DSN={sound:'صوت',vib:'رجفة',smell:'ريحة',leak:'تسريب',light:'لمبات الطبلون'};
 function initParts(){partsWork={};PTK.forEach(k=>{const t=D.PT[k],o=site.catalog['p_'+k]||{};partsWork[k]={p:o.pp?[...o.pp]:[...t.p],inst:'inst' in o?o.inst:(t.inst??null)}})}
@@ -123,10 +128,10 @@ const allOv=()=>({...svcOverrides(),...partOv(),...diagOv(),...textOv()});
 async function saveAll(btn,msg){btn.disabled=true;try{site.catalog=(await API.admin.saveCatalog(key,allOv())).catalog||{};initSvc();initParts();initDiag();initText();render();toast(msg)}catch(err){btn.disabled=false;toast(err&&err.status===401?'انتهت الجلسة، ادخل مرة ثانية':'ما انحفظ، جرّب مرة ثانية')}}
 function initAreas(){areasWork=(site.areas||D.AREAS.map(a=>{const g=D.GEO[a[0]];return g?[a[0],a[1],g[0],g[1]]:[a[0],a[1]]})).map(a=>[...a])}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function svcOverrides(){const out={};Object.entries(svcWork).forEach(([k,w])=>{const d=DEF[k],o={};if(!same(w.n,d.n))o.n=w.n;if(!same(w.d,d.d))o.d=w.d;if((w.p??null)!==(d.p??null))o.p=w.p;if(w.off)o.off=true;if(Object.keys(o).length)out[k]=o});return out}
+function svcOverrides(){const out={};Object.entries(svcWork).forEach(([k,w])=>{if(w.custom){out[k]={cat:w.cat,mode:w.mode,n:w.n,d:w.d,p:w.p,...(w.off?{off:true}:{})};return}const d=DEF[k],o={};if(w.del){out[k]={del:true};return}if(!same(w.n,d.n))o.n=w.n;if(!same(w.d,d.d))o.d=w.d;if((w.p??null)!==(d.p??null))o.p=w.p;if(w.off)o.off=true;if(Object.keys(o).length)out[k]=o});return out}
 const TYPE={repair:'صيانة بالورشة',part:'قطعة غيار',service:'خدمة عند العميل',sub:'اشتراك غسيل'};
 const KEY='dab_admin_key';
-let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null,partsWork=null,diagWork=null,dgSym='sound',textWork=null,cfgWork=null;
+let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null,partsWork=null,diagWork=null,dgSym='sound',textWork=null,cfgWork=null,wsWork=null,wsSaved=false;
 const shopDisp=n=>n&&/^9665\d{8}$/.test(n)?'0'+n.slice(3):(n||'');
 const shopNames=()=>{const s=new Set((D.SHOPS||[]).map(x=>x.n[0]));orders.forEach(o=>{const n=o.details&&A(o.details.shop);if(n)s.add(n)});return [...s]};
 const waMsg=o=>{const d=o.details||{},c=o.contact||{};
@@ -135,7 +140,9 @@ const waMsg=o=>{const d=o.details||{},c=o.contact||{};
  const rows=[['🚗 السيارة',A(d.car)],['🛠 الخدمة',A(d.service)||A(o.title)],['❗ المشكلة',prob],['📅 الموعد',A(d.when)],['🚚 التوصيل',del],['🔢 رقم الطلب',o.code]].filter(x=>x[1]);
  return `هلا والله 👋 جاك طلب جديد من ضبّطها 🔧\n\n${rows.map(x=>x[0]+': '+x[1]).join('\n')}\n\nرد علينا بوحدة:\n1️⃣ تمام، جاهزين\n2️⃣ ما نقدر هالمرة\n3️⃣ وقت ثاني، واكتب الموعد اللي يناسبك`};
 const provOf=o=>{const id=A((o.details||{}).pid);return id?provs.find(p=>p.id===id):null};
-const waLink=o=>{const pv=provOf(o);const n=(pv?pv.phone:phones[A((o.details||{}).shop)])||'';return `https://wa.me/${n}?text=${encodeURIComponent(waMsg(o))}`};
+const wsOf=o=>{const n=A((o.details||{}).shop);return n&&wsWork?wsWork.find(w=>w.n[0]===n||w.n[1]===n):null};
+const shopPhone=o=>{const w=wsOf(o);return (w&&w.phone)||phones[A((o.details||{}).shop)]||''};
+const waLink=o=>{const pv=provOf(o);const n=(pv?pv.phone:shopPhone(o))||'';return `https://wa.me/${n}?text=${encodeURIComponent(waMsg(o))}`};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)};
 const steps=o=>D.STEPS[o.type]||D.STEPS.service;
 const done=o=>o.step>=steps(o).length-1;
@@ -155,7 +162,7 @@ function notConfigured(){
  <p class="mute">ما فيه كلمة مرور للوحة للحين. في Cloudflare افتح مشروع dabbetha، ثم Settings ثم Variables and Secrets، وأضف Secret اسمه <b dir="ltr">ADMIN_PASSWORD</b> بكلمة مرور تختارها (8 أحرف أو أكثر).</p></div>`}
 
 async function load(fromLogin){
- try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}try{provs=(await API.admin.providers(key)).providers||[]}catch{}try{site=await API.site()}catch{}initSvc();initAreas();initParts();initDiag();initText();if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
+ try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}try{provs=(await API.admin.providers(key)).providers||[]}catch{}try{site=await API.site()}catch{}try{const w=(await API.admin.workshops(key)).workshops;wsSaved=!!w;wsWork=w?w.map(x=>({...x,n:[...x.n],a:[...x.a]})):(D.SHOPS||[]).map(x=>({id:'',n:[...x.n],a:[...x.a],r:x.r||'',spec:!!x.spec,phone:phones[x.n[0]]||'',active:true}))}catch{wsWork=wsWork||[]}initSvc();initAreas();initParts();initDiag();initText();if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
   clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&view==='orders'&&!document.activeElement.closest('.o'))refresh()},30000)}
  catch(e){if(e.status===503)return notConfigured();if(e.status===401){sessionStorage.removeItem(KEY);return loginView(fromLogin?'كلمة المرور غلط':'')}
   if(e.status===429)return loginView('محاولات كثيرة، انتظر دقيقة');loginView('ما قدرنا نوصل للخادم')}}
@@ -180,19 +187,20 @@ function card(o){const c=o.contact||{},d=o.details||{},st=steps(o);
   <textarea class="field" data-f="note" maxlength="400" placeholder="رسالة تظهر للعميل في صفحة الطلب (اختياري)">${esc(o.adminNote)}</textarea>
  </div>
  ${o.type==='repair'?'<p class="mute sm" style="margin:0">لما توصل للخطوة 5 «السعر بانتظار موافقتك»، حط السعر عشان يقدر العميل يعتمده من جواله.</p>':''}
- <div class="acts">${(()=>{const pv=provOf(o),who=d.pid?'للشركة':o.type==='repair'?'للورشة':'لمقدّم الخدمة',has=pv?pv.phone:phones[A(d.shop)];return `<a class="btn sm wa" href="${esc(waLink(o))}" target="_blank" rel="noopener">أرسل ${who}</a>${has?'':`<span class="mute xs">ما فيه رقم محفوظ ${who}، تختار الجهة في واتساب</span>`}`})()}</div>
+ <div class="acts">${(()=>{const pv=provOf(o),who=d.pid?'للشركة':o.type==='repair'?'للورشة':'لمقدّم الخدمة',has=pv?pv.phone:shopPhone(o);return `<a class="btn sm wa" href="${esc(waLink(o))}" target="_blank" rel="noopener">أرسل ${who}</a>${has?'':`<span class="mute xs">ما فيه رقم محفوظ ${who}، تختار الجهة في واتساب</span>`}`})()}</div>
  <div class="acts"><button class="btn sm" data-x="save">احفظ</button><button class="btn sm ghost" data-x="next"${done(o)||o.cancelled?' disabled':''}>الخطوة التالية</button><button class="btn sm ghost" data-x="cx">${o.cancelled?'رجّع الطلب':'ألغِ الطلب'}</button><button class="btn sm warn" data-x="del">احذف</button></div>
  <details><summary>سجل الحالة</summary><p class="sm mute">${(o.history||[]).map(h=>`${fmt(h.at)}: ${h.cancelled?'إلغاء':h.cancelled===false?'رجوع':esc((st[h.step]||{t:['']}).t[0])}${h.by==='customer'?' (العميل)':h.by==='admin'?' (أنت)':''}`).join('<br>')}</p></details>
  </div>`}
 
 function collectProvs(){document.querySelectorAll('.pv').forEach(el=>{const p=provs[+el.dataset.pi];if(!p)return;p.name=el.querySelector('[data-pf=name]').value;p.phone=el.querySelector('[data-pf=phone]').value.trim();p.active=el.querySelector('[data-pf=active]').checked;const pr={};el.querySelectorAll('[data-pp]').forEach(i=>{if(i.value!=='')pr[i.dataset.pp]=+i.value});p.prices=pr})}
-function collectSvc(){document.querySelectorAll('.sv').forEach(el=>{const w=svcWork[el.dataset.k];if(!w)return;const v=f=>el.querySelector(`[data-sf=${f}]`);w.n=[v('na').value.trim(),v('ne').value.trim()];w.d=[v('da').value.trim(),v('de').value.trim()];const pv=v('p').value;w.p=pv===''?null:+pv;w.off=!v('on').checked})}
+function collectSvc(){document.querySelectorAll('.sv').forEach(el=>{const w=svcWork[el.dataset.k];if(!w)return;const v=f=>el.querySelector(`[data-sf=${f}]`);w.n=[v('na').value.trim(),v('ne').value.trim()];w.d=[v('da').value.trim(),v('de').value.trim()];const pv=v('p').value;w.p=pv===''?null:+pv;w.off=!v('on').checked;if(w.custom&&v('mode'))w.mode=v('mode').value})}
 function collectAreas(){const rows=[...document.querySelectorAll('.ar')];if(!rows.length)return;areasWork=rows.map(el=>{const v=f=>el.querySelector(`[data-af=${f}]`).value.trim();const a=[v('ar'),v('en')],lat=v('lat'),lng=v('lng');return lat&&lng?[...a,+lat,+lng]:a})}
 function collectParts(){document.querySelectorAll('.pt').forEach(el=>{const w=partsWork[el.dataset.k];if(!w)return;w.p=[0,1,2].map(i=>+el.querySelector(`[data-tf=p${i}]`).value||0);const iv=el.querySelector('[data-tf=inst]').value;w.inst=iv===''?null:+iv})}
 function collectDiag(){document.querySelectorAll('.dg').forEach(el=>{const w=diagWork[+el.dataset.i];if(!w)return;const v=f=>el.querySelector(`[data-gf=${f}]`);w.c=[v('c').value.trim(),w.c[1]];w.v=[v('v').value.trim(),w.v[1]];w.r=[+v('r0').value||0,+v('r1').value||0];w.warn=v('warn').checked;w.off=!v('on').checked})}
 function collectText(){if(!document.querySelector('.tx'))return;document.querySelectorAll('.tx').forEach(el=>{textWork[el.dataset.k]=[el.querySelector('[data-xf=a]').value.trim(),el.querySelector('[data-xf=e]').value.trim()]});const v=id=>{const e=$('#'+id);return e&&e.value!==''?+e.value:null};const i=v('cf-insp'),m=v('cf-mk');if(i!=null)cfgWork.insp=i;if(m!=null)cfgWork.markup=m;TOWS.forEach(([k])=>{const b=v('cf-b-'+k),r=v('cf-k-'+k);if(b!=null&&r!=null)cfgWork.tow[k]=[b,r]})}
-function collectAll(){collectProvs();collectSvc();collectAreas();collectParts();collectDiag();collectText()}
-const NAV=[['orders','الطلبات'],['stats','الإحصائيات'],['partners','الشركاء'],['services','الخدمات والأسعار'],['parts','قطع الغيار'],['diag','فحص المشكلة'],['texts','النصوص والإعدادات'],['areas','الأحياء'],['shops','أرقام الورش']];
+function collectWs(){const AL=site.areas||D.AREAS;document.querySelectorAll('.ws').forEach(el=>{const w=wsWork[+el.dataset.i];if(!w)return;const v=f=>el.querySelector(`[data-wf=${f}]`);w.n=[v('na').value.trim(),v('ne').value.trim()||v('na').value.trim()];const ar=v('a').value,f=AL.find(a=>a[0]===ar);w.a=[ar,f?(f[1]||ar):ar];w.phone=v('phone').value.trim();w.cp=v('cp').value.trim();w.r=v('r').value;w.spec=v('spec').checked;w.active=v('active').checked})}
+function collectAll(){collectWs();collectProvs();collectSvc();collectAreas();collectParts();collectDiag();collectText()}
+const NAV=[['orders','الطلبات'],['stats','الإحصائيات'],['partners','الشركاء'],['services','الخدمات والأسعار'],['parts','قطع الغيار'],['diag','فحص المشكلة'],['texts','النصوص والإعدادات'],['areas','الأحياء'],['shops','الورش']];
 function ordersView(){const c=counts(),list=visible();return `<div class="mh"><h1>الطلبات</h1><button class="btn sm ghost" id="rf">تحديث</button></div>
  <div class="stats"><div><b>${c.open}</b>شغّالة</div><div><b>${c.wait}</b>تنتظر موافقة</div><div><b>${c.done}</b>منتهية</div><div><b>${c.all}</b>الكل</div></div>
  <div class="bar"><input class="field" id="q" type="search" placeholder="ابحث برقم الطلب أو الاسم أو الجوال" value="${esc(q)}">
@@ -203,25 +211,31 @@ function partnersView(){const c=pcat(provCat),l=provs.map((p,i)=>[p,i]).filter(x
  <div class="pcats">${PCATS.map(x=>`<button class="chip${c.k===x.k?' sel':''}" data-pcat="${x.k}">${esc(x.n)} <span class="mute sm">${provs.filter(p=>p.cat===x.k).length||''}</span></button>`).join('')}</div>
  <div class="card">${l.length?'':'<p class="mute sm" style="margin:0">ما فيه شركات هنا للحين.</p>'}${l.map(([p,i])=>`<div class="pv" data-pi="${i}">
   <div class="pvh"><input class="field" data-pf="name" maxlength="60" placeholder="اسم الشركة" value="${esc(p.name)}"><input class="field" data-pf="phone" type="tel" dir="ltr" inputmode="tel" maxlength="16" placeholder="واتساب 05xxxxxxxx" value="${esc(shopDisp(p.phone))}"><label class="pva"><input type="checkbox" data-pf="active"${p.active!==false?' checked':''}> مفعّلة</label><button class="btn sm warn" data-pv="del" type="button">احذف</button></div>
-  <div class="pvp">${c.items.map(it=>`<label><span>${esc(it.n[0])}</span><input class="field" data-pp="${it.k}" type="number" min="0" inputmode="numeric" placeholder="سعرهم" value="${p.prices&&p.prices[it.k]!=null?p.prices[it.k]:''}"></label>`).join('')}</div></div>`).join('')}
+  <div class="pvp">${[...c.items.filter(it=>!(svcWork[it.k]&&svcWork[it.k].del)),...Object.entries(svcWork).filter(([k,w])=>w.custom&&w.cat===c.k&&w.mode!=='tow').map(([k,w])=>({k,n:w.n}))].map(it=>`<label><span>${esc((svcWork[it.k]&&svcWork[it.k].n[0])||it.n[0])}</span><input class="field" data-pp="${it.k}" type="number" min="0" inputmode="numeric" placeholder="سعرهم" value="${p.prices&&p.prices[it.k]!=null?p.prices[it.k]:''}"></label>`).join('')}</div></div>`).join('')}
  <div class="acts" style="margin-top:10px"><button class="btn sm ghost" data-pv="add" type="button">+ أضف شركة ${esc(c.n)}</button><button class="btn sm" data-pv="save" type="button">احفظ الشركاء</button></div></div>`}
 function servicesView(){const c=SCATS.find(x=>x.k===svcCat)||SCATS[0];return `<div class="mh"><h1>الخدمات والأسعار</h1></div>
  <p class="mute sm">عدّل اسم الخدمة ووصفها وسعرها، أو أخفها من الموقع. سعر الغسيل للسيارة الصغيرة. الخدمات اللي بالورشة اتركها فاضية لو سعرها بعد الفحص. قطع الغيار وأسعارها بتجي في مرحلة جاية.</p>
  <div class="pcats">${SCATS.map(x=>`<button class="chip${c.k===x.k?' sel':''}" data-scat="${x.k}">${esc(x.n)}</button>`).join('')}</div>
- <div class="card">${c.items.map(it=>{const w=svcWork[it.k],ch=!!svcOverrides()[it.k];return `<div class="sv${w.off?' off':''}" data-k="${it.k}">
-  <div class="svh"><b>${esc(w.n[0]||it.n[0])}</b><span class="mute sm">${DEF[it.k].mode==='tow'?'بالورشة':'عند العميل'}</span>${ch?'<span class="pill wait">معدّلة</span>':''}<label class="pva" style="margin-inline-start:auto"><input type="checkbox" data-sf="on"${w.off?'':' checked'}> ظاهرة</label></div>
+ <div class="card">${svcItems(c.k).length?'':'<p class="mute sm">ما فيه خدمات هنا.</p>'}${svcItems(c.k).map(k=>{const it={k},w=svcWork[k],ch=!!svcOverrides()[k];return `<div class="sv${w.off?' off':''}" data-k="${k}">
+  <div class="svh"><b>${esc(w.n[0]||'خدمة جديدة')}</b>${w.custom?`<select class="field sm" data-sf="mode" style="width:auto;min-height:36px"><option value="home"${w.mode!=='tow'?' selected':''}>عند العميل</option><option value="tow"${w.mode==='tow'?' selected':''}>بالورشة</option></select><span class="pill">جديدة</span>`:`<span class="mute sm">${DEF[k].mode==='tow'?'بالورشة':'عند العميل'}</span>${ch?'<span class="pill wait">معدّلة</span>':''}`}<label class="pva" style="margin-inline-start:auto"><input type="checkbox" data-sf="on"${w.off?'':' checked'}> ظاهرة</label></div>
   <div class="svg"><label>الاسم بالعربي<input class="field" data-sf="na" maxlength="80" value="${esc(w.n[0])}"></label><label>الاسم بالإنجليزي<input class="field" data-sf="ne" maxlength="80" dir="ltr" value="${esc(w.n[1])}"></label>
   <label>السعر (ر.س)<input class="field" data-sf="p" type="number" min="0" inputmode="numeric" placeholder="بعد الفحص" value="${w.p??''}"></label>
   <label class="wide">الوصف بالعربي<input class="field" data-sf="da" maxlength="300" value="${esc(w.d[0])}"></label><label class="wide">الوصف بالإنجليزي<input class="field" data-sf="de" maxlength="300" dir="ltr" value="${esc(w.d[1])}"></label></div>
-  ${ch?`<button class="lnk" data-sv="reset" type="button">رجّعها للأصل</button>`:''}</div>`}).join('')}
- <div class="acts" style="margin-top:10px"><button class="btn sm" data-sv="save" type="button">احفظ الخدمات</button></div></div>`}
+  <div class="acts">${ch&&!w.custom?`<button class="lnk" data-sv="reset" type="button">رجّعها للأصل</button>`:''}<button class="btn sm warn" data-sv="del" type="button" style="margin-inline-start:auto">احذف الخدمة</button></div></div>`}).join('')}
+ <div class="acts" style="margin-top:10px"><button class="btn sm ghost" data-sv="add" type="button">+ أضف خدمة في ${esc(c.n)}</button><button class="btn sm" data-sv="save" type="button">احفظ الخدمات</button></div></div>`}
 function areasView(){return `<div class="mh"><h1>الأحياء</h1></div>
  <p class="mute sm">الأحياء اللي يختار منها العميل. الإحداثيات تحسب مسافة السطحة وسعرها، ولو تركتها فاضية نحسب مسافة تقريبية. تقدر تاخذها من خرائط قوقل (اضغط على وسط الحي وانسخ الرقمين).</p>
  <div class="card">${areasWork.map((a,i)=>`<div class="ar" data-i="${i}"><input class="field" data-af="ar" maxlength="40" placeholder="بالعربي" value="${esc(a[0])}"><input class="field" data-af="en" maxlength="40" dir="ltr" placeholder="English" value="${esc(a[1]||'')}"><input class="field" data-af="lat" dir="ltr" inputmode="decimal" placeholder="21.55" value="${a[2]??''}"><input class="field" data-af="lng" dir="ltr" inputmode="decimal" placeholder="39.17" value="${a[3]??''}"><button class="btn sm warn" data-ar="del" type="button">احذف</button></div>`).join('')}
  <div class="acts" style="margin-top:10px"><button class="btn sm ghost" data-ar="add" type="button">+ أضف حي</button><button class="btn sm" data-ar="save" type="button">احفظ الأحياء</button>${site.areas?'<button class="btn sm ghost" data-ar="reset" type="button">رجّع القائمة الأصلية</button>':''}</div></div>`}
-function shopsView(){return `<div class="mh"><h1>أرقام الورش</h1></div><p class="mute sm">أرقام واتساب الورش اللي يستخدمها زر «أرسل للورشة». الرقم يبدأ بـ 05.</p>
- <div class="card">${shopNames().map(n=>`<label class="sh"><span>${esc(n)}</span><input class="field" data-shop="${esc(n)}" type="tel" dir="ltr" inputmode="tel" maxlength="16" placeholder="05xxxxxxxx" value="${esc(shopDisp(phones[n]))}"></label>`).join('')}
- <button class="btn sm" id="shsave" style="margin-top:10px">احفظ الأرقام</button></div>`}
+function shopsView(){const AL=site.areas||D.AREAS;return `<div class="mh"><h1>الورش</h1></div><p class="mute sm">الورش اللي يختار منها العميل في الصيانة بالسطحة. الحي يحسب مسافة السطحة وسعرها. رقم الواتساب يستخدمه زر «أرسل للورشة»، ويبدأ بـ 05. ${wsSaved?'':'هذي الأمثلة الحالية، عدّلها أو احذفها وأضف ورشك.'}</p>
+ <div class="card">${wsWork.map((w,i)=>`<div class="pv ws" data-i="${i}"><div class="wsg">
+  <label>الاسم بالعربي<input class="field" data-wf="na" maxlength="60" value="${esc(w.n[0])}"></label><label>الاسم بالإنجليزي<input class="field" data-wf="ne" maxlength="60" dir="ltr" value="${esc(w.n[1])}"></label>
+  <label>الحي<select class="field" data-wf="a">${AL.map(a=>`<option value="${esc(a[0])}"${w.a[0]===a[0]?' selected':''}>${esc(a[0])}</option>`).join('')}${w.a[0]&&!AL.some(a=>a[0]===w.a[0])?`<option value="${esc(w.a[0])}" selected>${esc(w.a[0])}</option>`:''}</select></label>
+  <label>اسم الشخص<input class="field" data-wf="cp" maxlength="60" placeholder="المسؤول في الورشة" value="${esc(w.cp||'')}"></label>
+  <label>واتساب<input class="field" data-wf="phone" type="tel" dir="ltr" inputmode="tel" maxlength="16" placeholder="05xxxxxxxx" value="${esc(shopDisp(w.phone))}"></label>
+  <label>التقييم (من 5)<input class="field" data-wf="r" type="number" min="0" max="5" step="0.1" value="${esc(w.r)}"></label></div>
+  <div class="acts"><label class="pva"><input type="checkbox" data-wf="spec"${w.spec?' checked':''}> متخصصة في ماركة العميل</label><label class="pva"><input type="checkbox" data-wf="active"${w.active!==false?' checked':''}> ظاهرة للعملاء</label><button class="btn sm warn" data-wv="del" type="button" style="margin-inline-start:auto">احذف</button></div></div>`).join('')}
+ <div class="acts" style="margin-top:10px"><button class="btn sm ghost" data-wv="add" type="button">+ أضف ورشة</button><button class="btn sm" data-wv="save" type="button">احفظ الورش</button></div></div>`}
 function partsView(){return `<div class="mh"><h1>قطع الغيار</h1></div><p class="mute sm">أسعار القطع بالثلاث درجات (اقتصادي، متوسط، أصلي) ورسوم التركيب. الأسعار للسيارات العادية، والموقع يرفعها تلقائياً للسيارات الفخمة حسب الماركة.</p>
  <div class="card"><div class="pt pth"><span>القطعة</span><span>اقتصادي</span><span>متوسط</span><span>أصلي</span><span>التركيب</span></div>${PTK.map(k=>{const t=D.PT[k],w=partsWork[k],ch=!!partOv()['p_'+k];return `<div class="pt" data-k="${k}"><b>${esc(t.s[0])}${ch?' <span class="pill wait">معدّلة</span>':''}</b>${[0,1,2].map(i=>`<input class="field" data-tf="p${i}" type="number" min="0" inputmode="numeric" aria-label="${['اقتصادي','متوسط','أصلي'][i]}" value="${w.p[i]}">`).join('')}<input class="field" data-tf="inst" type="number" min="0" inputmode="numeric" aria-label="التركيب" placeholder="—" value="${w.inst??''}"></div>`}).join('')}
  <div class="acts" style="margin-top:10px"><button class="btn sm" data-px="save" type="button">احفظ الأسعار</button></div></div>`}
@@ -263,14 +277,21 @@ function render(){const c=counts();
 }
 document.addEventListener('click',async e=>{
  const nv=e.target.closest('[data-view]');if(nv){collectAll();view=nv.dataset.view;sessionStorage.setItem('dab_admin_view',view);render();window.scrollTo(0,0);return}
+  const wb=e.target.closest('[data-wv]');if(wb){collectWs();const a=wb.dataset.wv;
+  if(a==='add'){const AL=site.areas||D.AREAS;wsWork.push({id:'',n:['',''],a:[AL[0][0],AL[0][1]||AL[0][0]],r:'',spec:false,phone:'',cp:'',active:true});render();const n=[...document.querySelectorAll('.ws [data-wf=na]')].pop();n&&n.focus();return}
+  if(a==='del'){if(!sure(wb,'اضغط مرة ثانية للحذف'))return;wsWork.splice(+wb.closest('.ws').dataset.i,1);render();toast('انشالت، اضغط «احفظ الورش»');return}
+  if(a==='save'){if(wsWork.some(w=>!w.n[0])){toast('اكتب اسم كل ورشة أو احذفها');return}if(!wsWork.some(w=>w.active!==false)){toast('لازم ورشة وحدة ظاهرة على الأقل');return}wb.disabled=true;try{wsWork=((await API.admin.saveWorkshops(key,wsWork)).workshops||[]).map(x=>({...x,n:[...x.n],a:[...x.a]}));wsSaved=true;render();toast('انحفظت الورش، وتطلع للعملاء على طول')}catch(err){wb.disabled=false;toast(err&&err.status===400?'فيه رقم واتساب مو صحيح، اكتبه مثل 0501234567':err&&err.status===401?'انتهت الجلسة، ادخل مرة ثانية':'ما انحفظت، جرّب مرة ثانية')}return}
+  return}
  const tb=e.target.closest('[data-tx]');if(tb){collectText();if(TXT.some(([k])=>!textWork[k][0])){toast('النص العربي ما يصير فاضي');return}saveAll(tb,'انحفظت النصوص والإعدادات');return}
  const ds=e.target.closest('[data-dsym]');if(ds){collectDiag();dgSym=ds.dataset.dsym;render();return}
  const px=e.target.closest('[data-px]');if(px){collectParts();saveAll(px,'انحفظت أسعار القطع');return}
  const gx=e.target.closest('[data-gx]');if(gx){collectDiag();if(diagWork.some(w=>!w.c[0]||!w.v[0])){toast('السبب والخدمة لازم يكونون مكتوبين');return}saveAll(gx,'انحفظ محتوى فحص المشكلة');return}
  const sc=e.target.closest('[data-scat]');if(sc){collectSvc();svcCat=sc.dataset.scat;render();return}
  const sb=e.target.closest('[data-sv]');if(sb){collectSvc();const a=sb.dataset.sv;
+  if(a==='add'){const c=SCATS.find(x=>x.k===svcCat)||SCATS[0],k=newKey();svcWork[k]={n:['',''],d:['',''],p:null,off:false,cat:c.k,mode:'home',custom:true};render();const n=document.querySelector(`.sv[data-k="${k}"] [data-sf=na]`);n&&n.focus();return}
+  if(a==='del'){if(!sure(sb,'اضغط مرة ثانية للحذف نهائياً'))return;const k=sb.closest('.sv').dataset.k;if(svcWork[k].custom)delete svcWork[k];else svcWork[k].del=true;render();toast('انحذفت، اضغط «احفظ الخدمات»');return}
   if(a==='reset'){const k=sb.closest('.sv').dataset.k,d=DEF[k];svcWork[k]={n:[...d.n],d:[...d.d],p:d.p,off:false};render();toast('رجعت للأصل، اضغط «احفظ الخدمات»');return}
-  if(a==='save'){const bad=Object.values(svcWork).find(w=>!w.n[0]);if(bad){toast('كل خدمة لازم لها اسم بالعربي');return}saveAll(sb,'انحفظت الخدمات، وتطلع للعملاء على طول');return}
+  if(a==='save'){const bad=Object.values(svcWork).find(w=>!w.del&&!w.n[0]);if(bad){toast('كل خدمة لازم لها اسم بالعربي');return}saveAll(sb,'انحفظت الخدمات، وتطلع للعملاء على طول');return}
   return}
  const ab=e.target.closest('[data-ar]');if(ab){collectAreas();const a=ab.dataset.ar;
   if(a==='add'){areasWork.push(['','']);render();const n=[...document.querySelectorAll('.ar [data-af=ar]')].pop();n&&n.focus();return}

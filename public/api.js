@@ -72,6 +72,8 @@ const API={
   async saveProviders(key,providers){if(API.live())return call('PUT','/api/admin/providers',{providers},{'x-admin-key':key});const l=providers.filter(p=>p.name&&p.cat).map(p=>({...p,id:p.id||rnd(8)}));LS.set('dab_providers',l);return {providers:l}},
   async saveCatalog(key,catalog){if(API.live())return call('PUT','/api/admin/catalog',{catalog},{'x-admin-key':key});const s=LS.get('dab_site_preview',{catalog:{},areas:null});s.catalog=catalog;LS.set('dab_site_preview',s);return {catalog}},
   async saveAreas(key,areas){if(API.live())return call('PUT','/api/admin/areas',{areas},{'x-admin-key':key});const s=LS.get('dab_site_preview',{catalog:{},areas:null});s.areas=areas;LS.set('dab_site_preview',s);return {areas}},
+  async workshops(key){return API.live()?call('GET','/api/admin/workshops',null,{'x-admin-key':key}):{workshops:LS.get('dab_ws_preview',null)}},
+  async saveWorkshops(key,workshops){if(API.live())return call('PUT','/api/admin/workshops',{workshops},{'x-admin-key':key});const l=workshops.filter(w=>w.n&&w.n[0]).map(w=>({...w,id:w.id||rnd(8)}));LS.set('dab_ws_preview',l);const st=LS.get('dab_site_preview',{catalog:{},areas:null});st.workshops=l.filter(w=>w.active!==false).map(({phone,cp,active,...w})=>w);LS.set('dab_site_preview',st);return {workshops:l}},
   async saveShops(key,phones){if(API.live())return call('PUT','/api/admin/shops',{phones},{'x-admin-key':key});const o={};for(const [k,v] of Object.entries(phones)){let d=String(v||'').replace(/\D/g,'');if(/^05\d{8}$/.test(d))d='966'+d.slice(1);if(d)o[k]=d}LS.set('dab_shop_phones',o);return {phones:o}}
  },
  LS
