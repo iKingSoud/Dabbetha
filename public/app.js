@@ -105,6 +105,14 @@ const PAD=w=>`<svg viewBox="0 0 120 56" aria-hidden="true"><rect x="10" y="8" wi
 const ITEMS={};
 CATS.forEach(c=>c.items.forEach(x=>{if(typeof x==='string'){if(!ITEMS[x])ITEMS[x]={part:1,k:x,cat:c.k}}else if(!ITEMS[x.k])ITEMS[x.k]={...x,cat:c.k}}));
 Object.entries(FIX).forEach(([k,f])=>{const c=ITEMS[k]&&ITEMS[k].cat;f.parts.forEach(p=>{if(PT[p]&&!ITEMS[p])ITEMS[p]={part:1,k:p,cat:c}})});
+/* owner's edits from admin (names, descriptions, prices, hidden services, districts), applied over data.js */
+function applySite(st){if(!st)return;const cat=st.catalog||{};
+ CATS.forEach(c=>{c.items=c.items.filter(x=>{if(typeof x!=='object')return true;const o=cat[x.k];if(!o)return true;
+  if(o.n)x.n=o.n;if(o.d)x.d=o.d;if('p' in o)x.p=o.p;if(ITEMS[x.k])Object.assign(ITEMS[x.k],{n:x.n,d:x.d,p:x.p});
+  if(o.off){delete ITEMS[x.k];return false}return true})});
+ if(Array.isArray(st.areas)&&st.areas.length){AREAS.length=0;st.areas.forEach(a=>{AREAS.push([a[0],a[1]||a[0]]);if(a.length>=4)GEO[a[0]]=[a[2],a[3]]})}}
+async function loadSite(){try{const st=await API.site(),was=JSON.stringify(LS.get('dab_site',null));LS.set('dab_site',st);
+ if(JSON.stringify(st)!==was){applySite(st);buildIndex();S.stack.forEach(n=>{try{R[n]&&R[n]()}catch{}})}}catch{}}
 const resolve=x=>typeof x==='string'?(PT[x]?{part:1,k:x,cat:ITEMS[x]&&ITEMS[x].cat}:ITEMS[x]):(ITEMS[x.k]||x);
 const itemName=it=>it.part?PT[it.k].s:it.n;
 const itemDesc=it=>it.part?[`${PT[it.k].n[0]} · 3 درجات`,`${PT[it.k].n[1]} · 3 grades`]:it.d;
@@ -774,8 +782,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();close
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mine.length)refreshOrders(false)});
 
 function applyLang(){const h=document.documentElement;h.lang=S.lang;h.dir=ar()?'rtl':'ltr';document.title=L('ضبّطها','Dabbetha');closeSheet();closeDrawer();buildTabs();S.stack.forEach(n=>R[n]&&R[n]());tabsUI();if(!RM.matches)$('#stage').animate([{opacity:.3},{opacity:1}],{duration:320,easing:'ease-out'})}
-async function start(){load();buildIndex();$$('.scr').forEach(s=>s.classList.remove('on'));applyLang();$('#s-home').classList.add('on');
- await API.init();loadProviders();if(S.mine.length)refreshOrders(true);else S.loaded=true;startPolling()}
+async function start(){load();applySite(LS.get('dab_site',null));buildIndex();$$('.scr').forEach(s=>s.classList.remove('on'));applyLang();$('#s-home').classList.add('on');
+ await API.init();loadProviders();loadSite();if(S.mine.length)refreshOrders(true);else S.loaded=true;startPolling()}
 window.__dab={S,A,search,go,tab,refreshOrders,R};
 start();
 })();

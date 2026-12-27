@@ -271,3 +271,61 @@ export async function getProvidersPublic(store) {
   const s = (await store.get(PROV_KEY, { type: "json" })) || {};
   return json({ providers: (s.list || []).filter((p) => p.active).map(({ phone, ...p }) => p) });
 }
+
+// Site content the owner edits in admin: service names, descriptions, prices,
+// visibility (catalog), and the districts list (areas). Stored as overrides on
+// top of the built-in data in public/data.js.
+const CAT_KEY = "settings/catalog", AREAS_KEY = "settings/areas";
+const num = (v, max = 1e5) => {
+  if (v === null || v === "" || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.min(Math.round(n), max) : null;
+};
+function cleanCatalog(src) {
+  if (!src || typeof src !== "object" || Array.isArray(src)) return null;
+  const items = {};
+  for (const [k, v] of Object.entries(src).slice(0, 400)) {
+    const key = clean(k, 12).replace(/[^a-zA-Z0-9_]/g, "");
+    if (!key || !v || typeof v !== "object") continue;
+    const o = {};
+    if (v.n) o.n = pair(v.n, 80);
+    if (v.d) o.d = pair(v.d, 300);
+    if ("p" in v) o.p = num(v.p);
+    if (v.off === true) o.off = true;
+    if (o.n && !o.n[0]) delete o.n;
+    if (o.d && !o.d[0]) delete o.d;
+    items[key] = o;
+  }
+  return items;
+}
+function cleanAreas(src) {
+  if (!Array.isArray(src)) return null;
+  const out = [];
+  for (const a of src.slice(0, 300)) {
+    if (!Array.isArray(a)) continue;
+    const ar = clean(a[0], 40), en = clean(a[1] || a[0], 40) || ar;
+    if (ar.length < 2) continue;
+    const lat = Number(a[2]), lng = Number(a[3]);
+    const geo = Number.isFinite(lat) && Number.isFinite(lng) && lat > 20.5 && lat < 22.8 && lng > 38.6 && lng < 39.8;
+    out.push(geo ? [ar, en, Math.round(lat * 1e4) / 1e4, Math.round(lng * 1e4) / 1e4] : [ar, en]);
+  }
+  return out;
+}
+async function readSetting(store, key) { return (await store.get(key, { type: "json" })) || null; }
+export async function getSite(store) {
+  const [c, a] = await Promise.all([readSetting(store, CAT_KEY), readSetting(store, AREAS_KEY)]);
+  return json({ catalog: (c && c.items) || {}, areas: (a && a.list) || null });
+}
+export async function setCatalog(store, body) {
+  const items = cleanCatalog(body && body.catalog);
+  if (!items) return json({ error: "bad_request" }, 400);
+  await store.setJSON(CAT_KEY, { items, updatedAt: new Date().toISOString() });
+  return json({ catalog: items });
+}
+export async function setAreas(store, body) {
+  if (body && body.areas === null) { await store.delete(AREAS_KEY); return json({ areas: null }); }
+  const list = cleanAreas(body && body.areas);
+  if (!list || !list.length) return json({ error: "bad_request" }, 400);
+  await store.setJSON(AREAS_KEY, { list, updatedAt: new Date().toISOString() });
+  return json({ areas: list });
+}

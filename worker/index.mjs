@@ -4,7 +4,7 @@
 import {
   json, useEnv, readBody, createOrder, readMine, approve, adminConfigured,
   checkAdmin, adminList, adminUpdate, adminDelete, getShops, setShops,
-  getProvidersAdmin, setProviders, getProvidersPublic,
+  getProvidersAdmin, setProviders, getProvidersPublic, getSite, setCatalog, setAreas,
 } from "../netlify/lib/core.mjs";
 import { d1Store } from "./d1-store.mjs";
 
@@ -47,6 +47,15 @@ const ROUTES = [
     if (req.method === "GET") return getProvidersAdmin(store(env));
     const b = await body(req, 40000); if (!b) return bad();
     return setProviders(store(env), b);
+  })],
+  [/^\/api\/site$/, ["GET"], "RL_ORDERS", async (req, env) => getSite(store(env))],
+  [/^\/api\/admin\/catalog$/, ["PUT"], "RL_ADMIN", admin(async (req, env) => {
+    const b = await body(req, 120000); if (!b) return bad();
+    return setCatalog(store(env), b);
+  })],
+  [/^\/api\/admin\/areas$/, ["PUT"], "RL_ADMIN", admin(async (req, env) => {
+    const b = await body(req, 40000); if (!b) return bad();
+    return setAreas(store(env), b);
   })],
   [/^\/api\/admin\/shops$/, ["GET", "PUT"], "RL_ADMIN", admin(async (req, env) => {
     if (req.method === "GET") return getShops(store(env));
