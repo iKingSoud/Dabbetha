@@ -413,3 +413,7 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .note.warn{background:var(--warnbg)}.note.warn svg{color:var(--warn)}
 .dhelp{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:14px}
 @media(min-width:900px){.dz{padding:18px;max-width:760px}}
+.dli{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--bg);border:1px solid var(--line);flex:none}
+.dres h3{display:flex;align-items:center;gap:10px}
+.dlo{gap:9px;padding:8px 10px;min-height:56px}.dlo .dli{width:36px;height:36px}.dlo b{flex:1;font-size:14.5px}
+@media(min-width:620px){.dlg{grid-template-columns:repeat(3,minmax(0,1fr))}}

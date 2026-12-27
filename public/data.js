@@ -250,12 +250,20 @@ const DIAG=[
  {z:['front','mid'],s:'leak',n:['ماء شفاف بدون ريحة','Clear water, no smell'],c:['غالباً ماء المكيف، وهذا طبيعي','Usually water from the AC, which is normal'],v:['فحص سريع للاطمئنان','A quick check for peace of mind'],r:[0,0],ok:1},
  {z:['mid'],s:'leak',n:['سائل أحمر','Red fluid'],c:['تسريب زيت القير','Gearbox fluid leak'],v:['فحص القير والتسريب','Gearbox and leak check'],r:[200,900]},
  {z:['rear','front'],s:'leak',n:['سائل زيتي عند الكفر','Oily fluid by a wheel'],c:['تسريب زيت الفرامل','Brake fluid leak'],v:['فحص الفرامل','Brake check'],r:[150,600],warn:1},
- {z:ALLZ,s:'light',n:['لمبة المكينة (برتقالية)','Engine light (amber)'],c:['حساس أو عطل يحتاج فحص كمبيوتر','A sensor or fault that needs a computer scan'],v:['فحص كمبيوتر','Computer diagnostic'],r:[100,1500]},
- {z:ALLZ,s:'light',n:['لمبة الزيت (حمراء)','Oil light (red)'],c:['ضغط الزيت ناقص','Low oil pressure'],v:['فحص الزيت والمكينة','Oil and engine check'],r:[100,2500],warn:1},
- {z:ALLZ,s:'light',n:['لمبة الحرارة','Temperature light'],c:['المكينة تسخن','The engine is overheating'],v:['فحص التبريد والرديتر','Cooling system check'],r:[150,1500],warn:1},
- {z:ALLZ,s:'light',n:['لمبة البطارية','Battery light'],c:['الدينمو أو البطارية','Alternator or battery'],v:['فحص الدينمو والبطارية','Alternator and battery check'],r:[150,900]},
- {z:ALLZ,s:'light',n:['لمبة الفرامل أو ABS','Brake or ABS light'],c:['زيت الفرامل ناقص أو حساس ABS','Low brake fluid or an ABS sensor'],v:['فحص الفرامل','Brake check'],r:[100,700],warn:1}];
-
+ {z:ALLZ,s:'light',li:'engine',n:['المكينة','Check engine'],c:['حساس أو عطل يحتاج فحص كمبيوتر','A sensor or fault that needs a computer scan'],v:['فحص كمبيوتر','Computer diagnostic'],r:[100,1500]},
+ {z:ALLZ,s:'light',li:'oil',n:['الزيت','Oil pressure'],c:['ضغط الزيت ناقص','Low oil pressure'],v:['فحص الزيت والمكينة','Oil and engine check'],r:[100,2500],warn:1},
+ {z:ALLZ,s:'light',li:'temp',n:['الحرارة','Engine temperature'],c:['المكينة تسخن','The engine is overheating'],v:['فحص التبريد والرديتر','Cooling system check'],r:[150,1500],warn:1},
+ {z:ALLZ,s:'light',li:'bat',n:['البطارية','Battery'],c:['الدينمو أو البطارية','Alternator or battery'],v:['فحص الدينمو والبطارية','Alternator and battery check'],r:[150,900]},
+ {z:ALLZ,s:'light',li:'brake',n:['الفرامل','Brakes'],c:['زيت الفرامل ناقص أو فرامل اليد مرفوعة','Low brake fluid or the handbrake is on'],v:['فحص الفرامل','Brake check'],r:[100,700],warn:1},
+ {z:ALLZ,s:'light',li:'abs',n:['ABS','ABS'],c:['حساس ABS أو وحدته، والفرامل العادية غالباً تشتغل','An ABS sensor or unit; normal brakes usually still work'],v:['فحص نظام ABS','ABS check'],r:[150,900]},
+ {z:ALLZ,s:'light',li:'tpms',n:['ضغط الكفرات','Tyre pressure'],c:['كفر ضغطه ناقص أو فيه بنشر','A tyre is low or has a puncture'],v:['فحص الكفرات والهواء','Tyre and pressure check'],r:[30,400]},
+ {z:ALLZ,s:'light',li:'airbag',n:['الإيرباق','Airbag'],c:['عطل في نظام الإيرباق أو حساس الكرسي','A fault in the airbag system or a seat sensor'],v:['فحص نظام الإيرباق','Airbag system check'],r:[150,1200]},
+ {z:ALLZ,s:'light',li:'steer',n:['الدركسون','Power steering'],c:['نظام الدركسون الكهربائي أو زيته','The power steering system or its fluid'],v:['فحص الدركسون','Steering check'],r:[150,1500],warn:1},
+ {z:ALLZ,s:'light',li:'esc',n:['التحكم بالثبات','Stability control'],c:['حساس الثبات أو ABS، ولو تومض وقت الزلق فهذا طبيعي','A stability or ABS sensor; flashing on a slippery road is normal'],v:['فحص حساسات الثبات','Stability sensor check'],r:[150,900]},
+ {z:ALLZ,s:'light',li:'fuel',n:['البنزين','Low fuel'],c:['البنزين قرب يخلص','Fuel is running low'],v:['عبّي بنزين، ولو ما طفت نفحص العوامة','Fill up; if it stays on we check the fuel sender'],r:[0,0],ok:1},
+ {z:ALLZ,s:'light',li:'glow',n:['شمعات الديزل','Diesel glow plug'],c:['شمعات الإشعال في مكينة الديزل','The glow plugs in a diesel engine'],v:['فحص شمعات الديزل','Glow plug check'],r:[150,800]},
+ {z:ALLZ,s:'light',li:'trans',n:['حرارة القير','Gearbox temperature'],c:['زيت القير حار أو ناقص','Gearbox fluid is hot or low'],v:['فحص القير وزيته','Gearbox and fluid check'],r:[200,2500],warn:1},
+ {z:ALLZ,s:'light',li:'pads',n:['تآكل الفحمات','Brake pad wear'],c:['فحمات الفرامل قربت تخلص','Brake pads are nearly worn out'],v:['تغيير فحمات الفرامل','Brake pad change'],r:[200,500]}];
 /* Repair flow: where is the problem? Each problem has a sample sound type and a typical repair range (samples). */
 const INSPECT=149;
 const ZONES=[
