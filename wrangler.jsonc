@@ -1,0 +1,25 @@
+// Cloudflare Workers setup for ضبّطها. Deploy command: npx wrangler deploy
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "dabbetha",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // Orders database. Left without an id, `wrangler deploy` creates it the
+  // first time and keeps using it after that.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "dabbetha-orders" }
+  ],
+  // Per-visitor request limits, like the Netlify rateLimit settings.
+  "ratelimits": [
+    { "name": "RL_ORDERS", "namespace_id": "4101", "simple": { "limit": 40, "period": 60 } },
+    { "name": "RL_APPROVE", "namespace_id": "4102", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_ADMIN", "namespace_id": "4103", "simple": { "limit": 30, "period": 60 } }
+  ],
+  "observability": { "enabled": true }
+}

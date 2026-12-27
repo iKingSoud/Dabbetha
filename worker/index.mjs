@@ -1,0 +1,74 @@
+// Cloudflare Worker for ضبّطها: serves public/ as static assets and runs the
+// same API as the Netlify functions, with orders kept in D1 (binding DB) and
+// the admin password in the ADMIN_PASSWORD secret.
+import {
+  json, useEnv, readBody, createOrder, readMine, approve, adminConfigured,
+  checkAdmin, adminList, adminUpdate, adminDelete, getShops, setShops,
+} from "../netlify/lib/core.mjs";
+import { d1Store } from "./d1-store.mjs";
+
+const admin = (fn) => async (req, env, m) => {
+  const auth = checkAdmin(req);
+  if (auth === "not_configured") return json({ error: "not_configured" }, 503);
+  if (auth !== "ok") return json({ error: "denied" }, 401);
+  return fn(req, env, m);
+};
+const body = async (req, max) => {
+  try { return await readBody(req, max); } catch { return null; }
+};
+const bad = () => json({ error: "bad_request" }, 400);
+const store = (env) => d1Store(env.DB);
+
+// [path, methods, rate limiter binding, handler]
+const ROUTES = [
+  [/^\/api\/health$/, ["GET"], null,
+    async () => json({ ok: true, app: "dabbetha", admin: adminConfigured() })],
+  [/^\/api\/orders$/, ["POST"], "RL_ORDERS", async (req, env) => {
+    const b = await body(req); if (!b) return bad();
+    return createOrder(store(env), b, req.headers.get("cf-connecting-ip") || "");
+  }],
+  [/^\/api\/orders\/mine$/, ["POST"], "RL_ORDERS", async (req, env) => {
+    const b = await body(req); if (!b) return bad();
+    return readMine(store(env), b.items);
+  }],
+  [/^\/api\/orders\/([\w-]+)\/approve$/, ["POST"], "RL_APPROVE", async (req, env, m) => {
+    const b = await body(req, 2000); if (!b) return bad();
+    return approve(store(env), m[1], b.token);
+  }],
+  [/^\/api\/admin\/orders$/, ["GET"], "RL_ADMIN", admin(async (req, env) => adminList(store(env)))],
+  [/^\/api\/admin\/orders\/([\w-]+)$/, ["PATCH", "DELETE"], "RL_ADMIN", admin(async (req, env, m) => {
+    if (req.method === "DELETE") return adminDelete(store(env), m[1]);
+    const b = await body(req, 4000); if (!b) return bad();
+    return adminUpdate(store(env), m[1], b);
+  })],
+  [/^\/api\/admin\/shops$/, ["GET", "PUT"], "RL_ADMIN", admin(async (req, env) => {
+    if (req.method === "GET") return getShops(store(env));
+    const b = await body(req, 6000); if (!b) return bad();
+    return setShops(store(env), b);
+  })],
+];
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    useEnv(env);
+    for (const [re, methods, limiter, handler] of ROUTES) {
+      const m = url.pathname.match(re);
+      if (!m) continue;
+      if (!methods.includes(req.method)) return json({ error: "method" }, 405);
+      if (limiter && env[limiter]) {
+        const ip = req.headers.get("cf-connecting-ip") || "unknown";
+        const { success } = await env[limiter].limit({ key: ip });
+        if (!success) return json({ error: "rate_limited" }, 429);
+      }
+      try {
+        return await handler(req, env, m);
+      } catch (e) {
+        console.error("api error", url.pathname, e);
+        return json({ error: "server" }, 500);
+      }
+    }
+    return json({ error: "not_found" }, 404);
+  },
+};
