@@ -229,3 +229,45 @@ export async function setShops(store, body) {
   await store.setJSON(SHOPS_KEY, { phones, updatedAt: new Date().toISOString() });
   return json({ phones });
 }
+
+// Service companies the customer can pick from (e.g. several wash companies),
+// each with its own prices per service. Phones stay admin only.
+const PROV_KEY = "settings/providers";
+function cleanProviders(src) {
+  if (!Array.isArray(src)) return null;
+  const list = [];
+  for (const p of src.slice(0, 60)) {
+    if (!p || typeof p !== "object") continue;
+    const name = clean(p.name, 60);
+    const cat = clean(p.cat, 20).replace(/[^a-zA-Z0-9_]/g, "");
+    if (!name || !cat) continue;
+    const phone = p.phone ? waNumber(p.phone) : "";
+    if (phone === null) return { error: "bad_phone", name };
+    const prices = {};
+    if (p.prices && typeof p.prices === "object") {
+      for (const [k, v] of Object.entries(p.prices).slice(0, 60)) {
+        const key = clean(k, 20).replace(/[^a-zA-Z0-9_]/g, "");
+        const n = Number(v);
+        if (key && v !== "" && v !== null && Number.isFinite(n) && n >= 0) prices[key] = Math.min(Math.round(n), 1e5);
+      }
+    }
+    const id = typeof p.id === "string" && /^[\w-]{4,20}$/.test(p.id) ? p.id : randomBytes(6).toString("base64url");
+    list.push({ id, name, cat, phone, active: p.active !== false, prices });
+  }
+  return { list };
+}
+export async function getProvidersAdmin(store) {
+  const s = (await store.get(PROV_KEY, { type: "json" })) || {};
+  return json({ providers: s.list || [] });
+}
+export async function setProviders(store, body) {
+  const r = cleanProviders(body && body.providers);
+  if (!r) return json({ error: "bad_request" }, 400);
+  if (r.error) return json({ error: r.error, name: r.name }, 400);
+  await store.setJSON(PROV_KEY, { list: r.list, updatedAt: new Date().toISOString() });
+  return json({ providers: r.list });
+}
+export async function getProvidersPublic(store) {
+  const s = (await store.get(PROV_KEY, { type: "json" })) || {};
+  return json({ providers: (s.list || []).filter((p) => p.active).map(({ phone, ...p }) => p) });
+}

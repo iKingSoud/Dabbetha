@@ -624,11 +624,20 @@ function readIds(){const v=cleanVin($('#cv')?$('#cv').value:''),pl=($('#cp')?$('
 const carDetails=()=>{const c=car(),d={car:both(()=>cname())};if(c&&c.vin)d.vin=[c.vin,c.vin];if(c&&c.plate)d.plate=[c.plate,c.plate];return d};
 let AFTERCAR=null;
 function needCar(fn){if(hasCar())return fn();AFTERCAR=fn;S.add={b:null,m:null,y:null,q:'',custom:null,cm:''};openSheet(`<p class="note" style="margin-bottom:10px">${ic('car',18)}<span>${L('أضف مركبتك أول، عشان نعرف وش يناسبها.','Add your car first so we know what fits it.')}</span></p>`+addHTML());filterBrands()}
+/* service companies: the customer picks one when the service has active companies (admin adds them) */
+let PROV=[],PROVNEXT=null;const MARKUP=1.15;
+async function loadProviders(){try{PROV=(await API.providers()).providers||[]}catch{PROV=[]}}
+const provPrice=(p,it)=>r5(p.prices[it.k]*MARKUP*(isWash(it)?SZF[wsz()]:1));
+function pickProv(it,next){const l=PROV.filter(p=>p.cat===it.cat&&p.prices&&p.prices[it.k]!=null).map(p=>({...p,price:provPrice(p,it)})).sort((a,b)=>a.price-b.price);
+ if(!l.length){S.prov=null;next();return}
+ PROVNEXT=()=>next();PROVL=l;
+ openSheet(`<h2>${L('اختر الشركة','Choose a company')}</h2><p class="mute">${esc(X(it.n))}${isWash(it)?` · ${X(SZN[wsz()])}`:''}</p><div class="stack" style="margin-top:12px">${l.map(p=>`<button class="opt" data-a="prov" data-v="${esc(p.id)}"><span class="opt-h"><b>${esc(p.name)}</b><span class="pr2">${P(p.price)}</span></span></button>`).join('')}</div><p class="demo" style="margin-top:12px">${L('الأسعار شاملة رسوم ضبّطها.','Prices include the Dabbetha fee.')}</p>`)}
+let PROVL=[];
 function openItem(k){const it=resolve(k);if(!it)return;
  if(it.part){S.part=it.k;S.tier=null;go('tiers');return}
  if(it.mode==='tow'){S.pre=it;S.rep=newRep();go('repair');return}
  if(it.mode==='sub'){go('wash');return}
- needCar(()=>slotSheet(X(it.n),X(it.d),()=>checkout({type:'service',title:it.n,estimate:itemFrom(it)||null,summary:[cname()].concat(isWash(it)?[X(SZN[wsz()])]:[],[slotPair()[ar()?0:1]]),details:{...carDetails(),...(isWash(it)?{size:SZN[wsz()]}:{}),service:it.n,when:slotPair()}})))}
+ S.prov=null;needCar(()=>pickProv(it,()=>slotSheet(X(it.n),X(it.d),()=>checkout({type:'service',title:it.n,estimate:(S.prov?S.prov.price:itemFrom(it))||null,summary:[cname()].concat(S.prov?[S.prov.name]:[],isWash(it)?[X(SZN[wsz()])]:[],[slotPair()[ar()?0:1]]),details:{...carDetails(),...(isWash(it)?{size:SZN[wsz()]}:{}),...(S.prov?{provider:[S.prov.name,S.prov.name],pid:[S.prov.id,S.prov.id]}:{}),service:it.n,when:slotPair()}}))))}
 
 /* ---------- orders sync ---------- */
 let polling=null,syncing=false;
@@ -660,6 +669,7 @@ const A={
  dS:v=>{DG.s=v;DG.w=null;diagShow()},
  dW:v=>{DG.w=v;diagShow()},
  dCol:v=>{DG.col=DG.col===v?null:v;sb.innerHTML=diagHTML()},
+ prov:v=>{const p=PROVL.find(x=>x.id===v);if(!p)return;S.prov={id:p.id,name:p.name,price:p.price};const f=PROVNEXT;PROVNEXT=null;f&&f()},
  dP:v=>{DG.pick=+v;diagShow()},
  dNone:()=>{DG.none=true;diagShow()},
  dBack:()=>{const g=DG;if(g.pick!=null||g.none){g.pick=null;g.none=false}else if(g.w)g.w=null;else if(g.s)g.s=null;else{closeSheet();return}diagShow()},
@@ -765,7 +775,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mine.le
 
 function applyLang(){const h=document.documentElement;h.lang=S.lang;h.dir=ar()?'rtl':'ltr';document.title=L('ضبّطها','Dabbetha');closeSheet();closeDrawer();buildTabs();S.stack.forEach(n=>R[n]&&R[n]());tabsUI();if(!RM.matches)$('#stage').animate([{opacity:.3},{opacity:1}],{duration:320,easing:'ease-out'})}
 async function start(){load();buildIndex();$$('.scr').forEach(s=>s.classList.remove('on'));applyLang();$('#s-home').classList.add('on');
- await API.init();if(S.mine.length)refreshOrders(true);else S.loaded=true;startPolling()}
+ await API.init();loadProviders();if(S.mine.length)refreshOrders(true);else S.loaded=true;startPolling()}
 window.__dab={S,A,search,go,tab,refreshOrders,R};
 start();
 })();

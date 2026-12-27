@@ -59,11 +59,14 @@ const API={
  async create(b){return this.live()?call('POST','/api/orders',b):mock.create(b)},
  async mine(items){if(!items.length)return {orders:[]};return this.live()?call('POST','/api/orders/mine',{items}):mock.mine(items)},
  async approve(id,token){return this.live()?call('POST',`/api/orders/${encodeURIComponent(id)}/approve`,{token}):mock.approve(id,token)},
+ async providers(){if(this.live())return call('GET','/api/providers');return {providers:LS.get('dab_providers',[]).filter(p=>p.active).map(({phone,...p})=>p)}},
  admin:{
   async list(key){return API.live()?call('GET','/api/admin/orders',null,{'x-admin-key':key}):mock.list()},
   async update(key,id,p){return API.live()?call('PATCH',`/api/admin/orders/${encodeURIComponent(id)}`,p,{'x-admin-key':key}):mock.update(id,p)},
   async del(key,id){return API.live()?call('DELETE',`/api/admin/orders/${encodeURIComponent(id)}`,null,{'x-admin-key':key}):mock.del(id)},
   async shops(key){return API.live()?call('GET','/api/admin/shops',null,{'x-admin-key':key}):{phones:LS.get('dab_shop_phones',{})}},
+  async providers(key){return API.live()?call('GET','/api/admin/providers',null,{'x-admin-key':key}):{providers:LS.get('dab_providers',[])}},
+  async saveProviders(key,providers){if(API.live())return call('PUT','/api/admin/providers',{providers},{'x-admin-key':key});const l=providers.filter(p=>p.name&&p.cat).map(p=>({...p,id:p.id||rnd(8)}));LS.set('dab_providers',l);return {providers:l}},
   async saveShops(key,phones){if(API.live())return call('PUT','/api/admin/shops',{phones},{'x-admin-key':key});const o={};for(const [k,v] of Object.entries(phones)){let d=String(v||'').replace(/\D/g,'');if(/^05\d{8}$/.test(d))d='966'+d.slice(1);if(d)o[k]=d}LS.set('dab_shop_phones',o);return {phones:o}}
  },
  LS

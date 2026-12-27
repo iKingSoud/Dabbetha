@@ -59,6 +59,14 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px}
 .btn.wa{background:#1f3a2a;color:#86D3A6;text-decoration:none;display:inline-flex;align-items:center}
 .acts .xs{font-size:12px;align-self:center}
 .shops summary{cursor:pointer;font-weight:600}
+.provs summary,.shops summary{cursor:pointer;font-weight:600;font-size:15px;color:var(--ink)}
+.provs{margin-bottom:10px}.pcats{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.pv{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px;display:grid;gap:8px}
+.pvh{display:grid;grid-template-columns:1.4fr 1fr auto auto;gap:8px;align-items:center}
+.pva{display:flex;gap:6px;align-items:center;font-size:14px;white-space:nowrap}
+.pvp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pvp label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.pvh{grid-template-columns:1fr 1fr}.pvp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sh{display:grid;grid-template-columns:1fr 160px;gap:8px;align-items:center;margin-top:6px;font-size:14px}
 </style>
 </head>
@@ -72,9 +80,11 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px}
 const D=window.DAB,API=window.DabAPI,$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const A=v=>Array.isArray(v)?v[0]:v;
+const PCATS=(D.CATS||[]).map(c=>({k:c.k,n:c.n[0],items:c.items.filter(x=>typeof x==='object'&&x.mode!=='tow'&&x.mode!=='sub')})).filter(c=>c.items.length);
+const pcat=k=>PCATS.find(c=>c.k===k)||PCATS[0];
 const TYPE={repair:'صيانة بالورشة',part:'قطعة غيار',service:'خدمة عند العميل',sub:'اشتراك غسيل'};
 const KEY='dab_admin_key';
-let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false;
+let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='';
 const shopDisp=n=>n&&/^9665\d{8}$/.test(n)?'0'+n.slice(3):(n||'');
 const shopNames=()=>{const s=new Set((D.SHOPS||[]).map(x=>x.n[0]));orders.forEach(o=>{const n=o.details&&A(o.details.shop);if(n)s.add(n)});return [...s]};
 const waMsg=o=>{const d=o.details||{},c=o.contact||{};
@@ -82,7 +92,8 @@ const waMsg=o=>{const d=o.details||{},c=o.contact||{};
  const prob=[A(d.issues),A(d.note)].filter(Boolean).join('، ');
  const rows=[['🚗 السيارة',A(d.car)],['🛠 الخدمة',A(d.service)||A(o.title)],['❗ المشكلة',prob],['📅 الموعد',A(d.when)],['🚚 التوصيل',del],['🔢 رقم الطلب',o.code]].filter(x=>x[1]);
  return `هلا والله 👋 جاك طلب جديد من ضبّطها 🔧\n\n${rows.map(x=>x[0]+': '+x[1]).join('\n')}\n\nرد علينا بوحدة:\n1️⃣ تمام، جاهزين\n2️⃣ ما نقدر هالمرة\n3️⃣ وقت ثاني، واكتب الموعد اللي يناسبك`};
-const waLink=o=>{const n=phones[A((o.details||{}).shop)]||'';return `https://wa.me/${n}?text=${encodeURIComponent(waMsg(o))}`};
+const provOf=o=>{const id=A((o.details||{}).pid);return id?provs.find(p=>p.id===id):null};
+const waLink=o=>{const pv=provOf(o);const n=(pv?pv.phone:phones[A((o.details||{}).shop)])||'';return `https://wa.me/${n}?text=${encodeURIComponent(waMsg(o))}`};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)};
 const steps=o=>D.STEPS[o.type]||D.STEPS.service;
 const done=o=>o.step>=steps(o).length-1;
@@ -90,7 +101,7 @@ function sure(b,msg){if(b.dataset.armed){return true}b.dataset.armed='1';const t
 const fmt=t=>new Date(t).toLocaleString('ar-SA',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 
 function loginView(msg){
- $('#root').innerHTML=`<form class="login card" id="lf"><h1 style="margin:0;font-size:20px">لوحة تحكم ضبّطها</h1><p class="mute sm">اكتب كلمة المرور اللي حطيتها في إعدادات Netlify.</p>
+ $('#root').innerHTML=`<form class="login card" id="lf"><h1 style="margin:0;font-size:20px">لوحة تحكم ضبّطها</h1><p class="mute sm">اكتب كلمة مرور لوحة التحكم.</p>
  <input class="field" id="pw" type="password" autocomplete="current-password" placeholder="كلمة المرور" required>
  ${msg?`<p style="color:var(--warn);margin:0" class="sm">${msg}</p>`:''}
  <button class="btn" type="submit">دخول</button></form>`;
@@ -99,11 +110,11 @@ function loginView(msg){
 
 function notConfigured(){
  $('#root').innerHTML=`<div class="login card"><h1 style="margin:0;font-size:20px">لوحة التحكم مقفلة</h1>
- <p class="mute">ما فيه كلمة مرور للوحة للحين. من موقعك في Netlify افتح Project configuration ثم Environment variables، وأضف متغير اسمه <b dir="ltr">ADMIN_PASSWORD</b> بكلمة مرور تختارها (8 أحرف أو أكثر)، وخلّ نطاقه يشمل Functions، وبعدها سوّ Redeploy.</p></div>`}
+ <p class="mute">ما فيه كلمة مرور للوحة للحين. في Cloudflare افتح مشروع dabbetha، ثم Settings ثم Variables and Secrets، وأضف Secret اسمه <b dir="ltr">ADMIN_PASSWORD</b> بكلمة مرور تختارها (8 أحرف أو أكثر).</p></div>`}
 
 async function load(fromLogin){
- try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
-  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&!document.activeElement.closest('.o,.shops'))refresh()},30000)}
+ try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}try{provs=(await API.admin.providers(key)).providers||[]}catch{}if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
+  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&!provOpen&&!document.activeElement.closest('.o,.shops,.provs'))refresh()},30000)}
  catch(e){if(e.status===503)return notConfigured();if(e.status===401){sessionStorage.removeItem(KEY);return loginView(fromLogin?'كلمة المرور غلط':'')}
   if(e.status===429)return loginView('محاولات كثيرة، انتظر دقيقة');loginView('ما قدرنا نوصل للخادم')}}
 async function refresh(){try{const r=await API.admin.list(key);orders=r.orders||[];render()}catch{}}
@@ -116,7 +127,7 @@ function visible(){const n=q.trim();return orders.filter(o=>{
 function card(o){const c=o.contact||{},d=o.details||{},st=steps(o);
  const wa=c.phone?'https://wa.me/966'+c.phone.replace(/^0/,''):'';
  const pill=o.cancelled?'<span class="pill cx">ملغي</span>':done(o)?'<span class="pill done">تم</span>':o.type==='repair'&&o.step===4?'<span class="pill wait">ينتظر موافقة العميل</span>':'<span class="pill">شغّال</span>';
- const kv=[['النوع',TYPE[o.type]||o.type],['السيارة',A(d.car)],['رقم الهيكل',A(d.vin)],['رقم اللوحة',A(d.plate)],['الخدمة',A(d.service)],['حجم السيارة',A(d.size)],['الدرجة',A(d.tier)],['التركيب',d.fitting===true?'مع التركيب':d.fitting===false?'توصيل بس':''],['السطحة',A(d.tow)],['الورشة',A(d.shop)],['المعاملات',A(d.paper)],['الموعد',A(d.when)],['المشكلة',A(d.issues)],['قطع يبي يغيّرها',A(d.parts)],['ملاحظة العميل',A(d.note)],['التقدير',o.estimate?o.estimate+' ر.س':''],['إقرار السطحة',o.towAck?'وافق على الإقرار':''],['الحي',c.area],['العنوان',c.address]].filter(x=>x[1]);
+ const kv=[['النوع',TYPE[o.type]||o.type],['السيارة',A(d.car)],['رقم الهيكل',A(d.vin)],['رقم اللوحة',A(d.plate)],['الخدمة',A(d.service)],['حجم السيارة',A(d.size)],['الدرجة',A(d.tier)],['التركيب',d.fitting===true?'مع التركيب':d.fitting===false?'توصيل بس':''],['السطحة',A(d.tow)],['الورشة',A(d.shop)],['الشركة',A(d.provider)],['المعاملات',A(d.paper)],['الموعد',A(d.when)],['المشكلة',A(d.issues)],['قطع يبي يغيّرها',A(d.parts)],['ملاحظة العميل',A(d.note)],['التقدير',o.estimate?o.estimate+' ر.س':''],['إقرار السطحة',o.towAck?'وافق على الإقرار':''],['الحي',c.area],['العنوان',c.address]].filter(x=>x[1]);
  return `<div class="card o" data-id="${esc(o.id)}">
  <div class="oh"><span class="code">#${esc(o.code)}</span><b>${esc(A(o.title))}</b>${pill}<span class="mute sm" style="margin-inline-start:auto">${fmt(o.createdAt)}</span></div>
  <div class="oh"><span>${esc(c.name)}</span>${c.phone?`<a href="tel:${esc(c.phone)}" dir="ltr">${esc(c.phone)}</a> · <a href="${esc(wa)}" target="_blank" rel="noopener">واتساب</a>`:''}</div>
@@ -127,15 +138,24 @@ function card(o){const c=o.contact||{},d=o.details||{},st=steps(o);
   <textarea class="field" data-f="note" maxlength="400" placeholder="رسالة تظهر للعميل في صفحة الطلب (اختياري)">${esc(o.adminNote)}</textarea>
  </div>
  ${o.type==='repair'?'<p class="mute sm" style="margin:0">لما توصل للخطوة 5 «السعر بانتظار موافقتك»، حط السعر عشان يقدر العميل يعتمده من جواله.</p>':''}
- <div class="acts"><a class="btn sm wa" href="${esc(waLink(o))}" target="_blank" rel="noopener">أرسل للورشة</a>${phones[A(d.shop)]?'':'<span class="mute xs">ما فيه رقم للورشة، تختار الجهة في واتساب</span>'}</div>
+ <div class="acts">${(()=>{const pv=provOf(o),who=d.pid?'للشركة':o.type==='repair'?'للورشة':'لمقدّم الخدمة',has=pv?pv.phone:phones[A(d.shop)];return `<a class="btn sm wa" href="${esc(waLink(o))}" target="_blank" rel="noopener">أرسل ${who}</a>${has?'':`<span class="mute xs">ما فيه رقم محفوظ ${who}، تختار الجهة في واتساب</span>`}`})()}</div>
  <div class="acts"><button class="btn sm" data-x="save">احفظ</button><button class="btn sm ghost" data-x="next"${done(o)||o.cancelled?' disabled':''}>الخطوة التالية</button><button class="btn sm ghost" data-x="cx">${o.cancelled?'رجّع الطلب':'ألغِ الطلب'}</button><button class="btn sm warn" data-x="del">احذف</button></div>
  <details><summary>سجل الحالة</summary><p class="sm mute">${(o.history||[]).map(h=>`${fmt(h.at)}: ${h.cancelled?'إلغاء':h.cancelled===false?'رجوع':esc((st[h.step]||{t:['']}).t[0])}${h.by==='customer'?' (العميل)':h.by==='admin'?' (أنت)':''}`).join('<br>')}</p></details>
  </div>`}
 
+function collectProvs(){document.querySelectorAll('.pv').forEach(el=>{const p=provs[+el.dataset.pi];if(!p)return;p.name=el.querySelector('[data-pf=name]').value;p.phone=el.querySelector('[data-pf=phone]').value.trim();p.active=el.querySelector('[data-pf=active]').checked;const pr={};el.querySelectorAll('[data-pp]').forEach(i=>{if(i.value!=='')pr[i.dataset.pp]=+i.value});p.prices=pr})}
 function render(){const c=counts(),list=visible();
  $('#root').innerHTML=`<header><h1>لوحة تحكم ضبّطها</h1><button class="btn sm ghost" id="rf">تحديث</button>${API.live()?'<button class="btn sm ghost" id="lo">خروج</button>':''}</header>
- ${API.live()?'':'<p><a href="index.html">رجوع للتطبيق</a></p><div class="banner">وضع المعاينة: ما فيه خادم هنا، فاللوحة تعرض الطلبات المحفوظة في هذا الجهاز وبدون كلمة مرور. بعد الرفع على Netlify تشتغل بكلمة مرورك.</div>'}
+ ${API.live()?'':'<p><a href="index.html">رجوع للتطبيق</a></p><div class="banner">وضع المعاينة: ما فيه خادم هنا، فاللوحة تعرض الطلبات المحفوظة في هذا الجهاز وبدون كلمة مرور. على الموقع الحقيقي تشتغل بكلمة مرورك.</div>'}
  <div class="stats"><div><b>${c.open}</b>شغّالة</div><div><b>${c.wait}</b>تنتظر موافقة</div><div><b>${c.done}</b>منتهية</div><div><b>${c.all}</b>الكل</div></div>
+ <details class="card provs"${provOpen?' open':''}><summary>الشركاء <span class="mute sm">(${provs.length} شركة)</span></summary>
+ <p class="mute sm" style="margin:8px 0">اختر نوع الخدمة وأضف شركاتها. اكتب السعر اللي تعطيك إياه الشركة، والموقع يضيف 15% ويعرضه للعميل. سعر الغسيل للسيارة الصغيرة، ويزيد للمتوسطة والكبيرة تلقائياً. إذا الخدمة ما لها شركة مفعّلة، الطلب يمشي مثل قبل.</p>
+ <div class="pcats">${PCATS.map(c=>`<button class="chip${(provCat||PCATS[0].k)===c.k?' sel':''}" data-pcat="${c.k}">${esc(c.n)} <span class="mute sm">${provs.filter(p=>p.cat===c.k).length||''}</span></button>`).join('')}</div>
+ ${(()=>{const c=pcat(provCat),l=provs.map((p,i)=>[p,i]).filter(x=>x[0].cat===c.k);return `${l.length?'':'<p class="mute sm">ما فيه شركات هنا للحين.</p>'}${l.map(([p,i])=>`<div class="pv" data-pi="${i}">
+  <div class="pvh"><input class="field" data-pf="name" maxlength="60" placeholder="اسم الشركة" value="${esc(p.name)}"><input class="field" data-pf="phone" type="tel" dir="ltr" inputmode="tel" maxlength="16" placeholder="واتساب 05xxxxxxxx" value="${esc(shopDisp(p.phone))}"><label class="pva"><input type="checkbox" data-pf="active"${p.active!==false?' checked':''}> مفعّلة</label><button class="btn sm warn" data-pv="del" type="button">احذف</button></div>
+  <div class="pvp">${c.items.map(it=>`<label><span>${esc(it.n[0])}</span><input class="field" data-pp="${it.k}" type="number" min="0" inputmode="numeric" placeholder="سعرهم" value="${p.prices&&p.prices[it.k]!=null?p.prices[it.k]:''}"></label>`).join('')}</div></div>`).join('')}
+  <div class="acts" style="margin-top:10px"><button class="btn sm ghost" data-pv="add" type="button">+ أضف شركة ${esc(c.n)}</button><button class="btn sm" data-pv="save" type="button">احفظ الشركاء</button></div>`})()}
+ </details>
  <details class="card shops"${shopsOpen?' open':''}><summary>أرقام واتساب الورش <span class="mute sm">(${Object.keys(phones).length} محفوظ)</span></summary>
  <p class="mute sm" style="margin:8px 0">يستخدمها زر «أرسل للورشة». الرقم يبدأ بـ 05.</p>
  ${shopNames().map(n=>`<label class="sh"><span>${esc(n)}</span><input class="field" data-shop="${esc(n)}" type="tel" dir="ltr" inputmode="tel" maxlength="16" placeholder="05xxxxxxxx" value="${esc(shopDisp(phones[n]))}"></label>`).join('')}
@@ -145,11 +165,17 @@ function render(){const c=counts(),list=visible();
  <div class="list">${list.length?list.map(card).join(''):'<div class="empty">ما فيه طلبات هنا.</div>'}</div>`;
  $('#q').addEventListener('input',e=>{q=e.target.value;const pos=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)});
  $('#rf').onclick=()=>{refresh();toast('تم التحديث')};
- const sd=$('.shops');sd.addEventListener('toggle',()=>{shopsOpen=sd.open});
+ const sd=$('.shops');sd.addEventListener('toggle',()=>{shopsOpen=sd.open});const pd=$('.provs');pd.addEventListener('toggle',()=>{provOpen=pd.open});
  $('#shsave').onclick=async()=>{const p={};document.querySelectorAll('[data-shop]').forEach(i=>{p[i.dataset.shop]=i.value.trim()});try{phones=(await API.admin.saveShops(key,p)).phones||{};render();toast('انحفظت الأرقام')}catch(e){toast(e&&e.status===400?'فيه رقم مو صحيح، اكتبه مثل 0501234567':'ما انحفظت، جرّب مرة ثانية')}};
  const lo=$('#lo');if(lo)lo.onclick=()=>{sessionStorage.removeItem(KEY);key='';clearInterval(timer);loginView()};
 }
 document.addEventListener('click',async e=>{
+ const pc=e.target.closest('[data-pcat]');if(pc){collectProvs();provCat=pc.dataset.pcat;render();return}
+ const pb=e.target.closest('[data-pv]');if(pb){collectProvs();const a=pb.dataset.pv;
+  if(a==='add'){provs.push({id:'',name:'',cat:pcat(provCat).k,phone:'',active:true,prices:{}});render();const n=[...document.querySelectorAll('.pv [data-pf=name]')].pop();n&&n.focus();return}
+  if(a==='del'){if(!sure(pb,'اضغط مرة ثانية للحذف'))return;provs.splice(+pb.closest('.pv').dataset.pi,1);render();toast('انشالت، اضغط «احفظ الشركاء»');return}
+  if(a==='save'){const bad=provs.find(p=>!p.name.trim());if(bad){toast('اكتب اسم كل شركة أو احذفها');return}pb.disabled=true;try{provs=(await API.admin.saveProviders(key,provs)).providers||[];render();toast('انحفظ الشركاء')}catch(err){pb.disabled=false;toast(err&&err.status===400?'فيه رقم واتساب مو صحيح، اكتبه مثل 0501234567':err&&err.status===401?'انتهت الجلسة، ادخل مرة ثانية':'ما انحفظ، جرّب مرة ثانية')}return}
+  return}
  const f=e.target.closest('[data-filter]');if(f){filter=f.dataset.filter;render();return}
  const b=e.target.closest('[data-x]');if(!b)return;const el=b.closest('.o'),id=el.dataset.id,o=orders.find(x=>x.id===id);if(!o)return;
  const x=b.dataset.x;let patch;

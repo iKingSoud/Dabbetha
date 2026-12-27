@@ -4,6 +4,7 @@
 import {
   json, useEnv, readBody, createOrder, readMine, approve, adminConfigured,
   checkAdmin, adminList, adminUpdate, adminDelete, getShops, setShops,
+  getProvidersAdmin, setProviders, getProvidersPublic,
 } from "../netlify/lib/core.mjs";
 import { d1Store } from "./d1-store.mjs";
 
@@ -40,6 +41,12 @@ const ROUTES = [
     if (req.method === "DELETE") return adminDelete(store(env), m[1]);
     const b = await body(req, 4000); if (!b) return bad();
     return adminUpdate(store(env), m[1], b);
+  })],
+  [/^\/api\/providers$/, ["GET"], "RL_ORDERS", async (req, env) => getProvidersPublic(store(env))],
+  [/^\/api\/admin\/providers$/, ["GET", "PUT"], "RL_ADMIN", admin(async (req, env) => {
+    if (req.method === "GET") return getProvidersAdmin(store(env));
+    const b = await body(req, 40000); if (!b) return bad();
+    return setProviders(store(env), b);
   })],
   [/^\/api\/admin\/shops$/, ["GET", "PUT"], "RL_ADMIN", admin(async (req, env) => {
     if (req.method === "GET") return getShops(store(env));
