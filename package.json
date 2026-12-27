@@ -5,9 +5,14 @@
   "description": "Dabbetha (ضبّطها) trial web app: saved test orders and an admin view",
   "scripts": {
     "dev": "node dev/server.mjs",
-    "test": "node dev/api-test.mjs"
+    "test": "node dev/api-test.mjs",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.15"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

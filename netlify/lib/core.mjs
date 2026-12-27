@@ -8,7 +8,11 @@ export const TYPES = ["repair", "part", "service", "sub"];
 export const STEPS = { repair: 8, part: 5, service: 5, sub: 3 };
 const MAX_LIST = 500;
 
+// On Cloudflare the worker hands its env (vars and secrets) in with useEnv().
+let envSource = null;
+export const useEnv = (e) => { envSource = e || null; };
 const env = (k) => {
+  if (envSource && envSource[k] != null) return envSource[k];
   try { const v = globalThis.Netlify?.env?.get(k); if (v != null) return v; } catch {}
   return process.env[k];
 };
