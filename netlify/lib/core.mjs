@@ -149,6 +149,8 @@ async function ownOrder(store, id, token, k) {
   if (typeof k === "string" && k && o.tk && sameHash(o.tk, k)) return o;
   return null;
 }
+const modeOf = (o) => { const m = o.details && o.details.mode; return Array.isArray(m) ? m[0] : m; };
+export const isMobile = (o) => o.type === "repair" && modeOf(o) === "mobile";
 const waitingPrice = (o) => o.type === "repair" && o.step === 4 && !o.cancelled && o.adminPrice != null;
 
 // Customer approves the final price on a repair order that waits for it (step 4).
@@ -167,19 +169,51 @@ export async function approve(store, id, token, k) {
 }
 
 // Customer says no to the final price: the car goes back (step 6), nothing more to pay.
+// With a mobile inspector there is no car to bring back, so the order ends.
 export async function reject(store, id, token, k) {
   const o = await ownOrder(store, id, token, k);
   if (!o) return json({ error: "not_found" }, 404);
   if (!waitingPrice(o)) return json({ error: "not_waiting" }, 409);
   const now = new Date().toISOString();
-  o.step = 6;
+  const to = isMobile(o) ? (STEPS.repair - 1) : 6;
+  o.step = to;
   o.rejected = true;
   o.rejectedAt = now;
   o.updatedAt = now;
-  o.history.push({ step: 6, at: now, by: "customer", rejected: true });
+  o.history.push({ step: to, at: now, by: "customer", rejected: true });
   await store.setJSON(`o/${id}`, o);
   return json({ order: forCustomer(o) });
 }
+
+// Customer rates a finished order (1 to 5 stars), once. Ratings of service
+// partners (e.g. mobile inspectors) add up in settings/ratings, by partner id.
+const RATE_KEY = "settings/ratings";
+export async function rate(store, id, token, k, stars) {
+  const o = await ownOrder(store, id, token, k);
+  if (!o) return json({ error: "not_found" }, 404);
+  const s = Number(stars);
+  if (!Number.isInteger(s) || s < 1 || s > 5) return json({ error: "invalid" }, 400);
+  if (o.cancelled || o.step < (STEPS[o.type] || 5) - 1) return json({ error: "not_done" }, 409);
+  if (o.rating) return json({ error: "already" }, 409);
+  const now = new Date().toISOString();
+  o.rating = { s, at: now };
+  o.updatedAt = now;
+  await store.setJSON(`o/${id}`, o);
+  // who gets the stars: the partner (pid), or the workshop of a tow repair (by its Arabic name)
+  const first = (v) => (Array.isArray(v) ? v[0] : v);
+  const pid = o.details && first(o.details.pid);
+  const shop = o.type === "repair" && !isMobile(o) && o.details && first(o.details.shop);
+  const who = pid || (shop ? `w:${shop}` : "");
+  if (who) {
+    const r = (await store.get(RATE_KEY, { type: "json" })) || {};
+    const c = r[who] || { sum: 0, n: 0 };
+    r[who] = { sum: c.sum + s, n: c.n + 1 };
+    await store.setJSON(RATE_KEY, r);
+  }
+  return json({ order: forCustomer(o) });
+}
+const ratingsOf = async (store) => (await store.get(RATE_KEY, { type: "json" })) || {};
+const avg = (c) => (c && c.n ? { a: Math.round((c.sum / c.n) * 10) / 10, n: c.n } : null);
 
 export function adminConfigured() {
   const p = env("ADMIN_PASSWORD");
@@ -304,24 +338,33 @@ function cleanProviders(src) {
       }
     }
     const id = typeof p.id === "string" && /^[\w-]{4,20}$/.test(p.id) ? p.id : randomBytes(6).toString("base64url");
-    list.push({ id, name, cat, phone, cp: clean(p.cp, 60), active: p.active !== false, prices });
+    // a rating from elsewhere that the owner typed in, with its source (e.g. Google reviews)
+    const gr = p.gr === "" || p.gr == null ? NaN : Number(p.gr), gn = p.gn === "" || p.gn == null ? NaN : Number(p.gn);
+    const ext = Number.isFinite(gr) && gr >= 1 && gr <= 5
+      ? { gr: Math.round(gr * 10) / 10, gn: Number.isFinite(gn) && gn >= 0 ? Math.min(Math.round(gn), 1e6) : null, gs: clean(p.gs, 30) }
+      : {};
+    list.push({ id, name, cat, phone, cp: clean(p.cp, 60), active: p.active !== false, prices, ...ext });
   }
   return { list };
 }
 export async function getProvidersAdmin(store) {
   const s = (await store.get(PROV_KEY, { type: "json" })) || {};
-  return json({ providers: s.list || [] });
+  const r = await ratingsOf(store);
+  return json({ providers: (s.list || []).map((p) => ({ ...p, cr: avg(r[p.id]) })) });
 }
 export async function setProviders(store, body) {
   const r = cleanProviders(body && body.providers);
   if (!r) return json({ error: "bad_request" }, 400);
   if (r.error) return json({ error: r.error, name: r.name }, 400);
   await store.setJSON(PROV_KEY, { list: r.list, updatedAt: new Date().toISOString() });
-  return json({ providers: r.list });
+  const rt = await ratingsOf(store);
+  return json({ providers: r.list.map((p) => ({ ...p, cr: avg(rt[p.id]) })) });
 }
 export async function getProvidersPublic(store) {
   const s = (await store.get(PROV_KEY, { type: "json" })) || {};
-  return json({ providers: (s.list || []).filter((p) => p.active).map(({ phone, cp, ...p }) => p) });
+  const r = await ratingsOf(store);
+  // cr: average of our customers' ratings; gr/gn/gs: a rating from elsewhere with its source
+  return json({ providers: (s.list || []).filter((p) => p.active).map(({ phone, cp, ...p }) => ({ ...p, cr: avg(r[p.id]) })) });
 }
 
 // Site content the owner edits in admin: service names, descriptions, prices,
@@ -408,13 +451,16 @@ function cleanWorkshops(src) {
     const cp = clean(w.cp, 60);
     const r = w.r === "" || w.r == null ? NaN : Number(w.r);
     const id = typeof w.id === "string" && /^[\w-]{4,20}$/.test(w.id) ? w.id : randomBytes(6).toString("base64url");
-    list.push({ id, n, a, r: Number.isFinite(r) && r >= 0 && r <= 5 ? String(Math.round(r * 10) / 10) : "", spec: w.spec === true || w.spec === 1, phone, cp, active: w.active !== false });
+    // r: a rating from elsewhere that the owner typed in, gn: how many reviews, gs: where (e.g. Google)
+    const gn = w.gn === "" || w.gn == null ? NaN : Number(w.gn);
+    list.push({ id, n, a, r: Number.isFinite(r) && r >= 0 && r <= 5 ? String(Math.round(r * 10) / 10) : "", gn: Number.isFinite(gn) && gn >= 0 ? Math.min(Math.round(gn), 1e6) : null, gs: clean(w.gs, 30), spec: w.spec === true || w.spec === 1, phone, cp, active: w.active !== false });
   }
   return { list };
 }
 export async function getWorkshopsAdmin(store) {
   const s = (await store.get(WS_KEY, { type: "json" })) || null;
-  return json({ workshops: s ? s.list : null });
+  const rt = await ratingsOf(store);
+  return json({ workshops: s ? s.list.map((w) => ({ ...w, cr: avg(rt[`w:${w.n[0]}`]) })) : null });
 }
 export async function setWorkshops(store, body) {
   const r = cleanWorkshops(body && body.workshops);
@@ -425,7 +471,10 @@ export async function setWorkshops(store, body) {
 }
 export async function publicWorkshops(store) {
   const s = await store.get(WS_KEY, { type: "json" });
-  return s ? s.list.filter((w) => w.active).map(({ phone, cp, active, ...w }) => w) : null;
+  if (!s) return null;
+  const rt = await ratingsOf(store);
+  // cr: average of our customers' ratings for this workshop
+  return s.list.filter((w) => w.active).map(({ phone, cp, active, ...w }) => ({ ...w, cr: avg(rt[`w:${w.n[0]}`]) }));
 }
 
 // Tow trucks (companies or drivers), admin only.

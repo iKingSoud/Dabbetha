@@ -4,7 +4,7 @@
 // customer sees it on quote.html and can turn it into a normal tow order.
 // Records live in D1 (q/<id>), files in Workers KV under m/q-<id>/<key>.
 import { randomBytes } from "node:crypto";
-import { json, clean, pair, normPhone, hash, sameHash } from "../netlify/lib/core.mjs";
+import { json, clean, pair, normPhone, hash, sameHash, isMobile } from "../netlify/lib/core.mjs";
 import { readUpload, sendFile, newMediaKey, MAX_CUSTOMER_FILES } from "./media.mjs";
 
 const ID = /^[\w-]{10,40}$/, MK = /^[\w-]{8,24}$/;
@@ -121,7 +121,8 @@ export async function adminReplyQuote(store, id, body) {
     const tow = num(r.tow), min = num(r.min), max = num(r.max);
     if (tow === null) return json({ error: "invalid", fields: ["tow"] }, 400);
     if (min === null || max === null || min > max) return json({ error: "invalid", fields: ["range"] }, 400);
-    q.reply = { tow, min, max, note: clean(r.note, 400), at: new Date().toISOString() };
+    const mob = num(r.mob); // optional: price of a mobile inspector who comes to the customer
+    q.reply = { tow, min, max, mob, note: clean(r.note, 400), at: new Date().toISOString() };
   }
   q.updatedAt = new Date().toISOString();
   await store.setJSON(`q/${id}`, q);
@@ -150,8 +151,9 @@ export async function quoteLink(store, ref) {
     q,
     prep: (rec) => {
       if (rec.type !== "repair") return;
-      rec.quote = { id: q.id, code: q.code, tow: q.reply.tow, min: q.reply.min, max: q.reply.max };
-      rec.estimate = q.reply.tow; // fixed tow + inspection price from the answer
+      const mobile = isMobile(rec) && q.reply.mob != null;
+      rec.quote = { id: q.id, code: q.code, tow: q.reply.tow, mob: q.reply.mob ?? null, min: q.reply.min, max: q.reply.max };
+      rec.estimate = mobile ? q.reply.mob : q.reply.tow; // fixed price from the answer
       rec.media = (q.media || []).map((m) => ({ ...m, s: 0, by: "customer", src: `q-${q.id}` }));
     },
     done: async (rec) => {

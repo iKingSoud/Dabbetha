@@ -40,8 +40,9 @@ function trackView(o) {
     id: o.id, code: o.code, type: o.type, title: o.title, step: o.step, cancelled: !!o.cancelled,
     adminNote: o.adminNote || "", adminPrice: o.type === "repair" && o.step === 4 ? o.adminPrice : null,
     rejected: !!o.rejected, pay: o.pay || null, quote: o.quote ? { code: o.quote.code, min: o.quote.min, max: o.quote.max } : null,
+    rating: o.rating || null,
     createdAt: o.createdAt, updatedAt: o.updatedAt,
-    details: { car: pick(d.car), service: pick(d.service), shop: pick(d.shop), when: pick(d.when) },
+    details: { car: pick(d.car), service: pick(d.service), shop: pick(d.shop), when: pick(d.when), mode: pick(d.mode), provider: pick(d.provider) },
     media: (o.media || []).map(({ k, s, t, at }) => ({ k, s, t, at })),
   };
 }
@@ -154,7 +155,7 @@ export async function upInfo(store, id, u) {
   const biz = (await store.get(BIZ_KEY, { type: "json" })) || {};
   return json({
     order: {
-      code: o.code, type: o.type, title: o.title, step: o.step, closed: isClosed(o),
+      code: o.code, type: o.type, title: o.title, step: o.step, closed: isClosed(o), mode: pick(d.mode),
       car: pick(d.car), mine: (o.media || []).filter((m) => m.by === "shop").map(({ k, t, at }) => ({ k, t, at })),
       cust: (o.media || []).filter((m) => m.by === "customer").map(({ k, t, at }) => ({ k, t, at })),
     },

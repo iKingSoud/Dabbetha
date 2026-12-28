@@ -2,7 +2,7 @@
 // same API as the Netlify functions, with orders kept in D1 (binding DB) and
 // the admin password in the ADMIN_PASSWORD secret.
 import {
-  json, useEnv, readBody, createOrder, readMine, approve, reject, adminConfigured,
+  json, useEnv, readBody, createOrder, readMine, approve, reject, rate, adminConfigured,
   checkAdmin, adminList, adminUpdate, adminDelete, getShops, setShops,
   getProvidersAdmin, setProviders, getProvidersPublic, getSite, setCatalog, setAreas, getWorkshopsAdmin, setWorkshops, getTows, setTows,
   createJoin, adminJoins, adminDeleteJoin,
@@ -44,6 +44,10 @@ const ROUTES = [
   [/^\/api\/orders\/([\w-]+)\/reject$/, ["POST"], "RL_APPROVE", async (req, env, m) => {
     const b = await body(req, 2000); if (!b) return bad();
     return reject(store(env), m[1], b.token, b.k);
+  }],
+  [/^\/api\/orders\/([\w-]+)\/rate$/, ["POST"], "RL_APPROVE", async (req, env, m) => {
+    const b = await body(req, 2000); if (!b) return bad();
+    return rate(store(env), m[1], b.token, b.k, b.s);
   }],
   // «اطلب تسعيرة»
   [/^\/api\/quotes$/, ["POST"], "RL_ORDERS", async (req, env) => {

@@ -16,11 +16,12 @@ function view(q){
  const ans=q.ordered?`<div class="note"><span><b>كمّلت الطلب</b><br>تتابع طلبك من «طلباتي» في ضبّطها.</span></div><a class="btn" href="/">افتح ضبّطها</a>`
   :r?`<div class="card" style="margin-top:12px"><b>تسعيرتك</b>
    <div class="row sm"><span>السطحة والفحص (ثابت)</span><b>${P(r.tow)}</b></div>
+   ${r.mob!=null?`<div class="row sm"><span>أو فني يجيك يفحص (ثابت)</span><b>${P(r.mob)}</b></div>`:''}
    <div class="row sm"><span>الإصلاح تقريباً</span><b>من ${P(r.min)} إلى ${P(r.max)}</b></div>
    ${r.note?`<p class="sm" style="margin:10px 0 0">${esc(r.note)}</p>`:''}
    <p class="mute sm" style="margin:10px 0 0">السعر النهائي يتحدد بعد الفحص، وما نبدأ إلا بموافقتك.</p></div>
    <a class="btn" href="/#q=${encodeURIComponent(q.id)}.${encodeURIComponent(k)}">كمّل الطلب</a>
-   <p class="mute xs">يفتح لك طلب صيانة بالسطحة، وتختار فيه الموعد والورشة.</p>`
+   <p class="mute xs">${r.mob!=null?'يفتح لك طلب صيانة، وتختار فيه السطحة أو الفني اللي يجيك، والموعد.':'يفتح لك طلب صيانة بالسطحة، وتختار فيه الموعد والورشة.'}</p>`
   :`<div class="note"><span><b>بنرد عليك قريب</b><br>نشوف الصور والفيديو، ونرسل لك التسعيرة على الواتساب.</span></div>`;
  return top+`<div class="card"><h1>طلب #${esc(q.code)}</h1><div class="mute sm">${esc(A(q.car))}</div>${q.desc?`<p class="sm" style="margin:8px 0 0">${esc(q.desc)}</p>`:''}${mg}</div>${ans}`}
 async function load(first){

@@ -341,6 +341,16 @@ const STEPS={
   {t:['الفني في الطريق','Technician on the way'],d:['يوصل لعنوانك','Heading to your address']},
   {t:['جاري التنفيذ','In progress'],d:['صور قبل وبعد توصلك','Before and after photos come to you']},
   {t:['تم','Done'],d:['شكراً لك','Thank you']}],
+ /* a repair order where a mobile inspector comes to the customer (no tow). Same count as repair. */
+ mobile:[
+  {t:['استلمنا طلبك','Order received'],d:['نرتّب لك الفني','Arranging your inspector']},
+  {t:['الفني في الطريق لك','Inspector on the way'],d:['يوصل لعنوانك','Heading to your address']},
+  {t:['الفني عندك','Inspector with you'],d:['يصوّر السيارة قبل لا يبدأ','Photographs the car before starting']},
+  {t:['الفحص','Inspection'],d:['الفني يصوّر لك العطل بالفيديو','The inspector films the fault for you']},
+  {t:['السعر بانتظار موافقتك','Price waiting for your OK'],d:['السعر ثابت ومكتوب، ما يزيد','Fixed and written, it will not go up']},
+  {t:['جاري الإصلاح','Repair in progress'],d:['عندك، أو بالسطحة للورشة لو يحتاج','At your place, or towed to the workshop if needed']},
+  {t:['نجرّب السيارة معك','Checking the car with you'],d:['نتأكد إن المشكلة انحلت','Making sure the problem is fixed']},
+  {t:['تم','Done'],d:['شكراً لك','Thank you']}],
  sub:[
   {t:['استلمنا طلب الاشتراك','Plan request received'],d:['نرتّب جدولك','Setting up your schedule']},
   {t:['تأكد الاشتراك','Plan confirmed'],d:['أول غسلة بموعدها','First wash on schedule']},
@@ -354,5 +364,7 @@ const POPULAR=['oil','tire','pr1','bat','w2','in2','ac1','in1'];
 
 /* «انضم إلينا»: the kinds of partner that can apply from the site */
 const JOIN=[{k:'shop',n:['ورشة','Workshop'],i:'wrench'},{k:'wash',n:['غسيل','Car wash'],i:'wash'},{k:'road',n:['خدمات الطريق (فتح سيارات وبطاريات)','Roadside (lockout and batteries)'],i:'key'},{k:'acc',n:['زينة وإكسسوارات','Accessories and styling'],i:'spark'},{k:'tow',n:['سطحة','Tow truck'],i:'tow'},{k:'insp',n:['فحص متنقل','Mobile inspection'],i:'search'}];
-window.DAB={JOIN,GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG};
+/* the steps of an order: repair orders with a mobile inspector use their own wording */
+const stepsOf=o=>{const m=o&&o.details&&o.details.mode,mm=Array.isArray(m)?m[0]:m;return o&&o.type==='repair'&&mm==='mobile'?STEPS.mobile:(STEPS[o&&o.type]||STEPS.service)};
+window.DAB={JOIN,GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,stepsOf,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG};
 })();

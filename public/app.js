@@ -120,7 +120,7 @@ function applySite(st){if(!st)return;const cat=st.catalog||{};
   else if(k==='c_minp'&&o.p!=null)MINP=o.p;
   else if(k.startsWith('c_tow_')&&TOWRATE[k.slice(6)]&&o.pp){TOWRATE[k.slice(6)].b=o.pp[0];TOWRATE[k.slice(6)].k=o.pp[1]}
   else if(/^g\d+$/.test(k)&&DIAG[+k.slice(1)]){const d=DIAG[+k.slice(1)];if(o.c)d.c=o.c;if(o.v)d.v=o.v;if(o.r)d.r=o.r;if('warn' in o)d.warn=o.warn?1:0;d.off=!!o.off}});
- if(Array.isArray(st.workshops)&&st.workshops.length){SHOPS.length=0;st.workshops.forEach(w=>SHOPS.push({n:w.n,a:w.a,r:w.r,spec:w.spec?1:0}));if(S.rep&&S.rep.shop>=SHOPS.length)S.rep.shop=0}
+ if(Array.isArray(st.workshops)&&st.workshops.length){SHOPS.length=0;st.workshops.forEach(w=>SHOPS.push({n:w.n,a:w.a,r:w.r,gn:w.gn,gs:w.gs,cr:w.cr,spec:w.spec?1:0}));if(S.rep&&S.rep.shop>=SHOPS.length)S.rep.shop=0}
  BIZ=typeof st.biz==='string'?st.biz:'';
  if(Array.isArray(st.areas)&&st.areas.length){AREAS.length=0;st.areas.forEach(a=>{AREAS.push([a[0],a[1]||a[0]]);if(a.length>=4)GEO[a[0]]=[a[2],a[3]]})}}
 async function loadSite(){try{const st=await API.site(),was=JSON.stringify(LS.get('dab_site',null));LS.set('dab_site',st);
@@ -210,11 +210,12 @@ const pushed=n=>S.stack.indexOf(n)>0;
 const TOP=(n,t,extra='')=>{$('#s-'+n).classList.toggle('sub',pushed(n));return pushed(n)?HD(t,'',extra):RT(t).replace('</header>',extra+'</header>')};
 const HD=(t,s,extra='')=>`<header class="hd"><button class="ib" data-a="back" aria-label="${L('رجوع','Back')}">${ic('back',22,'flip')}</button><h1>${t}${s?` <span class="mute xs">${s}</span>`:''}</h1>${extra}</header>`;
 const carLine=pre=>!hasCar()?`<button class="card carline" data-a="addCar">${ic('car',26)}<span><b>${L('مركبتي','My vehicle')}</b><span class="mute xs">${L('أضف سيارتك عشان نطلع لك اللي يناسبها','Add your car so we show what fits it')}</span></span><span class="lnk" style="display:flex;align-items:center">${L('أضف','Add')}</span></button>`:`<div class="card carline">${ic('car',26)}<span>${pre?`<span class="mute xs">${pre}</span>`:''}<b>${esc(cname())}</b><bdi class="en">${esc(cen())}</bdi></span><button class="lnk" data-a="go" data-v="garage">${L('غيّر','Change')}</button></div>`;
-const isDone=o=>o.step>=(STEPS[o.type]||STEPS.service).length-1;
-const stepT=o=>X(((STEPS[o.type]||STEPS.service)[o.step]||{}).t);
+const stepsOf=D.stepsOf;
+const isDone=o=>o.step>=stepsOf(o).length-1;
+const stepT=o=>X((stepsOf(o)[o.step]||{}).t);
 const activeOrder=()=>S.remote.find(o=>!o.cancelled&&!isDone(o));
 const trialLine=()=>'';
-const activeCard=()=>{const o=activeOrder();if(!o)return '';const n=(STEPS[o.type]||STEPS.service).length;
+const activeCard=()=>{const o=activeOrder();if(!o)return '';const n=stepsOf(o).length;
  return `<button class="card ord" data-a="view" data-v="${esc(o.id)}"><span class="ord-h"><span class="live"></span><b>${L('طلبك الحالي','Current order')}</b><span class="mute xs">#${esc(o.code)}</span></span><span class="ord-t">${esc(stepT(o))}</span><span class="bar"><i style="width:${(o.step+1)/n*100}%"></i></span><span class="mute xs">${esc(X(o.title))} · ${L('اضغط للتفاصيل','Tap for details')}</span></button>`};
 const washPromo=()=>`<button class="card promo" data-a="go" data-v="wash">${ic('repeat',28)}<span><b>${L('اشتراك الغسيل الشهري','Monthly wash plan')}</b><span class="sm mute">${L('غسلات بسعر ثابت عند بابك، حتى آخر الليل','Washes at your door at a fixed price, even late at night')}</span></span>${ic('chev',18,'flip')}</button>`;
 
@@ -269,7 +270,24 @@ function addFiles(id,fl){const list=fList(id);if(!list)return;for(const f of fl)
  list.push({f,t,u:URL.createObjectURL(f)})}
  const box=$('#'+id+'-box');if(box)box.innerHTML=filesHTML(list,id)}
 /* the price answer the customer is ordering from («كمّل الطلب») */
-const qCard=q=>`<div class="card qcard">${ic('tag',22)}<span><b>${L(`تسعيرتك رقم #${esc(q.code)}`,`Your quote #${esc(q.code)}`)}</b><span class="sm">${L(`السطحة والفحص <b>${P(q.tow)}</b> ثابت.`,`Tow and inspection <b>${P(q.tow)}</b>, fixed.`)} ${L(`الإصلاح تقريباً من ${P(q.min)} إلى ${P(q.max)}.`,`Repair roughly ${P(q.min)} to ${P(q.max)}.`)}</span><span class="mute xs">${L('السعر النهائي يتحدد بعد الفحص، وما نبدأ إلا بموافقتك.','The final price is set after the inspection, and we start only with your OK.')}</span>${q.n?`<span class="mute xs">${L(`الصور والفيديو اللي أرسلتها (${q.n}) توصل للورشة مع الطلب.`,`Your ${q.n} photos and videos go to the workshop with the order.`)}</span>`:''}</span></div>`;
+const qCard=q=>`<div class="card qcard">${ic('tag',22)}<span><b>${L(`تسعيرتك رقم #${esc(q.code)}`,`Your quote #${esc(q.code)}`)}</b><span class="sm">${L(`السطحة والفحص <b>${P(q.tow)}</b> ثابت.`,`Tow and inspection <b>${P(q.tow)}</b>, fixed.`)} ${q.mob!=null?L(`أو فني يجيك يفحص <b>${P(q.mob)}</b>.`,`Or an inspector comes to you for <b>${P(q.mob)}</b>.`)+' ':''}${L(`الإصلاح تقريباً من ${P(q.min)} إلى ${P(q.max)}.`,`Repair roughly ${P(q.min)} to ${P(q.max)}.`)}</span><span class="mute xs">${L('السعر النهائي يتحدد بعد الفحص، وما نبدأ إلا بموافقتك.','The final price is set after the inspection, and we start only with your OK.')}</span>${q.n?`<span class="mute xs">${L(`الصور والفيديو اللي أرسلتها (${q.n}) توصل للورشة مع الطلب.`,`Your ${q.n} photos and videos go to the workshop with the order.`)}</span>`:''}</span></div>`;
+
+/* «فني يجيك يفحص»: a mobile inspector comes to the customer instead of a tow truck */
+const modeV=o=>{const m=o&&o.details&&o.details.mode;return Array.isArray(m)?m[0]:m};
+const isMob=o=>o&&o.type==='repair'&&modeV(o)==='mobile';
+const insList=()=>{const it=ITEMS.in5;if(!it)return [];return PROV.filter(p=>p.cat===it.cat&&p.prices&&p.prices.in5!=null).map(p=>({...p,price:provPrice(p,it)})).sort((a,b)=>rateOf(b)-rateOf(a)||a.price-b.price)};
+const rateOf=p=>p.cr?p.cr.a:(p.gr||0);
+/* only real ratings: our customers' stars, or a rating from elsewhere that the owner typed in with its source */
+const rateTxt=p=>[p.cr?L(`★ ${p.cr.a} · ${p.cr.n} تقييم من عملاء ضبّطها`,`★ ${p.cr.a} · ${p.cr.n} Dabbetha ratings`):'',p.gr?L(`★ ${p.gr}${p.gn?` · ${p.gn} تقييم`:''}${p.gs?` في ${esc(p.gs)}`:''}`,`★ ${p.gr}${p.gn?` · ${p.gn} ratings`:''}${p.gs?` on ${esc(p.gs)}`:''}`):''].filter(Boolean).join('<br>');
+const curIns=()=>{const l=insList();return l.find(x=>x.id===S.rep.ins)||null};
+const insPrice=()=>{if(S.rep.q&&S.rep.q.mob!=null)return S.rep.q.mob;const c=curIns();return c?c.price:(ITEMS.in5&&itemFrom(ITEMS.in5))||0};
+const insHTML=()=>{const l=insList(),q=S.rep.q;
+ if(!l.length)return `<p class="zline">${ic('search',18)}<span>${L(`فاحص من ضبّطها يجيك لين عندك، والفحص <b>${P(insPrice())}</b> ثابت.`,`A Dabbetha inspector comes to you. Inspection <b>${P(insPrice())}</b>, fixed.`)}</span></p>`;
+ if(!S.rep.ins||!l.find(x=>x.id===S.rep.ins))S.rep.ins=l[0].id;
+ return `<h3 class="sec">${L('اختر الفني','Choose your inspector')}</h3><div class="stack">${l.map(p=>{const on=S.rep.ins===p.id,t=rateTxt(p);return `<button class="opt${on?' sel':''}" data-a="rins" data-v="${esc(p.id)}" aria-pressed="${on}"><span class="opt-h"><b>${esc(p.name)}</b>${q&&q.mob!=null?'':`<span class="pr2">${P(p.price)}</span>`}</span>${t?`<span class="mute sm">${t}</span>`:''}</button>`}).join('')}</div>${q&&q.mob!=null?`<p class="mute xs" style="margin:6px 2px 0">${L(`الفحص المتنقل ${P(q.mob)} ثابت حسب تسعيرتك.`,`Mobile inspection ${P(q.mob)}, fixed by your quote.`)}</p>`:''}`};
+const modeOpts=()=>{const r=S.rep;if(r.q)return r.q.mob!=null?['tow','mobile']:[];return S.pre?['tow','self']:['tow','mobile','self']};
+const MODE={tow:[['السطحة تاخذها','We tow it'],['للورشة','To the workshop']],mobile:[['فني يجيك يفحص','Inspector comes to you'],['لين عندك','At your place']],self:[['أوصلها بنفسي','I drive it in'],['بدون سطحة','No tow']]};
+const modeHTML=()=>{const r=S.rep,o=modeOpts();if(o.length<2)return '';return `<h3 class="sec">${o.includes('mobile')?L('كيف نفحص السيارة؟','How should we check the car?'):L('كيف توصل السيارة للورشة؟','How does the car get there?')}</h3><div class="seg">${o.map(k=>`<button class="${r.mode===k?'sel':''}" data-a="rmode" data-v="${k}">${X(MODE[k][0])}<br><span class="xs">${X(MODE[k][1])}</span></button>`).join('')}</div>`};
 
 /* repair */
 const curFix=()=>S.pre&&FIX[S.pre.k]||null;
@@ -279,8 +297,8 @@ const paperHTML=()=>{const r=S.rep;return `<h3 class="sec">${L('نوع الور�
 const zone=()=>S.rep&&ZONES.find(z=>z.k===S.rep.zone);
 const curISS=()=>S.pre?((curFix()||{}).iss||ISS):(zone()?zone().iss.map(x=>x.n):[]);
 const zRange=()=>{const z=zone();if(!z||!z.iss.length)return null;const sel=S.rep.issues.length?S.rep.issues.map(i=>z.iss[i]):z.iss;return [Math.min(...sel.map(x=>x.r[0])),Math.max(...sel.map(x=>x.r[1]))]};
-const zLine=()=>{const z=zone();if(!z)return '';if(z.k==='idk')return `<p class="zline">${ic('search',18)}<span>${L(`نفحصها لك بالورشة بسعر ثابت ${P(INSPECT)}، ونقولك وش فيها قبل أي شغل.`,`We inspect it at the workshop for a fixed ${P(INSPECT)} and tell you what is wrong before any work.`)}</span></p>`;
- const r=zRange();return `<p class="zline">${ic('tag',18)}<span>${L(`الفحص ${P(INSPECT)} ثابت، والتصليح غالباً بين ${P(r[0])} و ${P(r[1])} (تقدير).`,`Inspection ${P(INSPECT)} fixed. Repairs usually cost ${P(r[0])} to ${P(r[1])} (estimate).`)} <span class="mute">${L('السعر النهائي يوصلك هنا بعد الفحص وقبل لا يبدأ الشغل.','The final price reaches you here after inspection, before work starts.')}</span></span></p>`};
+const zLine=()=>{const z=zone();if(!z)return '';const mb=S.rep.mode==='mobile',ip=mb?insPrice():INSPECT;if(z.k==='idk')return `<p class="zline">${ic('search',18)}<span>${mb?L(`الفني يفحصها لك عندك بسعر ثابت ${P(ip)}، ويقولك وش فيها قبل أي شغل.`,`The inspector checks it at your place for a fixed ${P(ip)} and tells you what is wrong before any work.`):L(`نفحصها لك بالورشة بسعر ثابت ${P(INSPECT)}، ونقولك وش فيها قبل أي شغل.`,`We inspect it at the workshop for a fixed ${P(INSPECT)} and tell you what is wrong before any work.`)}</span></p>`;
+ const r=zRange();return `<p class="zline">${ic('tag',18)}<span>${L(`الفحص ${P(ip)} ثابت، والتصليح غالباً بين ${P(r[0])} و ${P(r[1])} (تقدير).`,`Inspection ${P(ip)} fixed. Repairs usually cost ${P(r[0])} to ${P(r[1])} (estimate).`)} <span class="mute">${L('السعر النهائي يوصلك هنا بعد الفحص وقبل لا يبدأ الشغل.','The final price reaches you here after inspection, before work starts.')}</span></span></p>`};
 const zoneHTML=()=>{const r=S.rep,z=zone();return `<div class="zseg" role="group">${ZONES.map(x=>`<button class="${r.zone===x.k?'sel':''}" data-a="zone" data-v="${x.k}" aria-pressed="${r.zone===x.k}">${X(x.n)}</button>`).join('')}</div>
 ${z&&z.iss.length?`<div class="chips zchips">${z.iss.map((x,i)=>{const on=r.issues.includes(i);return `<span class="pc${on?' sel':''}"><button class="pcl" data-a="issue" data-v="${i}" aria-pressed="${on}">${X(x.n)}</button><button class="pcs" data-a="snd" data-v="${x.snd}" aria-label="${L('اسمع الصوت','Hear the sound')}">${ic('vol',18)}</button></span>`}).join('')}</div><p class="mute xs zhint">${ic('vol',14)} ${L('اضغط السماعة تسمع صوت تقريبي للتوضيح','Tap the speaker to hear a rough example')}</p>`:''}
 <div id="zl">${zLine()}</div><button class="lnk dhelp" data-a="dHelp">${ic('search',16)}${L('ما تعرف وش فيها؟ خلنا نساعدك تحددها','Not sure what it is? Let us help you find it')}</button>`};
@@ -296,7 +314,7 @@ const nearShop=()=>{if(!S.contact.area)return 0;let b=0;SHOPS.forEach((x,i)=>{if
 const footTxt=()=>repTotal()?P(repTotal()):S.rep.mode==='tow'&&!S.contact.area?L('اختر الحي','Pick district'):L('بعد الفحص','After check');
 const towLine=()=>{if(S.rep.q)return `<p class="zline">${ic('tow',18)}<span>${L(`السطحة والفحص <b>${P(S.rep.q.tow)}</b> ثابت حسب تسعيرتك.`,`Tow and inspection <b>${P(S.rep.q.tow)}</b>, fixed by your quote.`)}</span></p>`;const km=towKm(),t=TOWRATE[curTow()],sh=SHOPS[S.rep.shop];if(km==null)return `<p class="zline">${ic('pin',18)}<span>${L('اختر حيّك ونحسب لك سعر السطحة الثابت قبل لا تطلب.','Pick your district and we show the fixed tow price before you order.')}</span></p>`;
  return `<p class="zline">${ic('tow',18)}<span>${L(`من ${esc(S.contact.area)} لـ${X(sh.n)} حوالي ${km} كم. السطحة ذهاب وعودة <b>${P(towPrice(curTow()))}</b> ثابت.`,`From ${esc(S.contact.area)} to ${X(sh.n)}, about ${km} km. Tow both ways <b>${P(towPrice(curTow()))}</b>, fixed.`)} <span class="mute">${L(`${t.b} ر.س فتح + ${t.k} ر.س لكل كم.`,`${t.b} SAR base + ${t.k} SAR per km.`)}</span></span></p>`};
-const areaSel=()=>`<label class="lbl" for="tw-a">${L('السطحة تاخذها من حي','Pickup district')}</label><select id="tw-a" class="field"><option value="">${L('اختر الحي','Choose a district')}</option>${AREAS.map(a=>`<option value="${a[0]}"${areaAr(S.contact.area)===a[0]?' selected':''}>${X(a)}</option>`).join('')}</select>`;
+const areaSel=()=>`<label class="lbl" for="tw-a">${S.rep&&S.rep.mode==='mobile'?L('الفني يجيك في حي','Your district'):L('السطحة تاخذها من حي','Pickup district')}</label><select id="tw-a" class="field"><option value="">${L('اختر الحي','Choose a district')}</option>${AREAS.map(a=>`<option value="${a[0]}"${areaAr(S.contact.area)===a[0]?' selected':''}>${X(a)}</option>`).join('')}</select>`;
 /* pickup pin on the map, so the tow truck drives straight to the car */
 const locHTML=()=>{const l=S.rep&&S.rep.loc;return l?`<div class="card locok">${ic('pin',20)}<span><b>${L('حددت موقع الاستلام','Pickup spot set')}</b></span><button class="btn sm ghost" data-a="locOpen">${L('غيّره','Change')}</button></div>`
  :`<button class="btn ghost locbtn" data-a="locOpen">${ic('pin',18)}${L('حدد موقعي على الخريطة','Set my spot on the map')}</button><p class="mute xs" style="margin:6px 2px 0">${L('اختياري، بس يخلي السطحة توصلك على طول بدون اتصالات.','Optional, but the tow truck finds you without calling.')}</p>`};
@@ -319,8 +337,8 @@ async function locOpen(){const r=S.rep,g=GEO[areaAr(S.contact.area)],start=r.loc
  setTimeout(()=>LMAP&&LMAP.invalidateSize(),450);if(!r.loc)locHere(true)}
 const towsHTML=()=>{const t=curTow(),rc=recTow(),low=isLow();
  return TOW.map(o=>{const bad=low&&o.k==='flat';return `<button class="opt${t===o.k?' sel':''}" data-a="tow" data-v="${o.k}"><span class="opt-h"><b>${X(o.n)}</b>${o.k===rc?`<span class="badge">${L('ننصح فيه','Recommended')}</span>`:''}${o.extra?`<span class="tag">${L('خيار إضافي','Optional extra')}</span>`:''}<span class="pr2">${S.rep.q?L('ضمن التسعيرة','In your quote'):towPrice(o.k)!=null?P(towPrice(o.k)):L('حسب المسافة','By distance')}</span></span><span class="mute sm">${X(o.d)}</span>${bad?`<span class="warnline">${ic('alert',16)}${S.rep.ack?L('ما تناسب سيارتك، واخترتها على مسؤوليتك','Not suitable for your car, chosen at your own risk'):L('ما تناسب سيارتك لأنها منخفضة','Not suitable, your car sits low')}</span>`:''}</button>`}).join('')};
-const repTotal=()=>{if(S.rep.q)return S.rep.q.tow;const t=S.rep.mode==='tow'?(towPrice(curTow())||0):0;return t+(S.pre&&S.pre.p?S.pre.p:0)+(!S.pre&&S.rep.zone?INSPECT:0)};
-const repTotLabel=()=>S.rep.q?L('السطحة والفحص (ثابت)','Tow and inspection (fixed)'):!S.pre&&S.rep.zone?(S.rep.mode==='tow'?L('الفحص والسطحة (ثابت)','Inspection and tow (fixed)'):L('الفحص بالورشة (ثابت)','Workshop inspection (fixed)')):S.pre&&S.pre.p?(S.rep.mode==='tow'?L('الخدمة والسطحة (تقريبي)','Service and tow (estimate)'):L('الخدمة (تقريبي)','Service (estimate)')):S.rep.mode==='tow'?L('السطحة ذهاب وعودة','Tow, both ways'):L('الفحص في الورشة','Workshop check');
+const repTotal=()=>{if(S.rep.mode==='mobile')return insPrice();if(S.rep.q)return S.rep.q.tow;const t=S.rep.mode==='tow'?(towPrice(curTow())||0):0;return t+(S.pre&&S.pre.p?S.pre.p:0)+(!S.pre&&S.rep.zone?INSPECT:0)};
+const repTotLabel=()=>S.rep.mode==='mobile'?L('الفحص المتنقل (ثابت)','Mobile inspection (fixed)'):S.rep.q?L('السطحة والفحص (ثابت)','Tow and inspection (fixed)'):!S.pre&&S.rep.zone?(S.rep.mode==='tow'?L('الفحص والسطحة (ثابت)','Inspection and tow (fixed)'):L('الفحص بالورشة (ثابت)','Workshop inspection (fixed)')):S.pre&&S.pre.p?(S.rep.mode==='tow'?L('الخدمة والسطحة (تقريبي)','Service and tow (estimate)'):L('الخدمة (تقريبي)','Service (estimate)')):S.rep.mode==='tow'?L('السطحة ذهاب وعودة','Tow, both ways'):L('الفحص في الورشة','Workshop check');
 R.repair=()=>{if(!S.rep)S.rep=newRep();const r=S.rep,pre=S.pre;
 $('#s-repair').innerHTML=HD(pre?X(pre.n):L('طلب صيانة بالسطحة','Repair with pickup'))+`<div class="body">${carLine()}
 ${pre?`<div class="card carline" style="margin-top:10px">${ic(pre.i,26)}<span><span class="mute xs">${L('الخدمة','Service')}</span><b>${X(pre.n)}</b><span class="mute xs">${X(pre.d)}${pre.p?` · ${L('من ','From ')}${P(pre.p)}`:` · ${L('السعر بعد الفحص','Priced after inspection')}`}</span></span><button class="lnk" data-a="unpre">${L('شيلها','Remove')}</button></div>`:''}
@@ -332,17 +350,17 @@ ${pre&&curFix()&&curFix().parts.length?`<h3 class="sec">${curFix().q||curFix().p
 ${pre&&curFix()&&curFix().paper?paperHTML():''}
 <textarea id="note" class="field" rows="2" maxlength="300" placeholder="${L('اكتب لنا أكثر (اختياري)','Tell us more (optional)')}" aria-label="${L('ملاحظات','Notes')}" style="margin-top:12px">${esc(r.note)}</textarea>
 ${r.q?'':`<h3 class="sec">${L('صوّر المشكلة (اختياري)','Show us the problem (optional)')}</h3><p class="mute sm" style="margin:-4px 0 8px">${L('صورة أو فيديو قصير يوضّح العطل، ويوصل للورشة مع طلبك.','A photo or short video of the fault, sent to the workshop with your order.')}</p><div id="rf-box">${filesHTML(r.files,'rf')}</div>`}
-${r.q?'':`<h3 class="sec">${L('كيف توصل السيارة للورشة؟','How does the car get there?')}</h3>
-<div class="seg"><button class="${r.mode==='tow'?'sel':''}" data-a="rmode" data-v="tow">${L('السطحة تاخذها','We tow it')}<br><span class="xs">${L('من عنوانك','From your address')}</span></button><button class="${r.mode==='self'?'sel':''}" data-a="rmode" data-v="self">${L('أوصلها بنفسي','I drive it in')}<br><span class="xs">${L('بدون سطحة','No tow')}</span></button></div>`}
-${r.mode==='tow'?`<div style="margin-top:12px">${areaSel()}</div><div id="twl">${towLine()}</div><div id="locb">${locHTML()}</div>`:''}
+${modeHTML()}
+${r.mode==='tow'||r.mode==='mobile'?`<div style="margin-top:12px">${areaSel()}</div>${r.mode==='tow'?`<div id="twl">${towLine()}</div>`:''}<div id="locb">${locHTML()}</div>`:''}
+${r.mode==='mobile'?insHTML():''}
 ${r.mode==='tow'&&!hasCar()?`<h3 class="sec">${L('نوع السطحة','Tow truck type')}</h3><p class="note">${ic('info',18)}<span>${L('أضف مركبتك فوق، ونقترح لك نوع السطحة اللي يناسبها.','Add your car above and we will suggest the right tow truck.')}</span></p>`:''}
 ${r.mode==='tow'&&hasCar()?`<h3 class="sec">${L('نوع السطحة','Tow truck type')}</h3>
 <p class="mute sm" style="margin:-4px 0 10px">${L('اخترنا لك المناسب لسيارتك، وتقدر تغيّر.','We picked the right one for your car. You can change it.')}</p>
 <div id="tows" class="stack">${towsHTML()}</div>`:''}
 <h3 class="sec">${L('متى؟','When?')}</h3>
 <div id="rw">${whenHTML('rwhen','shop',r.wd,r.wh,false,false)}</div>
-<h3 class="sec">${L('الورشة','Workshop')}</h3>
-<div class="stack">${SHOPS.map((s,i)=>`<button class="opt${r.shop===i?' sel':''}" data-a="rpick" data-v="shop:${i}" aria-pressed="${r.shop===i}"><span class="opt-h"><b>${X(s.n)}</b>${i===nearShop()?`<span class="badge">${L('الأقرب لك','Closest')}</span>`:''}</span><span class="mute sm">${X(s.a)} · ${s.spec&&hasCar()?`${L('متخصصة في','Specialist in')} ${esc(X(brand(car()).n))}`:L('كل الماركات','All brands')}${s.r?` · ★ ${s.r}`:''}${S.contact.area?` · ${towKm(i)} ${L('كم','km')}`:''}</span></button>`).join('')}</div>
+${r.mode==='mobile'?'':`<h3 class="sec">${L('الورشة','Workshop')}</h3>
+<div class="stack">${SHOPS.map((s,i)=>`<button class="opt${r.shop===i?' sel':''}" data-a="rpick" data-v="shop:${i}" aria-pressed="${r.shop===i}"><span class="opt-h"><b>${X(s.n)}</b>${i===nearShop()?`<span class="badge">${L('الأقرب لك','Closest')}</span>`:''}</span><span class="mute sm">${X(s.a)} · ${s.spec&&hasCar()?`${L('متخصصة في','Specialist in')} ${esc(X(brand(car()).n))}`:L('كل الماركات','All brands')}${S.contact.area?` · ${towKm(i)} ${L('كم','km')}`:''}</span>${(()=>{const t=rateTxt({cr:s.cr,gr:s.r?+s.r:0,gn:s.gn,gs:s.gs});return t?`<span class="mute sm">${t}</span>`:''})()}</button>`).join('')}</div>`}
 <div class="card gets"><b>${L('وش يوصلك معنا','What you get')}</b>${GETS.map(g=>`<span>${ic('check',18)}${X(g)}</span>`).join('')}</div>
 </div><div class="foot"><span class="tot"><span class="mute xs" id="totl">${repTotLabel()}</span><b id="towp">${footTxt()}</b></span><button class="btn" style="flex:1" data-a="confirmRepair">${L('كمّل الطلب','Continue')}</button></div>`;
  const n=$('#note');n&&n.addEventListener('input',()=>{S.rep.note=n.value});
@@ -352,7 +370,7 @@ function repFoot(){const t=$('#towp');if(t)t.textContent=footTxt();const l=$('#t
 
 /* order detail */
 const stepBody=(o,i)=>{const smp=`<span class="samp">${L('صورة توضيحية (مثال)','Illustration (sample)')}</span>`;
- if(o.type!=='repair')return '';
+ if(o.type!=='repair')return '';if(isMob(o)&&(i===1||i===2||i===6))return '';
  if(i===1&&o.details.mode!=='self')return `<div class="road"><span class="trk">${ic('tow',26)}</span></div>${smp}`;
  if(i===2)return `<div class="ph">${[['من قدّام','Front'],['من ورا','Rear'],['اليمين','Right side'],['اليسار','Left side']].map(x=>`<figure>${ic('car',40)}<figcaption>${X(x)}</figcaption></figure>`).join('')}</div>${smp}`;
  if(i===3)return `<button class="vid${S.vid?' seen':''}" data-a="play" aria-label="${L('شغّل فيديو الفني','Play technician video')}">${VIDSVG}<span class="play"><span>${ic('play',26)}</span></span><span class="dur">0:42</span><span class="vbar"><i></i></span></button>${smp}`;
@@ -363,15 +381,17 @@ const stepBody=(o,i)=>{const smp=`<span class="samp">${L('صورة توضيحي�
  return ''};
 const qRange=o=>o.quote&&o.quote.max?`<p class="mute sm" style="margin-top:8px">${L(`التسعيرة التقريبية كانت من ${P(o.quote.min)} إلى ${P(o.quote.max)}.`,`The rough quote was ${P(o.quote.min)} to ${P(o.quote.max)}.`)}</p>`:'';
 /* payment steps: no payment gateway yet, Dabbetha marks them paid */
+const noMore=o=>isMob(o)?L('ما تدفع شي زيادة على الفحص','you pay nothing more than the inspection'):L('ما تدفع شي زيادة على السطحة والفحص','you pay nothing more than the tow and inspection');
 const payHTML=o=>{const p=o.pay;if(!p||o.cancelled)return '';const d=o.details||{};
- const rows=[p.first&&p.first.a?[d.service?L('الدفعة الأولى','First payment'):L('السطحة والفحص','Tow and inspection'),p.first]:null,p.fix&&p.fix.a!=null?[L('الإصلاح','Repair'),p.fix]:null].filter(Boolean);if(!rows.length)return '';
+ const rows=[p.first&&p.first.a?[d.service?L('الدفعة الأولى','First payment'):isMob(o)?L('الفحص المتنقل','Mobile inspection'):L('السطحة والفحص','Tow and inspection'),p.first]:null,p.fix&&p.fix.a!=null?[L('الإصلاح','Repair'),p.fix]:null].filter(Boolean);if(!rows.length)return '';
  return `<div class="card payc"><b class="sm">${L('الدفع','Payment')}</b>${rows.map(([n,x])=>`<div class="prow"><span><span>${n} · ${P(x.a)}</span><span class="${x.paid?'pok':'pwait'}">${x.paid?L('مدفوع','Paid'):L('بانتظار الدفع','Waiting for payment')}</span></span></div>`).join('')}</div>`};
 const priceHTML=o=>{
- if(o.adminPrice!=null)return `<div class="prow"><span class="ptot" style="border:0;padding:0"><b>${L('السعر النهائي من الورشة','Final price from the workshop')}</b><b>${P(o.adminPrice)}</b></span></div>${o.adminNote?`<p class="mute sm" style="margin-top:8px">${esc(o.adminNote)}</p>`:''}${qRange(o)}<p class="okline">${ic('shield',18)}<span>${L('هذا السعر النهائي، ما يزيد ريال. لو الفني لقى شي ثاني يرسل لك وأنت تقرر.','This is the final price and it will not go up. If anything else comes up, you decide.')}</span></p><p class="mute sm" style="margin-top:8px">${L('لو ما تبغى الإصلاح، نرجّع لك سيارتك وما تدفع شي زيادة على السطحة والفحص.','If you do not want the repair, we bring your car back and you pay nothing more than the tow and inspection.')}</p>`;
+ if(o.adminPrice!=null)return `<div class="prow"><span class="ptot" style="border:0;padding:0"><b>${L('السعر النهائي من الورشة','Final price from the workshop')}</b><b>${P(o.adminPrice)}</b></span></div>${o.adminNote?`<p class="mute sm" style="margin-top:8px">${esc(o.adminNote)}</p>`:''}${qRange(o)}<p class="okline">${ic('shield',18)}<span>${L('هذا السعر النهائي، ما يزيد ريال. لو الفني لقى شي ثاني يرسل لك وأنت تقرر.','This is the final price and it will not go up. If anything else comes up, you decide.')}</span></p><p class="mute sm" style="margin-top:8px">${isMob(o)?L(`لو ما تبغى الإصلاح، ${noMore(o)}.`,`If you do not want the repair, ${noMore(o)}.`):L(`لو ما تبغى الإصلاح، نرجّع لك سيارتك و${noMore(o)}.`,`If you do not want the repair, we bring your car back and ${noMore(o)}.`)}</p>`;
  return `<p class="mute sm">${L('الورشة بترسل لك السعر هنا بعد الفحص، وما يبدأ أي شغل قبل موافقتك.','The workshop sends the price here after the check. No work starts before you approve.')}</p>${o.estimate?`<p class="sm" style="margin-top:6px">${L('التقدير المبدئي','Early estimate')}: <b>${P(o.estimate)}</b></p>`:''}`};
 const trackFoot=o=>{
  if(o.cancelled)return `<button class="btn ghost" data-a="tab" data-v="orders">${L('رجوع لطلباتي','Back to my orders')}</button>`;
  if(o.type==='repair'&&o.step===4&&o.adminPrice!=null)return `<button class="btn" style="flex:2" data-a="approve">${L('وافق وادفع','Approve and pay')} · ${P(o.adminPrice)}</button><button class="btn ghost" style="flex:1" data-a="rejectAsk">${L('ما أبغى','No thanks')}</button>`;
+ if(isDone(o)&&o.rating)return `<p class="mute sm" style="flex:1;text-align:center;margin:0">${L(`قيّمت الخدمة ${'★'.repeat(o.rating.s)}`,`You rated it ${'★'.repeat(o.rating.s)}`)}</p>`;
  if(isDone(o))return `<button class="btn" style="flex:1" data-a="rate">${L('قيّم الخدمة','Rate the service')}</button>`;
  return `<button class="btn ghost" data-a="refresh">${ic('refresh',18)}${L('حدّث الحالة','Refresh status')}</button>`};
 /* photos and videos the workshop or Dabbetha added under each step */
@@ -379,11 +399,11 @@ const MG=(o,i)=>{const l=(o.media||[]).filter(m=>m.s===i);if(!l.length)return ''
  return `<div class="mg">${l.map(m=>{const u=API.mediaUrl(o.id,m,o.tk);return m.t==='video'?`<video src="${esc(u)}#t=0.1" controls playsinline preload="metadata"></video>`:`<button data-a="mview" data-v="${esc(u)}" aria-label="${L('كبّر الصورة','Open photo')}"><img src="${esc(u)}" loading="lazy" alt=""></button>`}).join('')}</div>`};
 R.track=()=>{const el=$('#s-track'),o=S.remote.find(x=>x.id===S.view);
  if(!o){el.innerHTML=HD(L('الطلب','Order'))+`<div class="body"><div class="empty"><i>${ic('refresh',30)}</i><p class="mute">${L('جاري التحميل…','Loading…')}</p></div></div>`;return}
- const steps=STEPS[o.type]||STEPS.service,d=o.details||{};
+ const steps=stepsOf(o),d=o.details||{};
  const lines=[d.car&&X(d.car),d.service&&X(d.service),d.tier&&X(d.tier),d.tow&&X(d.tow),d.shop&&X(d.shop),d.when&&X(d.when),d.issues&&X(d.issues)].filter(Boolean);
  el.innerHTML=HD(esc(X(o.title)),'#'+esc(o.code))+`<div class="body">
 <div class="card carline">${ic(o.type==='repair'?'tow':o.type==='part'?'box':o.type==='sub'?'repeat':'wrench',26)}<span>${lines.map((l,i)=>i?`<span class="mute xs">${esc(l)}</span>`:`<b>${esc(l)}</b>`).join('')}</span></div>
-${o.rejected&&!o.cancelled?`<div class="note" style="margin-top:12px">${ic('info',18)}<span>${L('ما وافقت على سعر الإصلاح، فبنرجّع لك سيارتك. ما عليك شي زيادة على السطحة والفحص.','You said no to the repair price, so we bring your car back. You pay nothing more than the tow and inspection.')}</span></div>`:''}${payHTML(o)}
+${o.rejected&&!o.cancelled?`<div class="note" style="margin-top:12px">${ic('info',18)}<span>${isMob(o)?L(`ما وافقت على سعر الإصلاح، و${noMore(o)}.`,`You said no to the repair price, and ${noMore(o)}.`):L(`ما وافقت على سعر الإصلاح، فبنرجّع لك سيارتك، و${noMore(o)}.`,`You said no to the repair price, so we bring your car back, and ${noMore(o)}.`)}</span></div>`:''}${payHTML(o)}
 ${o.cancelled?`<div class="note cx" style="margin-top:12px">${ic('alert',18)}<span>${L('انلغى هذا الطلب.','This order was cancelled.')}${o.adminNote?' '+esc(o.adminNote):''}</span></div>`:o.adminNote&&!(o.type==='repair'&&o.step===4)?`<div class="note" style="margin-top:12px">${ic('info',18)}<span><b>${L('رسالة من ضبّطها','Message from Dabbetha')}</b><br>${esc(o.adminNote)}</span></div>`:''}
 <ol class="tl">${steps.map((s,i)=>{const cls=i<o.step||(i===o.step&&isDone(o))?'done':i===o.step?'cur':'todo';const open=!o.cancelled&&i===o.step;return `<li class="st ${cls}"><span class="d">${cls==='done'?ic('check',14):''}</span><b>${X(s.t)}</b><p class="mute sm">${X(s.d)}</p>${open?`<div class="body2">${stepBody(o,i)}</div>`:''}${MG(o,i)}</li>`}).join('')}</ol>
 <p class="demo">${L('آخر تحديث','Last updated')}: ${new Date(o.updatedAt).toLocaleString(ar()?'ar-SA':'en-GB',{hour:'numeric',minute:'2-digit',day:'numeric',month:'short'})}</p>
@@ -616,7 +636,7 @@ async function submitCO(){const c=readCO(),terms=$('#co-t').checked,f=[];
  }catch(e){btn.classList.remove('busy');btn.textContent=L('أرسل الطلب','Send order');
   if(e.status===400&&e.fields&&e.fields.length){showErr(e.fields);return}
   toast(e.status===429?L('طلبات كثيرة، جرّب بعد دقيقة','Too many requests, try again in a minute'):L('ما قدرنا نرسل الطلب، تأكد من النت وجرّب مرة ثانية','Could not send, check your connection and try again'))}}
-let STAY=false;
+let STAY=false,RATE=0;
 function success(t,lines,o,stay){STAY=!!stay;openSheet(`<div class="okw"><svg class="okc" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"/><path d="M15 27l7 7 15-15"/></svg><h2>${t}</h2>${lines.map(l=>`<p class="mute">${l}</p>`).join('')}${o?`<p class="code">#${esc(o.code)}</p><p class="mute sm">${esc(X(o.title))}</p><p class="mute sm">${L('تتابع حالته من «طلباتي»، وبنتواصل معك على جوالك.','Follow it in “My orders”. We will contact you on your phone.')}</p>`:''}<button class="btn" data-a="okDone" style="margin-top:10px">${o?L('شوف طلبي','See my order'):L('تمام','Done')}</button></div>`);SUCC=o}
 let SUCC=null;
 /* once an order is sent, leave the order form for good: go to the order's page, and back from there lands on the home page, not the form */
@@ -781,21 +801,24 @@ const A={
  confirmRepair:()=>{const r=S.rep,n=$('#note');if(n)r.note=n.value.trim();if(!hasCar()){needCar(()=>{closeSheet();R.repair()});return}
   if(r.mode==='tow'&&isLow()&&curTow()==='flat'&&!r.ack){openSheet(ackHTML());return}
   if(r.wh==null){toast(L('اختر اليوم والساعة','Pick a day and time'));const w=$('#rw');w&&w.scrollIntoView({behavior:'smooth',block:'center'});return}
-  if(r.mode==='tow'&&!S.contact.area){toast(L('اختر الحي اللي تاخذ منه السطحة السيارة','Pick the pickup district'));const ta=$('#tw-a');ta&&ta.focus();return}
+  if((r.mode==='tow'||r.mode==='mobile')&&!S.contact.area){toast(r.mode==='mobile'?L('اختر حيّك عشان يجيك الفني','Pick your district for the inspector'):L('اختر الحي اللي تاخذ منه السطحة السيارة','Pick the pickup district'));const ta=$('#tw-a');ta&&ta.focus();return}
   if(!S.pre&&!r.zone&&!r.note&&!r.q){toast(L('اختر وين المشكلة، أو اختر «ما أدري»','Pick where the problem is, or choose Not sure'));return}
   const T=TOW.find(x=>x.k===curTow()),sh=SHOPS[r.shop],pre=S.pre;
-  const details={...carDetails(),mode:r.mode,shop:sh.n,when:repWhen()};
+  const mob=r.mode==='mobile',ip=mob&&curIns();
+  const details={...carDetails(),mode:r.mode,when:repWhen()};if(!mob)details.shop=sh.n;
+  if(ip){details.pid=[ip.id,ip.id];details.provider=[ip.name,ip.name]}
   if(pre)details.service=pre.n;
   const IS=curISS(),zn=!pre&&zone();if(r.issues.length)details.issues=both(()=>(zn?X(zn.n)+': ':'')+r.issues.map(i=>X(IS[i])).join(L('، ',', ')));
   else if(zn)details.issues=both(()=>zn.k==='idk'?L(`ما يدري، يبي فحص بالورشة (${INSPECT} ر.س)`,`Not sure, wants a workshop inspection (${INSPECT} SAR)`):X(zn.n));
   if(r.parts.length)details.parts=both(()=>partNames(r));
   if(pre&&curFix()&&curFix().paper)details.paper=PAPER[r.paper].n;
   if(r.note)details.note=[r.note,r.note];
-  if(r.mode==='tow'&&r.loc){const v=`${r.loc.lat},${r.loc.lng}`;details.loc=[v,v]}
+  if((r.mode==='tow'||mob)&&r.loc){const v=`${r.loc.lat},${r.loc.lng}`;details.loc=[v,v]}
   if(r.q){details.quote=[r.q.code,r.q.code];if(!details.issues)details.issues=both(()=>L(`حسب طلب التسعيرة #${r.q.code}`,`See price request #${r.q.code}`))}
-  if(r.mode==='tow')details.tow=both(()=>r.q?`${X(T.n)} · ${L('ضمن التسعيرة','In the quote')}`:`${X(T.n)} · ${towKm()} ${L('كم','km')} · ${P(towPrice(curTow()))}`);else details.tow=['أوصلها بنفسي','I drive it in'];
-  checkout({type:'repair',title:pre?pre.n:['صيانة بالسطحة','Repair with pickup'],estimate:repTotal()||null,towAck:r.mode==='tow'&&curTow()==='flat'&&isLow(),
-   summary:[cname(),r.mode==='tow'?X(T.n):L('توصلها بنفسك','You drive it in'),X(sh.n),X(repWhen())].concat(details.issues?[X(details.issues)]:[]).concat(r.parts.length?[partNames(r)]:[]).concat(details.paper?[X(details.paper)]:[]),details,
+  if(mob)details.tow=both(()=>ip?`${L('فني يجيك يفحص','Inspector comes to you')} · ${ip.name}`:L('فني يجيك يفحص','Inspector comes to you'));
+  else if(r.mode==='tow')details.tow=both(()=>r.q?`${X(T.n)} · ${L('ضمن التسعيرة','In the quote')}`:`${X(T.n)} · ${towKm()} ${L('كم','km')} · ${P(towPrice(curTow()))}`);else details.tow=['أوصلها بنفسي','I drive it in'];
+  checkout({type:'repair',title:pre?pre.n:mob?['فحص متنقل وصيانة','Mobile inspection and repair']:['صيانة بالسطحة','Repair with pickup'],estimate:repTotal()||null,towAck:r.mode==='tow'&&curTow()==='flat'&&isLow(),
+   summary:[cname(),mob?(ip?`${L('فني يجيك','Inspector')}: ${ip.name}`:L('فني يجيك يفحص','Inspector comes to you')):r.mode==='tow'?X(T.n):L('توصلها بنفسك','You drive it in'),mob?'':X(sh.n),X(repWhen())].concat(details.issues?[X(details.issues)]:[]).concat(r.parts.length?[partNames(r)]:[]).concat(details.paper?[X(details.paper)]:[]),details,
    files:r.files.slice(),quote:r.q?{id:r.q.id,k:r.q.k}:null,
    after:()=>{S.rep=newRep();S.pre=null}})},
  coTerms:(v,b)=>{const p=$('#co-pol');p.hidden=!p.hidden},
@@ -813,9 +836,12 @@ const A={
   try{const r=await API.approve(o.id,m.token);Object.assign(o,r.order);R.track();toast(L('وافقت على السعر، ونتواصل معك للدفع','Price approved, we will contact you about payment'))}
   catch(e){toast(L('ما قدرنا نعتمد السعر، حدّث الصفحة وجرّب','Could not approve, refresh and try again'));refreshOrders(true)}},
  play:(v,b)=>{if(b.classList.contains('playing'))return;b.classList.remove('seen');void b.offsetWidth;b.classList.add('playing');setTimeout(()=>{b.classList.remove('playing');b.classList.add('seen');S.vid=true;toast(L('هذا مثال لفيديو الفني','A sample of the technician video'))},RM.matches?300:4000)},
- rate:()=>openSheet(`<h2 style="text-align:center">${L('كيف كانت تجربتك؟','How was it?')}</h2><div class="stars">${[1,2,3,4,5].map(i=>`<button data-a="star" data-v="${i}" aria-label="${i}">${ic('star',30)}</button>`).join('')}</div><button class="btn" id="rateok" data-a="rateDone" disabled>${L('أرسل التقييم','Send rating')}</button>`),
- star:v=>{$$('.stars button').forEach((b,i)=>b.classList.toggle('on',i<+v));$('#rateok').disabled=false},
- rateDone:()=>{closeSheet();toast(L('شكراً على تقييمك','Thanks for rating'))},
+ rate:()=>{RATE=0;openSheet(`<h2 style="text-align:center">${L('كيف كانت تجربتك؟','How was it?')}</h2><div class="stars">${[1,2,3,4,5].map(i=>`<button data-a="star" data-v="${i}" aria-label="${i}">${ic('star',30)}</button>`).join('')}</div><button class="btn" id="rateok" data-a="rateDone" disabled>${L('أرسل التقييم','Send rating')}</button>`)},
+ star:v=>{RATE=+v;$$('.stars button').forEach((b,i)=>b.classList.toggle('on',i<+v));$('#rateok').disabled=false},
+ rateDone:async(v,b)=>{const o=S.remote.find(x=>x.id===S.view),m=S.mine.find(x=>x.id===S.view);if(!o||!m||!RATE)return;b.disabled=true;
+  try{const r=await API.rate(o.id,m.token,RATE);Object.assign(o,r.order);closeSheet();R.track();toast(L('شكراً على تقييمك','Thanks for rating'))}
+  catch(e){closeSheet();toast(e&&e.status===409?L('قيّمت هذا الطلب قبل','You already rated this order'):L('ما انرسل التقييم، جرّب مرة ثانية','Rating not sent, try again'));refreshOrders(true)}},
+ rins:v=>{S.rep.ins=v;R.repair()},
  tier:v=>{S.tier=+v;$$('#tiersL .tier').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on)});$('#ptot').textContent=P(partTotal())},
  inst:(v,b)=>{S.inst=v==='1';b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));$('#ptot').textContent=P(partTotal())},
  bookPart:()=>{if(!hasCar()){needCar(()=>{closeSheet();R.tiers()});return}const p=PT[S.part],t=curTier(),k=S.part,inst=S.inst;slotSheet(inst?L('موعد التركيب','Fitting time'):L('موعد التوصيل','Delivery time'),inst?L('الفني يجيب القطعة ويركّبها عند بيتك','The technician brings the part and fits it at home'):L('نوصّل لك القطعة لين البيت','We deliver the part to your home'),()=>{const tot=partTotal();
@@ -825,9 +851,9 @@ const A={
  swhen:v=>{const [g,x]=v.split(':');if(g==='day'){S.day=+x;S.time=null}else S.time=+x;$('#sw').innerHTML=whenHTML('swhen','home',S.day,S.time,false,false);const o=$('#slotok');if(o)o.disabled=S.time==null},
  slotOk:()=>{if(S.time==null)return;const f=PEND;PEND=null;f&&f()},
  okDone:()=>closeSheet(),
- rejectAsk:()=>{const o=S.remote.find(x=>x.id===S.view);if(!o)return;openSheet(`<h2>${L('متأكد ما تبغى الإصلاح؟','Sure you do not want the repair?')}</h2><p class="mute">${L('نرجّع لك سيارتك، وما تدفع شي زيادة على السطحة والفحص.','We bring your car back, and you pay nothing more than the tow and inspection.')}</p><div class="stack" style="margin-top:14px"><button class="btn" data-a="reject">${L('إيه، رجّعوا سيارتي','Yes, bring my car back')}</button><button class="btn ghost" data-a="okDone">${L('رجوع','Back')}</button></div>`)},
+ rejectAsk:()=>{const o=S.remote.find(x=>x.id===S.view);if(!o)return;const mb=isMob(o);openSheet(`<h2>${L('متأكد ما تبغى الإصلاح؟','Sure you do not want the repair?')}</h2><p class="mute">${mb?L(`ما نصلّح شي، و${noMore(o)}.`,`We do no repair, and ${noMore(o)}.`):L(`نرجّع لك سيارتك، و${noMore(o)}.`,`We bring your car back, and ${noMore(o)}.`)}</p><div class="stack" style="margin-top:14px"><button class="btn" data-a="reject">${mb?L('إيه، ما أبغى الإصلاح','Yes, no repair'):L('إيه، رجّعوا سيارتي','Yes, bring my car back')}</button><button class="btn ghost" data-a="okDone">${L('رجوع','Back')}</button></div>`)},
  reject:async(v,b)=>{const o=S.remote.find(x=>x.id===S.view),m=S.mine.find(x=>x.id===S.view);if(!o||!m)return;b.disabled=true;
-  try{const r=await API.reject(o.id,m.token);Object.assign(o,r.order);closeSheet();R.track();toast(L('تمام، بنرجّع لك سيارتك','OK, we will bring your car back'))}
+  try{const r=await API.reject(o.id,m.token);Object.assign(o,r.order);closeSheet();R.track();toast(isMob(o)?L('تمام، وصلنا ردك','OK, got it'):L('تمام، بنرجّع لك سيارتك','OK, we will bring your car back'))}
   catch(e){b.disabled=false;closeSheet();toast(L('ما قدرنا نرسل ردك، حدّث الصفحة وجرّب','Could not send, refresh and try again'));refreshOrders(true)}},
  fDel:v=>{const [id,i]=v.split(':'),list=fList(id);if(!list||!list[+i])return;URL.revokeObjectURL(list[+i].u);list.splice(+i,1);const box=$('#'+id+'-box');if(box)box.innerHTML=filesHTML(list,id)},
  quoteGo:v=>{const g=v==='diag'&&DG,sym=g&&g.s&&DSYM.find(x=>x.k===g.s),wh=g&&g.w&&DWHEN.find(x=>x.k===g.w);
@@ -904,7 +930,7 @@ document.addEventListener('input',e=>{if(e.target.id==='q-d'&&S.qt)S.qt.desc=e.t
 async function quoteOrder(id,k){try{const {quote:q}=await API.quote(id,k);
  if(q.ordered){toast(L('كمّلت الطلب من هذي التسعيرة قبل، تلقاه في «طلباتي»','You already ordered from this quote, see “My orders”'));return}
  if(!q.reply){toast(L('ما وصلك رد التسعيرة للحين، بنرسله لك على الواتساب','Your quote is not ready yet, we will send it on WhatsApp'));return}
- S.pre=null;S.rep=newRep();S.rep.q={id,k,code:q.code,tow:q.reply.tow,min:q.reply.min,max:q.reply.max,n:(q.media||[]).length};S.rep.note=String(q.desc||'').slice(0,300);go('repair')}
+ S.pre=null;S.rep=newRep();S.rep.q={id,k,code:q.code,tow:q.reply.tow,mob:q.reply.mob??null,min:q.reply.min,max:q.reply.max,n:(q.media||[]).length};S.rep.note=String(q.desc||'').slice(0,300);go('repair')}
  catch{toast(L('ما قدرنا نفتح التسعيرة، افتح الرابط مرة ثانية','Could not open the quote, open the link again'))}}
 document.addEventListener('change',e=>{if(e.target.id==='j-area'&&S.join)S.join.area=e.target.value;if(e.target.id==='ackc')$('#ackok').disabled=!e.target.checked});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();closeSheet();closeDrawer()}});

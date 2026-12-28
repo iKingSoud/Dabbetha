@@ -8,7 +8,7 @@ const A=v=>Array.isArray(v)?v[0]:(v||'');
 const [id,u]=(location.hash.slice(1)||'').split('.');
 let info=null,busy=false;
 const top=`<div class="top"><img src="wordmark.svg" alt="ضبّطها"><span class="mute sm">رفع صور وفيديو</span></div>`;
-function render(msg){const o=info.order,st=D.STEPS[o.type]||D.STEPS.service;
+function render(msg){const o=info.order,st=D.stepsOf({type:o.type,details:{mode:o.mode}});
  const wa=info.biz?`https://wa.me/${info.biz}?text=${encodeURIComponent(`هلا 👋 هذي صور وفيديو طلب ضبّطها رقم #${o.code}`)}`:'';
  $('#root').innerHTML=top+`<div class="card"><h1>طلب #${esc(o.code)}</h1><div class="mute sm">${esc(A(o.car))}</div><div class="mute sm">${esc(A(o.title))}</div>
  ${o.closed?'':`<div class="row sm"><span class="mute">الخطوة الحالية</span><b>${esc((st[o.step]||st[0]).t[0])}</b></div>`}</div>
