@@ -36,6 +36,7 @@ export async function notifyNewOrder(env, rec, origin) {
     `النوع: ${TYPE[rec.type] || rec.type}`,
     title && `الخدمة: ${title}`,
     rec.contact?.area && `الحي: ${rec.contact.area}`,
+    rec.quote && `من طلب التسعيرة #${rec.quote.code}`,
   ].filter(Boolean);
   await sendTelegram(env, info.join("\n") + `\n\nافتح الأدمن: ${origin}/admin`);
 }
@@ -43,3 +44,17 @@ export async function notifyNewOrder(env, rec, origin) {
 // Admin «جرّب الإشعار» button.
 export const telegramTest = (env) =>
   sendTelegram(env, "✅ تجربة من ضبّطها: الإشعارات شغّالة، وكل طلب جديد بيوصلك هنا.");
+
+// «اطلب تسعيرة»: a customer sent photos or videos for a price. No name or phone.
+export async function notifyNewQuote(env, q, origin) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const car = Array.isArray(q.car) ? q.car[0] : String(q.car || "");
+  const n = (q.media || []).length;
+  const info = [
+    "🎥 طلب تسعيرة جديد في ضبّطها",
+    `رقم الطلب: #${q.code}`,
+    car && `السيارة: ${car}`,
+    `الصور والفيديو: ${n}`,
+  ].filter(Boolean);
+  await sendTelegram(env, info.join("\n") + `\n\nرد عليه من «طلبات التسعيرة»: ${origin}/admin`);
+}

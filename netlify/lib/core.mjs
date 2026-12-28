@@ -34,15 +34,15 @@ export function normPhone(p) {
   return /^05\d{8}$/.test(s) ? s : null;
 }
 
-const clean = (v, max) => {
+export const clean = (v, max) => {
   if (typeof v !== "string") return "";
   return v.replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 };
-const pair = (v, max = 120) =>
+export const pair = (v, max = 120) =>
   Array.isArray(v) ? [clean(v[0], max), clean(v[1] ?? v[0], max)] : [clean(v, max), clean(v, max)];
 
-const hash = (t) => createHash("sha256").update(String(t)).digest("hex");
-const sameHash = (a, b) => {
+export const hash = (t) => createHash("sha256").update(String(t)).digest("hex");
+export const sameHash = (a, b) => {
   const x = Buffer.from(String(a)), y = Buffer.from(String(b));
   return x.length === y.length && timingSafeEqual(x, y);
 };
@@ -91,8 +91,9 @@ export function validateNew(body) {
 }
 
 // `after(rec)` runs once the order is saved (e.g. owner notification); its
-// errors never affect the order.
-export async function createOrder(store, body, ip = "", after = null) {
+// errors never affect the order. `prep(rec)` may change the record before it
+// is saved (e.g. link it to a price request).
+export async function createOrder(store, body, ip = "", after = null, prep = null) {
   const { errors, order } = validateNew(body);
   if (errors.length) return json({ error: "invalid", fields: errors }, 400);
   const id = randomBytes(12).toString("base64url");
@@ -116,6 +117,10 @@ export async function createOrder(store, body, ip = "", after = null) {
     media: [],
     ip: ip ? hash(ip).slice(0, 16) : "",
   };
+  if (prep) await prep(rec);
+  // Payment steps (no payment gateway yet: the owner marks them paid in admin).
+  // first: paid before the tow truck moves; fix: the repair, after the customer approves.
+  if (rec.type === "repair") rec.pay = { first: { a: rec.estimate, paid: false } };
   await store.setJSON(`o/${id}`, rec);
   if (after) { try { after(rec); } catch {} }
   return json({ order: forCustomer(rec), token }, 201);
@@ -134,17 +139,44 @@ export async function readMine(store, items) {
   return json({ orders: out });
 }
 
-// Customer approves the price on a repair order that waits for it (step 4).
-export async function approve(store, id, token) {
-  if (typeof id !== "string" || !/^[\w-]{10,40}$/.test(id)) return json({ error: "not_found" }, 404);
+// The customer's own order: by the token kept in their app, or by the
+// tracking key from the link we sent them (track.html).
+async function ownOrder(store, id, token, k) {
+  if (typeof id !== "string" || !/^[\w-]{10,40}$/.test(id)) return null;
   const o = await store.get(`o/${id}`, { type: "json" });
-  if (!o || !sameHash(o.tokenHash, hash(token || ""))) return json({ error: "not_found" }, 404);
-  if (o.type !== "repair" || o.step !== 4 || o.cancelled) return json({ error: "not_waiting" }, 409);
+  if (!o) return null;
+  if (typeof token === "string" && token && sameHash(o.tokenHash, hash(token))) return o;
+  if (typeof k === "string" && k && o.tk && sameHash(o.tk, k)) return o;
+  return null;
+}
+const waitingPrice = (o) => o.type === "repair" && o.step === 4 && !o.cancelled && o.adminPrice != null;
+
+// Customer approves the final price on a repair order that waits for it (step 4).
+export async function approve(store, id, token, k) {
+  const o = await ownOrder(store, id, token, k);
+  if (!o) return json({ error: "not_found" }, 404);
+  if (!waitingPrice(o)) return json({ error: "not_waiting" }, 409);
   const now = new Date().toISOString();
   o.step = 5;
   o.approvedAt = now;
   o.updatedAt = now;
+  o.pay = { ...(o.pay || {}), fix: { a: o.adminPrice, paid: false } };
   o.history.push({ step: 5, at: now, by: "customer" });
+  await store.setJSON(`o/${id}`, o);
+  return json({ order: forCustomer(o) });
+}
+
+// Customer says no to the final price: the car goes back (step 6), nothing more to pay.
+export async function reject(store, id, token, k) {
+  const o = await ownOrder(store, id, token, k);
+  if (!o) return json({ error: "not_found" }, 404);
+  if (!waitingPrice(o)) return json({ error: "not_waiting" }, 409);
+  const now = new Date().toISOString();
+  o.step = 6;
+  o.rejected = true;
+  o.rejectedAt = now;
+  o.updatedAt = now;
+  o.history.push({ step: 6, at: now, by: "customer", rejected: true });
   await store.setJSON(`o/${id}`, o);
   return json({ order: forCustomer(o) });
 }
@@ -191,6 +223,13 @@ export async function adminUpdate(store, id, body) {
     o.history.push({ step: o.step, at: now, by: "admin", cancelled: o.cancelled });
   }
   if (body && typeof body.adminNote === "string") o.adminNote = clean(body.adminNote, 400);
+  if (body && body.paid && typeof body.paid === "object") {
+    for (const w of ["first", "fix"]) {
+      if (typeof body.paid[w] !== "boolean" || !o.pay || !o.pay[w]) continue;
+      o.pay[w].paid = body.paid[w];
+      o.pay[w].at = body.paid[w] ? now : null;
+    }
+  }
   if (body && "adminPrice" in body) {
     const p = Number(body.adminPrice);
     o.adminPrice = body.adminPrice === null || body.adminPrice === "" || !Number.isFinite(p) ? null : Math.max(0, Math.min(Math.round(p), 1e6));

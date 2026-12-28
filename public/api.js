@@ -29,25 +29,49 @@ const mock={
   if(!c.name||c.name.trim().length<2)f.push('name');if(!/^05\d{8}$/.test(ph))f.push('phone');if(!c.area||c.area.trim().length<2)f.push('area');if(b.terms!==true)f.push('terms');
   if(f.length){const e=new Error('invalid');e.status=400;e.fields=f;throw e}
   const now=new Date().toISOString(),token=rnd(24);
+  const qt=b.quote&&mockQ.all().find(x=>x.id===b.quote.id&&x.qk===b.quote.k&&x.reply&&!x.orderId);
   const o={id:rnd(16),code:String(10000+Math.floor(Math.random()*90000)),type:b.type,title:b.title,details:b.details||{},estimate:b.estimate??null,contact:{name:c.name.trim(),phone:ph,area:c.area,address:c.address||''},towAck:!!b.towAck,step:0,cancelled:false,adminNote:'',adminPrice:null,approvedAt:null,history:[{step:0,at:now}],createdAt:now,updatedAt:now,_t:token,tk:rnd(24),uk:rnd(24),media:[]};
+  if(qt&&o.type==='repair'){o.quote={id:qt.id,code:qt.code,tow:qt.reply.tow,min:qt.reply.min,max:qt.reply.max};o.estimate=qt.reply.tow;o.media=qt.media.map(m=>({...m,s:0,by:'customer',src:'q-'+qt.id}));const qa=mockQ.all();qa.find(x=>x.id===qt.id).orderId=o.id;mockQ.save(qa)}
+  if(o.type==='repair')o.pay={first:{a:o.estimate,paid:false}};
   const a=this.all();a.unshift(o);this.save(a);
   return {order:strip(o),token};
  },
  mine(items){const a=this.all();return {orders:items.map(it=>a.find(o=>o.id===it.id&&o._t===it.token)).filter(Boolean).map(strip)}},
- approve(id,token){const a=this.all(),o=a.find(x=>x.id===id&&x._t===token);if(!o){const e=new Error('not_found');e.status=404;throw e}
-  if(o.type!=='repair'||o.step!==4||o.cancelled){const e=new Error('not_waiting');e.status=409;throw e}
-  const now=new Date().toISOString();o.step=5;o.approvedAt=now;o.updatedAt=now;o.history.push({step:5,at:now,by:'customer'});this.save(a);return {order:strip(o)}},
+ own(id,token,k){const a=this.all(),o=a.find(x=>x.id===id&&((token&&x._t===token)||(k&&x.tk===k)));if(!o){const e=new Error('not_found');e.status=404;throw e}
+  if(o.type!=='repair'||o.step!==4||o.cancelled||o.adminPrice==null){const e=new Error('not_waiting');e.status=409;throw e}return [a,o]},
+ approve(id,token,k){const [a,o]=this.own(id,token,k);
+  const now=new Date().toISOString();o.step=5;o.approvedAt=now;o.updatedAt=now;o.pay={...(o.pay||{}),fix:{a:o.adminPrice,paid:false}};o.history.push({step:5,at:now,by:'customer'});this.save(a);return {order:strip(o)}},
+ reject(id,token,k){const [a,o]=this.own(id,token,k);
+  const now=new Date().toISOString();o.step=6;o.rejected=true;o.rejectedAt=now;o.updatedAt=now;o.history.push({step:6,at:now,by:'customer',rejected:true});this.save(a);return {order:strip(o)}},
  list(){const a=this.all();let ch=0;a.forEach(o=>{if(!o.tk){o.tk=rnd(24);ch=1}if(!o.uk){o.uk=rnd(24);ch=1}if(!o.media){o.media=[];ch=1}});if(ch)this.save(a);return {orders:a.map(({_t,...o})=>({...o,media:(o.media||[]).map(m=>this.urls[m.k]?{...m,url:this.urls[m.k]}:m)}))}},
- track(id,k){const o=this.all().find(x=>x.id===id&&x.tk===k);if(!o){const e=new Error('not_found');e.status=404;throw e}const d=o.details||{};return {order:{id:o.id,code:o.code,type:o.type,title:o.title,step:o.step,cancelled:o.cancelled,adminNote:o.adminNote,adminPrice:o.type==='repair'&&o.step===4?o.adminPrice:null,createdAt:o.createdAt,updatedAt:o.updatedAt,details:{car:d.car,service:d.service,shop:d.shop,when:d.when},media:(o.media||[]).map(m=>({k:m.k,s:m.s,t:m.t,at:m.at,url:this.urls[m.k]}))}}},
- up(id,u){const o=this.all().find(x=>x.id===id&&x.uk===u);if(!o){const e=new Error('not_found');e.status=404;throw e}const last=(STEPCOUNT[o.type]||5)-1;return {order:{code:o.code,type:o.type,title:o.title,step:o.step,closed:!!o.cancelled||o.step>=last,car:(o.details||{}).car,mine:(o.media||[]).filter(m=>m.by==='shop').map(m=>({k:m.k,t:m.t,at:m.at,url:this.urls[m.k]}))},biz:LS.get('dab_biz_preview','')}},
+ track(id,k){const o=this.all().find(x=>x.id===id&&x.tk===k);if(!o){const e=new Error('not_found');e.status=404;throw e}const d=o.details||{};return {order:{id:o.id,code:o.code,type:o.type,title:o.title,step:o.step,cancelled:o.cancelled,adminNote:o.adminNote,adminPrice:o.type==='repair'&&o.step===4?o.adminPrice:null,rejected:!!o.rejected,pay:o.pay||null,quote:o.quote?{code:o.quote.code,min:o.quote.min,max:o.quote.max}:null,createdAt:o.createdAt,updatedAt:o.updatedAt,details:{car:d.car,service:d.service,shop:d.shop,when:d.when},media:(o.media||[]).map(m=>({k:m.k,s:m.s,t:m.t,at:m.at,url:this.urls[m.k]}))}}},
+ up(id,u){const o=this.all().find(x=>x.id===id&&x.uk===u);if(!o){const e=new Error('not_found');e.status=404;throw e}const last=(STEPCOUNT[o.type]||5)-1;return {order:{code:o.code,type:o.type,title:o.title,step:o.step,closed:!!o.cancelled||o.step>=last,car:(o.details||{}).car,mine:(o.media||[]).filter(m=>m.by==='shop').map(m=>({k:m.k,t:m.t,at:m.at,url:this.urls[m.k]})),cust:(o.media||[]).filter(m=>m.by==='customer').map(m=>({k:m.k,t:m.t,at:m.at,url:this.urls[m.k]}))},biz:LS.get('dab_biz_preview','')}},
  update(id,p){const a=this.all(),o=a.find(x=>x.id===id);if(!o){const e=new Error('not_found');e.status=404;throw e}const now=new Date().toISOString();
   if(Number.isInteger(p.step)){const s=Math.max(0,Math.min(p.step,(STEPCOUNT[o.type]||5)-1));if(s!==o.step){o.step=s;o.history.push({step:s,at:now,by:'admin'})}}
   if(typeof p.cancelled==='boolean')o.cancelled=p.cancelled;
   if(typeof p.adminNote==='string')o.adminNote=p.adminNote.slice(0,400);
   if('adminPrice' in p){const n=Number(p.adminPrice);o.adminPrice=p.adminPrice===null||p.adminPrice===''||!isFinite(n)?null:Math.round(n)}
+  if(p.paid&&o.pay)['first','fix'].forEach(w=>{if(typeof p.paid[w]==='boolean'&&o.pay[w]){o.pay[w].paid=p.paid[w];o.pay[w].at=p.paid[w]?now:null}});
   o.updatedAt=now;this.save(a);const {_t,...s}=o;return {order:s}},
  del(id){this.save(this.all().filter(o=>o.id!==id));return {ok:true}},
  delMedia(id,k){const a=this.all(),o=a.find(x=>x.id===id);if(o)o.media=(o.media||[]).filter(m=>m.k!==k);this.save(a);return {ok:true}}
+};
+/* preview backend for «اطلب تسعيرة» */
+const mockQ={
+ all(){return LS.get('dab_quotes_preview',[])}, save(a){LS.set('dab_quotes_preview',a)},
+ err(s,m){const e=new Error(m);e.status=s;return e},
+ find(id,k){const q=this.all().find(x=>x.id===id&&x.qk===k);if(!q)throw this.err(404,'not_found');return q},
+ view(q){return {id:q.id,code:q.code,car:q.car,desc:q.desc,note:q.note||'',done:!!q.done,media:q.media.map(m=>({k:m.k,t:m.t,at:m.at,url:mock.urls[m.k]})),reply:q.reply||null,ordered:!!q.orderId,createdAt:q.createdAt,updatedAt:q.updatedAt}},
+ create(b){const ph=String(b.phone||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-()+]/g,'').replace(/^00966|^966/,'0').replace(/^5(\d{8})$/,'05$1');const f=[];const car=Array.isArray(b.car)?b.car:[b.car,b.car];if(!car[0]||String(car[0]).trim().length<2)f.push('car');if(!/^05\d{8}$/.test(ph))f.push('phone');if(f.length){const e=this.err(400,'invalid');e.fields=f;throw e}
+  const now=new Date().toISOString(),q={id:rnd(16),code:String(10000+Math.floor(Math.random()*90000)),qk:rnd(24),car,desc:String(b.desc||'').slice(0,600),note:String(b.note||'').slice(0,300),phone:ph,media:[],done:false,reply:null,orderId:null,createdAt:now,updatedAt:now};
+  const a=this.all();a.unshift(q);this.save(a);return {id:q.id,qk:q.qk,code:q.code}},
+ add(id,k){return (blob,type)=>{const a=this.all(),q=a.find(x=>x.id===id&&x.qk===k);if(!q)throw this.err(404,'not_found');if(q.done)throw this.err(410,'closed');if(q.media.length>=5)throw this.err(409,'too_many');
+  const m={k:rnd(12),s:0,t:type.startsWith('video')?'video':'image',ct:type,sz:blob.size,at:new Date().toISOString(),by:'customer'};q.media.push(m);this.save(a);mock.urls[m.k]=URL.createObjectURL(blob);return {media:m}}},
+ send(id,k){const a=this.all(),q=a.find(x=>x.id===id&&x.qk===k);if(!q)throw this.err(404,'not_found');if(!q.desc&&!q.media.length)throw this.err(400,'empty');q.done=true;q.updatedAt=new Date().toISOString();this.save(a);return {quote:this.view(q)}},
+ get(id,k){return {quote:this.view(this.find(id,k))}},
+ list(){return {quotes:this.all().map(q=>({...q,media:q.media.map(m=>mock.urls[m.k]?{...m,url:mock.urls[m.k]}:m)}))}},
+ reply(id,r){const a=this.all(),q=a.find(x=>x.id===id);if(!q)throw this.err(404,'not_found');if(r===null)q.reply=null;else{const n=v=>v===''||v==null||!isFinite(+v)||+v<0?null:Math.round(+v);const tow=n(r.tow),min=n(r.min),max=n(r.max);if(tow===null){const e=this.err(400,'invalid');e.fields=['tow'];throw e}if(min===null||max===null||min>max){const e=this.err(400,'invalid');e.fields=['range'];throw e}q.reply={tow,min,max,note:String(r.note||'').slice(0,400),at:new Date().toISOString()}}q.updatedAt=new Date().toISOString();this.save(a);return {quote:q}},
+ del(id){this.save(this.all().filter(q=>q.id!==id));return {ok:true}}
 };
 function strip(o){const {_t,uk,contact,...r}=o;return {...r,contact:{name:contact.name}}}
 
@@ -69,12 +93,13 @@ async function upload(url,headers,file,onp,mockAdd){const {blob,type}=await prep
  if(!/^(image|video)\//.test(type)){const e=new Error('bad_type');e.status=415;throw e}
  if(blob.size>MAXB){const e=new Error('too_large');e.status=413;throw e}
  if(mockAdd)return mockAdd(blob,type);return sendFile(url,headers,blob,type,onp)}
+const quoteMediaUrl=(id,m,k)=>m.url||mock.urls[m.k]||`${BASE}/api/quotes/${encodeURIComponent(id)}/m/${encodeURIComponent(m.k)}?k=${encodeURIComponent(k||'')}`;
 const mediaUrl=(id,m,k)=>m.url||`${BASE}/api/track/${encodeURIComponent(id)}/m/${encodeURIComponent(m.k)}?k=${encodeURIComponent(k||'')}`;
 const mockMedia=(id,step,by)=>(blob,type)=>{const a=mock.all(),o=a.find(x=>x.id===id);if(!o){const e=new Error('not_found');e.status=404;throw e}
  o.media=o.media||[];const m={k:rnd(12),s:Number.isInteger(step)?step:o.step,t:type.startsWith('video')?'video':'image',ct:type,sz:blob.size,at:new Date().toISOString(),by};o.media.push(m);mock.save(a);mock.urls[m.k]=URL.createObjectURL(blob);return {media:m}};
 
 const API={
- mode:'preview', adminReady:false, base:BASE, mediaUrl, MAXB,
+ mode:'preview', adminReady:false, base:BASE, mediaUrl, quoteMediaUrl, MAXB,
  async init(){
   try{
    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),3000);
@@ -86,7 +111,15 @@ const API={
  live(){return this.mode==='live'},
  async create(b){return this.live()?call('POST','/api/orders',b):mock.create(b)},
  async mine(items){if(!items.length)return {orders:[]};return this.live()?call('POST','/api/orders/mine',{items}):mock.mine(items)},
- async approve(id,token){return this.live()?call('POST',`/api/orders/${encodeURIComponent(id)}/approve`,{token}):mock.approve(id,token)},
+ async approve(id,token,k){return this.live()?call('POST',`/api/orders/${encodeURIComponent(id)}/approve`,token?{token}:{k}):mock.approve(id,token,k)},
+ async reject(id,token,k){return this.live()?call('POST',`/api/orders/${encodeURIComponent(id)}/reject`,token?{token}:{k}):mock.reject(id,token,k)},
+ /* the customer's photos or videos on their own order (until the price is set) */
+ async orderFile(id,token,file,onp){return upload(`/api/orders/${encodeURIComponent(id)}/media`,{'x-order-token':token},file,onp,this.live()?null:mockMedia(id,0,'customer'))},
+ /* «اطلب تسعيرة» */
+ async quoteCreate(b){return this.live()?call('POST','/api/quotes',b):mockQ.create(b)},
+ async quoteFile(id,k,file,onp){return upload(`/api/quotes/${encodeURIComponent(id)}/media?k=${encodeURIComponent(k)}`,{},file,onp,this.live()?null:mockQ.add(id,k))},
+ async quoteSend(id,k){return this.live()?call('POST',`/api/quotes/${encodeURIComponent(id)}/send?k=${encodeURIComponent(k)}`,{}):mockQ.send(id,k)},
+ async quote(id,k){return this.live()?call('GET',`/api/quotes/${encodeURIComponent(id)}?k=${encodeURIComponent(k)}`):mockQ.get(id,k)},
  async providers(){if(this.live())return call('GET','/api/providers');return {providers:LS.get('dab_providers',[]).filter(p=>p.active).map(({phone,cp,...p})=>p)}},
  async track(id,k){return this.live()?call('GET',`/api/track/${encodeURIComponent(id)}?k=${encodeURIComponent(k)}`):mock.track(id,k)},
  async up(id,u){return this.live()?call('GET',`/api/up/${encodeURIComponent(id)}?u=${encodeURIComponent(u)}`):mock.up(id,u)},
@@ -108,6 +141,9 @@ const API={
   async saveTows(key,tows){if(API.live())return call('PUT','/api/admin/tows',{tows},{'x-admin-key':key});const l=tows.filter(t=>t.name).map(t=>({...t,id:t.id||rnd(8)}));LS.set('dab_tows_preview',l);return {tows:l}},
   async upload(key,id,step,file,onp){return upload(`/api/admin/orders/${encodeURIComponent(id)}/media?s=${step}`,{'x-admin-key':key},file,onp,API.live()?null:mockMedia(id,step,'admin'))},
   async delMedia(key,id,k){return API.live()?call('DELETE',`/api/admin/orders/${encodeURIComponent(id)}/media/${encodeURIComponent(k)}`,null,{'x-admin-key':key}):mock.delMedia(id,k)},
+  async quotes(key){return API.live()?call('GET','/api/admin/quotes',null,{'x-admin-key':key}):mockQ.list()},
+  async replyQuote(key,id,reply){return API.live()?call('PATCH',`/api/admin/quotes/${encodeURIComponent(id)}`,{reply},{'x-admin-key':key}):mockQ.reply(id,reply)},
+  async delQuote(key,id){return API.live()?call('DELETE',`/api/admin/quotes/${encodeURIComponent(id)}`,null,{'x-admin-key':key}):mockQ.del(id)},
   async joins(key){return API.live()?call('GET','/api/admin/joins',null,{'x-admin-key':key}):{joins:LS.get('dab_joins_preview',[])}},
   async delJoin(key,id){if(API.live())return call('DELETE',`/api/admin/joins/${encodeURIComponent(id)}`,null,{'x-admin-key':key});LS.set('dab_joins_preview',LS.get('dab_joins_preview',[]).filter(j=>j.id!==id));return {ok:true}},
   async biz(key){return API.live()?call('GET','/api/admin/biz',null,{'x-admin-key':key}):{wa:LS.get('dab_biz_preview','')}},

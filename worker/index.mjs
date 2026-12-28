@@ -2,14 +2,15 @@
 // same API as the Netlify functions, with orders kept in D1 (binding DB) and
 // the admin password in the ADMIN_PASSWORD secret.
 import {
-  json, useEnv, readBody, createOrder, readMine, approve, adminConfigured,
+  json, useEnv, readBody, createOrder, readMine, approve, reject, adminConfigured,
   checkAdmin, adminList, adminUpdate, adminDelete, getShops, setShops,
   getProvidersAdmin, setProviders, getProvidersPublic, getSite, setCatalog, setAreas, getWorkshopsAdmin, setWorkshops, getTows, setTows,
   createJoin, adminJoins, adminDeleteJoin,
 } from "../netlify/lib/core.mjs";
 import { d1Store } from "./d1-store.mjs";
-import { notifyNewOrder, telegramTest } from "./notify.mjs";
-import { track, serveMedia, adminUpload, adminDeleteMedia, deleteAllMedia, upInfo, upPost, getBiz, setBiz } from "./media.mjs";
+import { notifyNewOrder, notifyNewQuote, telegramTest } from "./notify.mjs";
+import { track, serveMedia, adminUpload, adminDeleteMedia, deleteAllMedia, upInfo, upPost, getBiz, setBiz, customerUpload } from "./media.mjs";
+import { createQuote, quoteUpload, quoteSend, quoteGet, quoteMedia, adminQuotes, adminReplyQuote, adminDeleteQuote, quoteLink } from "./quotes.mjs";
 
 const admin = (fn) => async (req, env, m) => {
   const auth = checkAdmin(req);
@@ -31,16 +32,45 @@ const ROUTES = [
   [/^\/api\/orders$/, ["POST"], "RL_ORDERS", async (req, env, m, ctx) => {
     const b = await body(req); if (!b) return bad();
     const origin = new URL(req.url).origin;
-    return createOrder(store(env), b, req.headers.get("cf-connecting-ip") || "",
-      (rec) => ctx?.waitUntil(notifyNewOrder(env, rec, origin)));
+    // An order made from an answered price request («كمّل الطلب») carries its link.
+    const link = b.quote ? await quoteLink(store(env), b.quote) : null;
+    const res = await createOrder(store(env), b, req.headers.get("cf-connecting-ip") || "",
+      (rec) => ctx?.waitUntil(notifyNewOrder(env, rec, origin)), link && link.prep);
+    if (link && res.status === 201) { try { await link.done((await res.clone().json()).order); } catch (e) { console.error("quote link", e); } }
+    return res;
   }],
+  // Customer photos or videos of the problem on their own order.
+  [/^\/api\/orders\/([\w-]+)\/media$/, ["POST"], "RL_UPLOAD", async (req, env, m) => customerUpload(store(env), env.MEDIA, req, m[1])],
+  [/^\/api\/orders\/([\w-]+)\/reject$/, ["POST"], "RL_APPROVE", async (req, env, m) => {
+    const b = await body(req, 2000); if (!b) return bad();
+    return reject(store(env), m[1], b.token, b.k);
+  }],
+  // «اطلب تسعيرة»
+  [/^\/api\/quotes$/, ["POST"], "RL_ORDERS", async (req, env) => {
+    const b = await body(req, 4000); if (!b) return bad();
+    return createQuote(store(env), b, req.headers.get("cf-connecting-ip") || "");
+  }],
+  [/^\/api\/quotes\/([\w-]+)$/, ["GET"], "RL_ORDERS", async (req, env, m) => quoteGet(store(env), m[1], q(req, "k"))],
+  [/^\/api\/quotes\/([\w-]+)\/media$/, ["POST"], "RL_UPLOAD", async (req, env, m) => quoteUpload(store(env), env.MEDIA, req, m[1], q(req, "k"))],
+  [/^\/api\/quotes\/([\w-]+)\/send$/, ["POST"], "RL_ORDERS", async (req, env, m, ctx) => {
+    const origin = new URL(req.url).origin;
+    return quoteSend(store(env), m[1], q(req, "k"), (qt) => ctx?.waitUntil(notifyNewQuote(env, qt, origin)));
+  }],
+  [/^\/api\/quotes\/([\w-]+)\/m\/([\w-]+)$/, ["GET", "HEAD"], "RL_MEDIA", async (req, env, m) =>
+    quoteMedia(store(env), env.MEDIA, req, m[1], m[2], q(req, "k"))],
+  [/^\/api\/admin\/quotes$/, ["GET"], "RL_ADMIN", admin(async (req, env) => adminQuotes(store(env)))],
+  [/^\/api\/admin\/quotes\/([\w-]+)$/, ["PATCH", "DELETE"], "RL_ADMIN", admin(async (req, env, m) => {
+    if (req.method === "DELETE") return adminDeleteQuote(store(env), env.MEDIA, m[1]);
+    const b = await body(req, 3000); if (!b) return bad();
+    return adminReplyQuote(store(env), m[1], b);
+  })],
   [/^\/api\/orders\/mine$/, ["POST"], "RL_ORDERS", async (req, env) => {
     const b = await body(req); if (!b) return bad();
     return readMine(store(env), b.items);
   }],
   [/^\/api\/orders\/([\w-]+)\/approve$/, ["POST"], "RL_APPROVE", async (req, env, m) => {
     const b = await body(req, 2000); if (!b) return bad();
-    return approve(store(env), m[1], b.token);
+    return approve(store(env), m[1], b.token, b.k);
   }],
   [/^\/api\/admin\/orders$/, ["GET"], "RL_ADMIN", admin(async (req, env) => adminList(store(env)))],
   [/^\/api\/admin\/orders\/([\w-]+)$/, ["PATCH", "DELETE"], "RL_ADMIN", admin(async (req, env, m) => {
@@ -126,7 +156,7 @@ export default {
       if (!o || !APP_ORIGINS.includes(o)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: {
         "access-control-allow-origin": o, "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE",
-        "access-control-allow-headers": "content-type, x-admin-key, range", "access-control-max-age": "86400", vary: "origin" } });
+        "access-control-allow-headers": "content-type, x-admin-key, x-order-token, range", "access-control-max-age": "86400", vary: "origin" } });
     }
     return withCors(req, await route(req, env, url, ctx));
   },

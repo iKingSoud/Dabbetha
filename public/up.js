@@ -12,6 +12,7 @@ function render(msg){const o=info.order,st=D.STEPS[o.type]||D.STEPS.service;
  const wa=info.biz?`https://wa.me/${info.biz}?text=${encodeURIComponent(`هلا 👋 هذي صور وفيديو طلب ضبّطها رقم #${o.code}`)}`:'';
  $('#root').innerHTML=top+`<div class="card"><h1>طلب #${esc(o.code)}</h1><div class="mute sm">${esc(A(o.car))}</div><div class="mute sm">${esc(A(o.title))}</div>
  ${o.closed?'':`<div class="row sm"><span class="mute">الخطوة الحالية</span><b>${esc((st[o.step]||st[0]).t[0])}</b></div>`}</div>
+ ${o.cust&&o.cust.length?`<div class="card" style="margin-top:12px"><b class="sm">صور وفيديو العميل للمشكلة (${o.cust.length})</b><div class="mg">${o.cust.map(m=>{const s=API.mediaUrl(id,m,u);return m.t==='video'?`<video src="${esc(s)}#t=0.1" controls playsinline preload="metadata"></video>`:`<a href="${esc(s)}" target="_blank" rel="noopener"><img src="${esc(s)}" loading="lazy" alt=""></a>`}).join('')}</div></div>`:''}
  ${o.closed?`<div class="card empty" style="margin-top:12px"><b>انقفل الرابط</b><p class="mute sm">الطلب خلص أو انلغى، فما يحتاج ترفع شيء.</p></div>`:`
  <label class="btn" id="pick"><input type="file" id="f" accept="image/*,video/*" multiple hidden ${busy?'disabled':''}>${busy?'جاري الرفع…':'📸 صوّر أو اختر صور وفيديو'}</label>
  <p class="mute xs">الفيديو لحد ${Math.round(API.MAXB/1e6)} ميقا تقريباً (يعني 20 إلى 30 ثانية). الصور تصغر لحالها.</p>

@@ -7,5 +7,7 @@ Disallow: /track
 Disallow: /track.html
 Disallow: /up
 Disallow: /up.html
+Disallow: /quote
+Disallow: /quote.html
 
 Sitemap: https://dabbetha.com/sitemap.xml

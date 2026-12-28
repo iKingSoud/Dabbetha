@@ -2,7 +2,7 @@
 // Order records live in D1 (via the kv store); the files live in Workers KV
 // (binding MEDIA), one value per file, up to MAX_BYTES each.
 import { randomBytes } from "node:crypto";
-import { json, STEPS, waNumber } from "../netlify/lib/core.mjs";
+import { json, STEPS, waNumber, hash, sameHash } from "../netlify/lib/core.mjs";
 
 export const MAX_BYTES = 25_000_000; // KV allows 25 MiB per value
 const MAX_FILES = 40;
@@ -11,6 +11,7 @@ const TYPES = {
   "video/mp4": "video", "video/quicktime": "video", "video/webm": "video", "video/3gpp": "video",
 };
 const ID = /^[\w-]{10,40}$/, KEY = /^[\w-]{16,40}$/, MK = /^[\w-]{8,24}$/;
+export const MAX_CUSTOMER_FILES = 5;
 const rnd = (n) => randomBytes(n).toString("base64url");
 const eq = (a, b) => typeof a === "string" && typeof b === "string" && a.length === b.length &&
   [...a].reduce((x, c, i) => x | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
@@ -38,6 +39,7 @@ function trackView(o) {
   return {
     id: o.id, code: o.code, type: o.type, title: o.title, step: o.step, cancelled: !!o.cancelled,
     adminNote: o.adminNote || "", adminPrice: o.type === "repair" && o.step === 4 ? o.adminPrice : null,
+    rejected: !!o.rejected, pay: o.pay || null, quote: o.quote ? { code: o.quote.code, min: o.quote.min, max: o.quote.max } : null,
     createdAt: o.createdAt, updatedAt: o.updatedAt,
     details: { car: pick(d.car), service: pick(d.service), shop: pick(d.shop), when: pick(d.when) },
     media: (o.media || []).map(({ k, s, t, at }) => ({ k, s, t, at })),
@@ -51,17 +53,12 @@ export async function track(store, id, k) {
   return json({ order: trackView(o) });
 }
 
-// GET /api/track/<id>/m/<mk>?k=<tk>  (tk, or uk for the workshop page). Supports Range for video.
-export async function serveMedia(store, kv, req, id, mk, k) {
-  const o = await load(store, id);
-  if (!o || !MK.test(mk) || !((o.tk && eq(o.tk, k || "")) || (o.uk && eq(o.uk, k || ""))))
-    return new Response("not found", { status: 404 });
-  const meta = (o.media || []).find((m) => m.k === mk);
-  if (!meta) return new Response("not found", { status: 404 });
-  const buf = kv && (await kv.get(`m/${id}/${mk}`, { type: "arrayBuffer" }));
+// Sends a stored file, with Range support so videos play on phones.
+export async function sendFile(kv, req, kvKey, ct) {
+  const buf = kv && (await kv.get(kvKey, { type: "arrayBuffer" }));
   if (!buf) return new Response("gone", { status: 410 });
   const size = buf.byteLength;
-  const h = { "content-type": meta.ct, "accept-ranges": "bytes", "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff" };
+  const h = { "content-type": ct, "accept-ranges": "bytes", "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff" };
   const r = req.headers.get("range");
   const m = r && /^bytes=(\d*)-(\d*)$/.exec(r.trim());
   if (m && (m[1] || m[2])) {
@@ -74,18 +71,40 @@ export async function serveMedia(store, kv, req, id, mk, k) {
   }
   return new Response(req.method === "HEAD" ? null : buf, { status: 200, headers: { ...h, "content-length": String(size) } });
 }
+// Where a file lives in KV. Files the customer sent with a price request keep
+// the request's key (src) when the request turns into an order.
+const kvKeyOf = (orderId, m) => `m/${m.src || orderId}/${m.k}`;
+
+// GET /api/track/<id>/m/<mk>?k=<tk>  (tk, or uk for the workshop page). Supports Range for video.
+export async function serveMedia(store, kv, req, id, mk, k) {
+  const o = await load(store, id);
+  if (!o || !MK.test(mk) || !((o.tk && eq(o.tk, k || "")) || (o.uk && eq(o.uk, k || ""))))
+    return new Response("not found", { status: 404 });
+  const meta = (o.media || []).find((m) => m.k === mk);
+  if (!meta) return new Response("not found", { status: 404 });
+  return sendFile(kv, req, kvKeyOf(id, meta), meta.ct);
+}
+
+// Reads an uploaded file from the request body: {buf, ct, t} or {error: Response}.
+export async function readUpload(req) {
+  const ct = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  const t = TYPES[ct];
+  if (!t) return { error: json({ error: "bad_type" }, 415) };
+  const len = Number(req.headers.get("content-length") || 0);
+  if (len > MAX_BYTES) return { error: json({ error: "too_large", max: MAX_BYTES }, 413) };
+  const buf = await req.arrayBuffer();
+  if (!buf.byteLength) return { error: json({ error: "empty" }, 400) };
+  if (buf.byteLength > MAX_BYTES) return { error: json({ error: "too_large", max: MAX_BYTES }, 413) };
+  return { buf, ct, t };
+}
+export const newMediaKey = () => rnd(9);
 
 async function putFile(store, kv, o, req, step, by) {
   if (!kv) return json({ error: "no_storage" }, 503);
-  const ct = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-  const t = TYPES[ct];
-  if (!t) return json({ error: "bad_type" }, 415);
-  const len = Number(req.headers.get("content-length") || 0);
-  if (len > MAX_BYTES) return json({ error: "too_large", max: MAX_BYTES }, 413);
   if ((o.media || []).length >= MAX_FILES) return json({ error: "too_many", max: MAX_FILES }, 409);
-  const buf = await req.arrayBuffer();
-  if (!buf.byteLength) return json({ error: "empty" }, 400);
-  if (buf.byteLength > MAX_BYTES) return json({ error: "too_large", max: MAX_BYTES }, 413);
+  const up = await readUpload(req);
+  if (up.error) return up.error;
+  const { buf, ct, t } = up;
   const mk = rnd(9);
   await kv.put(`m/${o.id}/${mk}`, buf);
   // re-read the order so a save made meanwhile is not lost
@@ -110,8 +129,10 @@ export async function adminUpload(store, kv, req, id, s) {
 export async function adminDeleteMedia(store, kv, id, mk) {
   const o = await load(store, id);
   if (!o || !MK.test(mk)) return json({ error: "not_found" }, 404);
+  const meta = (o.media || []).find((m) => m.k === mk);
   o.media = (o.media || []).filter((m) => m.k !== mk);
-  if (kv) await kv.delete(`m/${id}/${mk}`);
+  // a file from a price request stays with the request
+  if (kv && meta && !meta.src) await kv.delete(`m/${id}/${mk}`);
   await store.setJSON(`o/${id}`, o);
   return json({ ok: true });
 }
@@ -120,7 +141,7 @@ export async function adminDeleteMedia(store, kv, id, mk) {
 export async function deleteAllMedia(store, kv, id) {
   const o = await load(store, id);
   if (!o || !kv) return;
-  await Promise.all((o.media || []).map((m) => kv.delete(`m/${id}/${m.k}`)));
+  await Promise.all((o.media || []).filter((m) => !m.src).map((m) => kv.delete(`m/${id}/${m.k}`)));
 }
 
 // Workshop / tow upload link: GET shows the order without customer details,
@@ -135,6 +156,7 @@ export async function upInfo(store, id, u) {
     order: {
       code: o.code, type: o.type, title: o.title, step: o.step, closed: isClosed(o),
       car: pick(d.car), mine: (o.media || []).filter((m) => m.by === "shop").map(({ k, t, at }) => ({ k, t, at })),
+      cust: (o.media || []).filter((m) => m.by === "customer").map(({ k, t, at }) => ({ k, t, at })),
     },
     biz: biz.wa || "",
   });
@@ -144,6 +166,17 @@ export async function upPost(store, kv, req, id, u) {
   if (!o || !o.uk || !eq(o.uk, u || "")) return json({ error: "not_found" }, 404);
   if (isClosed(o)) return json({ error: "closed" }, 410);
   return putFile(store, kv, o, req, null, "shop");
+}
+
+// POST /api/orders/<id>/media  (header x-order-token: the customer's order token)
+// The customer adds photos or videos of the problem, until the price is set.
+export async function customerUpload(store, kv, req, id) {
+  const o = await load(store, id);
+  const token = req.headers.get("x-order-token") || "";
+  if (!o || !token || !sameHash(o.tokenHash, hash(token))) return json({ error: "not_found" }, 404);
+  if (o.cancelled || o.step > 3) return json({ error: "closed" }, 410);
+  if ((o.media || []).filter((m) => m.by === "customer").length >= MAX_CUSTOMER_FILES) return json({ error: "too_many", max: MAX_CUSTOMER_FILES }, 409);
+  return putFile(store, kv, o, req, 0, "customer");
 }
 
 // His business WhatsApp number, shown as a button on the upload page.

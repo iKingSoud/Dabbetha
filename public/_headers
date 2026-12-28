@@ -13,3 +13,6 @@
 
 /up*
   X-Robots-Tag: noindex, nofollow
+
+/quote*
+  X-Robots-Tag: noindex, nofollow
