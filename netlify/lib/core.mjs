@@ -90,7 +90,9 @@ export function validateNew(body) {
   };
 }
 
-export async function createOrder(store, body, ip = "") {
+// `after(rec)` runs once the order is saved (e.g. owner notification); its
+// errors never affect the order.
+export async function createOrder(store, body, ip = "", after = null) {
   const { errors, order } = validateNew(body);
   if (errors.length) return json({ error: "invalid", fields: errors }, 400);
   const id = randomBytes(12).toString("base64url");
@@ -115,6 +117,7 @@ export async function createOrder(store, body, ip = "") {
     ip: ip ? hash(ip).slice(0, 16) : "",
   };
   await store.setJSON(`o/${id}`, rec);
+  if (after) { try { after(rec); } catch {} }
   return json({ order: forCustomer(rec), token }, 201);
 }
 

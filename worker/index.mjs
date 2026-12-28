@@ -8,6 +8,7 @@ import {
   createJoin, adminJoins, adminDeleteJoin,
 } from "../netlify/lib/core.mjs";
 import { d1Store } from "./d1-store.mjs";
+import { notifyNewOrder } from "./notify.mjs";
 import { track, serveMedia, adminUpload, adminDeleteMedia, deleteAllMedia, upInfo, upPost, getBiz, setBiz } from "./media.mjs";
 
 const admin = (fn) => async (req, env, m) => {
@@ -27,9 +28,11 @@ const q = (req, k) => new URL(req.url).searchParams.get(k);
 const ROUTES = [
   [/^\/api\/health$/, ["GET"], null,
     async () => json({ ok: true, app: "dabbetha", admin: adminConfigured() })],
-  [/^\/api\/orders$/, ["POST"], "RL_ORDERS", async (req, env) => {
+  [/^\/api\/orders$/, ["POST"], "RL_ORDERS", async (req, env, m, ctx) => {
     const b = await body(req); if (!b) return bad();
-    return createOrder(store(env), b, req.headers.get("cf-connecting-ip") || "");
+    const origin = new URL(req.url).origin;
+    return createOrder(store(env), b, req.headers.get("cf-connecting-ip") || "",
+      (rec) => ctx?.waitUntil(notifyNewOrder(env, rec, origin)));
   }],
   [/^\/api\/orders\/mine$/, ["POST"], "RL_ORDERS", async (req, env) => {
     const b = await body(req); if (!b) return bad();
@@ -114,7 +117,7 @@ const withCors = (req, res) => {
 };
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     const o = req.headers.get("origin");
@@ -124,11 +127,11 @@ export default {
         "access-control-allow-origin": o, "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE",
         "access-control-allow-headers": "content-type, x-admin-key, range", "access-control-max-age": "86400", vary: "origin" } });
     }
-    return withCors(req, await route(req, env, url));
+    return withCors(req, await route(req, env, url, ctx));
   },
 };
 
-async function route(req, env, url) {
+async function route(req, env, url, ctx) {
   {
     useEnv(env);
     for (const [re, methods, limiter, handler] of ROUTES) {
@@ -141,7 +144,7 @@ async function route(req, env, url) {
         if (!success) return json({ error: "rate_limited" }, 429);
       }
       try {
-        return await handler(req, env, m);
+        return await handler(req, env, m, ctx);
       } catch (e) {
         console.error("api error", url.pathname, e);
         return json({ error: "server" }, 500);
