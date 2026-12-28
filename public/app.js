@@ -1,7 +1,7 @@
 /* ضبّطها: app screens and behaviour */
 (function(){
 const D=window.DAB, API=window.DabAPI, LS=API.LS;
-let {GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG}=D;
+let {JOIN,GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG}=D;
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,7 +73,7 @@ const ic=(n,s=22,c='')=>`<svg class="${c}" width="${s}" height="${s}" viewBox="0
 const S={lang:'ar',stack:['home'],cars:[],car:0,
  rep:null,pre:null,cat:'periodic',part:'oil',tier:null,inst:true,plan:'p4',day:0,time:null,vid:false,
  add:{b:null,m:null,y:null,q:'',custom:null,cm:''},contact:{name:'',phone:'',area:'',address:''},
- mine:[],remote:[],loaded:false,view:null,sub:null,sq:''};
+ mine:[],remote:[],loaded:false,view:null,sub:null,sq:'',join:{type:'',biz:'',name:'',phone:'',area:'',done:false}};
 const SAVE=['lang','cars','car','contact','mine','sub','wsz'];
 function save(){SAVE.forEach(k=>LS.set('dab_'+k,S[k]))}
 function load(){SAVE.forEach(k=>{const v=LS.get('dab_'+k,undefined);if(v!==undefined&&v!==null)S[k]=v});if(!Array.isArray(S.cars))S.cars=[];if(!S.cars[S.car])S.car=0}
@@ -106,7 +106,7 @@ const ITEMS={};
 CATS.forEach(c=>c.items.forEach(x=>{if(typeof x==='string'){if(!ITEMS[x])ITEMS[x]={part:1,k:x,cat:c.k}}else if(!ITEMS[x.k])ITEMS[x.k]={...x,cat:c.k}}));
 Object.entries(FIX).forEach(([k,f])=>{const c=ITEMS[k]&&ITEMS[k].cat;f.parts.forEach(p=>{if(PT[p]&&!ITEMS[p])ITEMS[p]={part:1,k:p,cat:c}})});
 /* owner's edits from admin (names, descriptions, prices, hidden services, districts), applied over data.js */
-let SITE_T={};const TX=(k,a,e)=>{const o=SITE_T[k];return o&&o[ar()?0:1]?o[ar()?0:1]:L(a,e)};
+let SITE_T={},BIZ='';const TX=(k,a,e)=>{const o=SITE_T[k];return o&&o[ar()?0:1]?o[ar()?0:1]:L(a,e)};
 function applySite(st){if(!st)return;const cat=st.catalog||{};
  Object.entries(cat).forEach(([k,o])=>{if(!o.cat||o.del||ITEMS[k])return;const c=CATS.find(x=>x.k===o.cat);if(!c)return;const it={k,n:o.n||['',''],d:o.d||['',''],p:o.p??null,mode:o.mode||'home',i:c.i};c.items.push(it);ITEMS[k]={...it,cat:c.k}});
  CATS.forEach(c=>{c.items=c.items.filter(x=>{if(typeof x!=='object')return true;const o=cat[x.k];if(!o)return true;if(o.del){delete ITEMS[x.k];return false}
@@ -121,6 +121,7 @@ function applySite(st){if(!st)return;const cat=st.catalog||{};
   else if(k.startsWith('c_tow_')&&TOWRATE[k.slice(6)]&&o.pp){TOWRATE[k.slice(6)].b=o.pp[0];TOWRATE[k.slice(6)].k=o.pp[1]}
   else if(/^g\d+$/.test(k)&&DIAG[+k.slice(1)]){const d=DIAG[+k.slice(1)];if(o.c)d.c=o.c;if(o.v)d.v=o.v;if(o.r)d.r=o.r;if('warn' in o)d.warn=o.warn?1:0;d.off=!!o.off}});
  if(Array.isArray(st.workshops)&&st.workshops.length){SHOPS.length=0;st.workshops.forEach(w=>SHOPS.push({n:w.n,a:w.a,r:w.r,spec:w.spec?1:0}));if(S.rep&&S.rep.shop>=SHOPS.length)S.rep.shop=0}
+ BIZ=typeof st.biz==='string'?st.biz:'';
  if(Array.isArray(st.areas)&&st.areas.length){AREAS.length=0;st.areas.forEach(a=>{AREAS.push([a[0],a[1]||a[0]]);if(a.length>=4)GEO[a[0]]=[a[2],a[3]]})}}
 async function loadSite(){try{const st=await API.site(),was=JSON.stringify(LS.get('dab_site',null));LS.set('dab_site',st);
  if(JSON.stringify(st)!==was){applySite(st);buildIndex();S.stack.forEach(n=>{try{R[n]&&R[n]()}catch{}})}}catch{}}
@@ -235,6 +236,7 @@ ${dzCard()}
 <div class="flow">${FLOW.map(f=>`<span><i>${ic(f[0],22)}</i>${X(f[1])}</span>`).join('')}</div>
 <button class="btn" data-a="repair">${ic('tow',22)}${L('اطلب صيانة بالسطحة','Book a repair with pickup')}</button>
 ${TRUCK.replace('class="truck"',`class="truck${ar()?'':' flip'}"`)}</section>
+<button class="item joinc" data-a="go" data-v="join"><i>${ic('wrench',30)}</i><span><b>${L('انضم إلينا','Join us')}</b><span class="mute sm">${L('عندك ورشة أو خدمة سيارات في جدة؟ سجّل معنا كشريك','Run a workshop or car service in Jeddah? Sign up as a partner')}</span></span>${ic('chev',18,'flip')}</button>
 ${trialLine()}`;
  bindSearch();if(S.grp)renderGroup(false)};
 const gi=(a,v,i,t,sub,cls='')=>`<button class="gi${cls}" data-a="${a}" data-v="${v}"><i>${ic(i,22)}</i><span><b>${t}</b><small>${sub}</small></span>${ic('chev',16,'flip')}</button>`;
@@ -372,8 +374,23 @@ const itemRow=x=>{const it=resolve(x);if(!it)return '';const f=itemFrom(it);
 R.cat=()=>{const C=catOf(S.cat)||CATS[0];const hasPart=C.items.some(x=>typeof x==='string');
 $('#s-cat').innerHTML=HD(X(C.n))+`<div class="body t-${grpOf(C.k).k}"><p class="gtag tn t-${grpOf(C.k).k}"><i>${ic(grpOf(C.k).i,16)}</i>${X(grpOf(C.k).n)}</p><p class="mute" style="margin:2px 0 16px">${X(C.d)}</p>
 ${hasPart?carLine(L('الأسعار والقطع تناسب','Prices and parts fit'))+'<div style="height:12px"></div>':''}${C.k==='wash'?szHTML()+'<div style="height:12px"></div>':''}
-<div class="stack">${C.items.map(itemRow).join('')}</div>
+${C.k==='inspect'?inspGroups(C):`<div class="stack">${C.items.map(itemRow).join('')}</div>`}
 ${C.k==='wash'?washPromo():''}</div>`};
+/* inspection: workshop checks and mobile inspectors who come to the home, each under its own heading */
+const inspGroups=C=>{const its=C.items.map(resolve).filter(Boolean),g=[[L('فحص بالورشة','At the workshop'),'tow',its.filter(x=>x.mode==='tow')],[L('فحص متنقل، يجيك لين بيتك','Mobile, at your home'),'pin',its.filter(x=>x.mode!=='tow')]];
+ return g.filter(x=>x[2].length).map(([t,i,l])=>`<h3 class="sec"><span class="sech">${ic(i,22)}${t}</span></h3><div class="stack">${l.map(x=>itemRow(x.k)).join('')}</div>`).join('')};
+/* «انضم إلينا»: a workshop or service provider applies, and the owner sees it in admin */
+R.join=()=>{const j=S.join,el=$('#s-join'),wa=BIZ?`https://wa.me/${BIZ}`:'';
+ const waBtn=wa?`<a class="btn ghost" href="${esc(wa)}" target="_blank" rel="noopener" style="margin-top:10px">${ic('phone',20)}${L('أو كلّمنا واتساب','Or message us on WhatsApp')}</a>`:'';
+ if(j.done){el.innerHTML=HD(L('انضم إلينا','Join us'))+`<div class="body"><div class="empty"><i>${ic('check',30)}</i><h2 style="margin:6px 0 4px;font-size:20px">${L('وصلنا طلبك','We got your request')}</h2><p class="mute">${L('بنراجع بياناتك ونتواصل معك على الواتساب.','We will review your details and contact you on WhatsApp.')}</p></div><button class="btn" data-a="joinAgain" style="margin-top:8px">${L('سجّل نشاط ثاني','Sign up another business')}</button>${waBtn}</div>`;return}
+ el.innerHTML=HD(L('انضم إلينا','Join us'))+`<div class="body"><p class="mute" style="margin:2px 0 14px">${L('عندك ورشة أو خدمة سيارات في جدة؟ سجّل بياناتك ونتواصل معك على الواتساب.','Run a workshop or a car service in Jeddah? Leave your details and we will contact you on WhatsApp.')}</p>
+<h3 class="sec" id="j-tl">${L('وش نوع خدمتك؟','What do you offer?')}</h3>
+<div class="chips" role="radiogroup" aria-labelledby="j-tl">${JOIN.map(t=>`<button class="chip${j.type===t.k?' sel':''}" role="radio" aria-checked="${j.type===t.k}" data-a="jtype" data-v="${t.k}">${ic(t.i,18)}${X(t.n)}</button>`).join('')}</div>
+<label class="lbl" for="j-biz">${L('اسم الورشة أو النشاط','Workshop or business name')}</label><input id="j-biz" class="field" maxlength="60" autocomplete="organization" value="${esc(j.biz)}">
+<label class="lbl" for="j-name">${L('اسمك','Your name')}</label><input id="j-name" class="field" maxlength="60" autocomplete="name" value="${esc(j.name)}">
+<label class="lbl" for="j-phone">${L('رقم الواتساب','WhatsApp number')}</label><input id="j-phone" class="field" type="tel" dir="ltr" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="05xxxxxxxx" value="${esc(j.phone)}">
+<label class="lbl" for="j-area">${L('الحي','District')}</label><select id="j-area" class="field"><option value="">${L('اختر الحي','Choose a district')}</option>${AREAS.map(a=>`<option value="${esc(a[0])}"${j.area===a[0]?' selected':''}>${X(a)}</option>`).join('')}</select>
+<button class="btn" data-a="joinSend" style="margin-top:18px">${L('أرسل الطلب','Send')}</button>${waBtn}</div>`};
 R.allcats=()=>{
 $('#s-allcats').innerHTML=HD(L('كل الخدمات','All services'))+`<div class="body">
 <button class="item" data-a="repair" style="margin-top:4px"><i>${ic('tow',30)}</i><span><b>${L('الصيانة بالسطحة','Repair with pickup')}</b><span class="mute sm">${L('أي عطل، نشيلها لورشة موثوقة بسعر ثابت','Any fault, towed to a vetted workshop at a fixed price')}</span></span>${ic('chev',18,'flip')}</button>
@@ -473,7 +490,7 @@ function openDrawer(){dFocus=document.activeElement;let n=0;
  dp.setAttribute('aria-label',L('القائمة','Menu'));
  dp.innerHTML=`<div class="dtop"><div class="brand">${LOGO}</div><button class="ib" data-a="dclose" aria-label="${L('سكّر القائمة','Close menu')}">${ic('x',20)}</button></div>
  <button class="dcar" data-a="dgo" data-v="go:garage">${ic('car',26)}<span><span class="mute xs">${hasCar()?L('سيارتك','Your car'):L('ما أضفت سيارتك','No car yet')}</span><b>${esc(cname())}</b>${hasCar()?`<bdi class="en">${esc(cen())}</bdi>`:''}</span>${ic('chev',18,'flip')}</button>
- ${GROUPS.map(g=>`<p class="dlab dg t-${g.k}"><span></span>${X(g.n)}</p>`+(g.k==='fix'?it('repair','tow',L('الصيانة بالسطحة','Repair with pickup'),'main t-fix'):'')+g.cats.map(k=>{const C=catOf(k);return it('cat:'+k,C.i,X(C.n),'tn t-'+g.k)}).join('')+(g.k==='wash'?it('go:wash','repeat',L('اشتراك الغسيل','Wash plan'),'tn t-wash'):'')).join('')}${it('go:allcats','grid',L('كل الخدمات','All services'))}
+ ${GROUPS.map(g=>`<p class="dlab dg t-${g.k}"><span></span>${X(g.n)}</p>`+(g.k==='fix'?it('repair','tow',L('الصيانة بالسطحة','Repair with pickup'),'main t-fix'):'')+g.cats.map(k=>{const C=catOf(k);return it('cat:'+k,C.i,X(C.n),'tn t-'+g.k)}).join('')+(g.k==='wash'?it('go:wash','repeat',L('اشتراك الغسيل','Wash plan'),'tn t-wash'):'')).join('')}${it('go:allcats','grid',L('كل الخدمات','All services'))}${it('go:join','wrench',L('انضم إلينا','Join us'))}
  <p class="dlab">${L('حسابك','Your account')}</p>${it('tab:orders','list',L('طلباتي','My orders'))}${it('tab:garage','car',L('مركبتي','My car'))}${it('tab:me','user',L('حسابي','Account'))}${it('lang','globe',L('اللغة','Language'),'',L('English','عربي'))}`;
  dw.hidden=false;void dw.offsetWidth;dw.classList.add('open');$$('.menu').forEach(b=>b.setAttribute('aria-expanded','true'));dp.focus({preventScroll:true})}
 function closeDrawer(){if(dw.hidden)return;dw.classList.remove('open');$$('.menu').forEach(b=>b.setAttribute('aria-expanded','false'));setTimeout(()=>{if(!dw.classList.contains('open'))dw.hidden=true},430);dFocus&&dFocus.focus&&dFocus.focus({preventScroll:true})}
@@ -789,6 +806,14 @@ const A={
   if(a.custom!=null){const bn=$('#cb').value.trim(),mn=$('#cm').value.trim();if(bn.length<2||mn.length<1||!a.y){toast(L('اكتب الماركة والنوع واختر السنة','Enter brand and model, and pick a year'));return}S.cars.push({c:1,bn:[bn,bn],mn:[mn,mn],y:a.y,...ids})}
   else{if(!(a.b&&a.m!=null&&a.y))return;S.cars.push({b:a.b,m:a.m,y:a.y,...ids})}
   S.car=S.cars.length-1;resetCarChoice();save();closeSheet();if(S.stack.includes('garage'))R.garage();rerender();toast(L('انحفظت ','Saved ')+cname());const f=AFTERCAR;AFTERCAR=null;if(f)setTimeout(f,450)},
+ jtype:(v)=>{S.join.type=v;$$('#s-join [data-a=jtype]').forEach(x=>{const on=x.dataset.v===v;x.classList.toggle('sel',on);x.setAttribute('aria-checked',on)})},
+ joinAgain:()=>{S.join={type:'',biz:'',name:'',phone:'',area:'',done:false};R.join();$('#s-join').scrollTop=0},
+ joinSend:async(v,b)=>{const j=S.join;
+  if(!j.type){toast(L('اختر نوع خدمتك','Pick what you offer'));return}
+  const need=[['biz',L('اكتب اسم الورشة أو النشاط','Enter the business name')],['name',L('اكتب اسمك','Enter your name')],['phone',L('اكتب رقم الواتساب','Enter the WhatsApp number')],['area',L('اختر الحي','Choose a district')]].find(([k])=>!String(j[k]||'').trim());
+  if(need){toast(need[1]);const f=$('#j-'+need[0]);f&&f.focus();return}
+  b.disabled=true;try{await API.join({type:j.type,biz:j.biz.trim(),name:j.name.trim(),phone:j.phone.trim(),area:j.area});j.done=true;R.join();$('#s-join').scrollTop=0}
+  catch(e){b.disabled=false;toast(e&&e.status===400&&e.fields&&e.fields.includes('phone')?L('رقم الواتساب مو صحيح، اكتبه مثل 0501234567','The WhatsApp number is not valid, write it like 0501234567'):e&&e.status===429?L('محاولات كثيرة، جرّب بعد دقيقة','Too many tries, try again in a minute'):L('ما انرسل، جرّب مرة ثانية','Not sent, try again'))}},
  editContact:()=>{const c=S.contact;openSheet(`<h2>${L('بياناتك','Your details')}</h2><p class="mute sm">${L('تنحفظ في جوالك بس، وتنرسل مع الطلب لما تطلب.','Kept on this phone only, and sent with an order when you make one.')}</p>
 <label class="lbl" for="ec-n">${L('الاسم','Name')}</label><input id="ec-n" class="field" maxlength="60" value="${esc(c.name)}">
 <label class="lbl" for="ec-p">${L('رقم الجوال','Mobile number')}</label><input id="ec-p" class="field" type="tel" dir="ltr" maxlength="16" placeholder="05xxxxxxxx" value="${esc(c.phone)}">
@@ -811,8 +836,8 @@ const ackHTML=()=>`<h2>${L('هذي السطحة ما تناسب سيارتك','T
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');
  if(!e.target.closest('#search'))closeSearch();
  if(!b||b.disabled)return;const f=A[b.dataset.a];if(f){if(b.tagName==='BUTTON'&&b.closest('label'))e.preventDefault();f(b.dataset.v,b)}});
-document.addEventListener('input',e=>{if(e.target.id==='bq'){S.add.q=e.target.value;filterBrands()}if(e.target.id==='cv')S.add.vin=e.target.value;if(e.target.id==='cp')S.add.plate=e.target.value});
-document.addEventListener('change',e=>{if(e.target.id==='ackc')$('#ackok').disabled=!e.target.checked});
+document.addEventListener('input',e=>{const jm=/^j-(biz|name|phone)$/.exec(e.target.id||'');if(jm&&S.join)S.join[jm[1]]=e.target.value;if(e.target.id==='bq'){S.add.q=e.target.value;filterBrands()}if(e.target.id==='cv')S.add.vin=e.target.value;if(e.target.id==='cp')S.add.plate=e.target.value});
+document.addEventListener('change',e=>{if(e.target.id==='j-area'&&S.join)S.join.area=e.target.value;if(e.target.id==='ackc')$('#ackok').disabled=!e.target.checked});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();closeSheet();closeDrawer()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mine.length)refreshOrders(false)});
 

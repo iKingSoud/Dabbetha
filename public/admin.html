@@ -162,7 +162,8 @@ const D=window.DAB,API=window.DabAPI,$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const A=v=>Array.isArray(v)?v[0]:v;
 const PCATS=(D.CATS||[]).map(c=>({k:c.k,n:c.n[0],items:c.items.filter(x=>typeof x==='object'&&x.mode!=='tow'&&x.mode!=='sub')})).filter(c=>c.items.length);
-const pcat=k=>PCATS.find(c=>c.k===k)||PCATS[0];
+const PCH=PCATS.filter(c=>c.k!=='inspect');
+const pcat=k=>view==='insp'?(PCATS.find(c=>c.k==='inspect')||PCATS[0]):(PCH.find(c=>c.k===k)||PCH[0]);
 const SCATS=(D.CATS||[]).map(c=>({k:c.k,n:c.n[0],items:c.items.filter(x=>typeof x==='object')})).filter(c=>c.items.length);
 const DEF={};SCATS.forEach(c=>c.items.forEach(x=>{DEF[x.k]={n:[...x.n],d:[...(x.d||['',''])],p:x.p??null,mode:x.mode||'home'}}));
 function initSvc(){svcWork={};Object.entries(DEF).forEach(([k,v])=>{const o=site.catalog[k]||{};svcWork[k]={n:o.n?[...o.n]:[...v.n],d:o.d?[...o.d]:[...v.d],p:'p' in o?o.p:v.p,off:!!o.off,del:!!o.del}});
@@ -193,14 +194,14 @@ const sbox=ph=>`<div class="bar"><input class="field" id="sx" type="search" ente
 /* which side of the car each part is on, for the parts filter */
 const PZ={oil:'front',bf:'front',disc:'front',bat:'front',tire:'front mid rear',air:'front',acf:'mid',plug:'front',wip:'front',shk:'front',rad:'front',belt:'front',brp:'rear',cal:'front rear',thm:'front',wp:'front',fan:'front',hose:'front',coil:'front',gsk:'front',mnt:'front',clu:'mid',gfl:'mid',gmt:'mid',rshk:'rear',arm:'front',tie:'front',stb:'front',muf:'rear',cat:'mid',o2:'mid',comp:'front',cond:'front',alt:'front',str:'front',blb:'front',bmp:'front rear',hl:'front',mir:'mid'};
 const PZN=[['all','الكل'],['front','أمامية'],['mid','النص'],['rear','خلفية']];
-function curG(){return view==='services'?(SCATS.find(x=>x.k===svcCat)||SCATS[0]).k:view==='partners'?pcat(provCat).k:view==='diag'?dgSym:view==='parts'?pz:''}
+function curG(){return view==='services'?(SCATS.find(x=>x.k===svcCat)||SCATS[0]).k:view==='partners'||view==='insp'?pcat(provCat).k:view==='diag'?dgSym:view==='parts'?pz:''}
 function applyFilter(){const m=$('.main');if(!m||!$('#sx'))return;const q=norm(sq[view]||''),qt=q?q.split(' '):[],g=curG();let n=0;
  m.classList.toggle('srch',!!q);
  m.querySelectorAll('[data-s]').forEach(el=>{const s=el.dataset.s,gs=el.dataset.g;const show=q?(!s||hit(s,qt)):(!gs||g==='all'||gs.split(' ').includes(g));el.hidden=!show;if(show&&s)n++});
  $('#nores').hidden=!q||n>0}
 const TYPE={repair:'صيانة بالورشة',part:'قطعة غيار',service:'خدمة عند العميل',sub:'اشتراك غسيل'};
 const KEY='dab_admin_key';
-let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null,partsWork=null,diagWork=null,dgSym='sound',textWork=null,cfgWork=null,wsWork=null,wsSaved=false,tows=[],biz='',upBusy=false,sq={},pz='all';
+let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null,partsWork=null,diagWork=null,dgSym='sound',textWork=null,cfgWork=null,wsWork=null,wsSaved=false,tows=[],biz='',upBusy=false,joins=[],sq={},pz='all';
 const shopDisp=n=>n&&/^9665\d{8}$/.test(n)?'0'+n.slice(3):(n||'');
 const shopNames=()=>{const s=new Set((D.SHOPS||[]).map(x=>x.n[0]));orders.forEach(o=>{const n=o.details&&A(o.details.shop);if(n)s.add(n)});return [...s]};
 const ORIGIN=/^https:/.test(location.origin)?location.origin:'https://dabbetha.com';
@@ -244,7 +245,7 @@ function notConfigured(){
  <p class="mute">ما فيه كلمة مرور للوحة للحين. في Cloudflare افتح مشروع dabbetha، ثم Settings ثم Variables and Secrets، وأضف Secret اسمه <b dir="ltr">ADMIN_PASSWORD</b> بكلمة مرور تختارها (8 أحرف أو أكثر).</p></div>`}
 
 async function load(fromLogin){
- try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}try{provs=(await API.admin.providers(key)).providers||[]}catch{}try{site=await API.site()}catch{}try{tows=(await API.admin.tows(key)).tows||[]}catch{}try{biz=(await API.admin.biz(key)).wa||''}catch{}try{const w=(await API.admin.workshops(key)).workshops;wsSaved=!!w;wsWork=w?w.map(x=>({...x,n:[...x.n],a:[...x.a]})):(D.SHOPS||[]).map(x=>({id:'',n:[...x.n],a:[...x.a],r:x.r||'',spec:!!x.spec,phone:phones[x.n[0]]||'',active:true}))}catch{wsWork=wsWork||[]}initSvc();initAreas();initParts();initDiag();initText();if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
+ try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}try{provs=(await API.admin.providers(key)).providers||[]}catch{}try{site=await API.site()}catch{}try{tows=(await API.admin.tows(key)).tows||[]}catch{}try{biz=(await API.admin.biz(key)).wa||''}catch{}try{joins=(await API.admin.joins(key)).joins||[]}catch{}try{const w=(await API.admin.workshops(key)).workshops;wsSaved=!!w;wsWork=w?w.map(x=>({...x,n:[...x.n],a:[...x.a]})):(D.SHOPS||[]).map(x=>({id:'',n:[...x.n],a:[...x.a],r:x.r||'',spec:!!x.spec,phone:phones[x.n[0]]||'',active:true}))}catch{wsWork=wsWork||[]}initSvc();initAreas();initParts();initDiag();initText();if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
   clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&view==='orders'&&!upBusy&&!document.activeElement.closest('.o')&&![...document.querySelectorAll('.o video')].some(v=>!v.paused))refresh()},30000)}
  catch(e){if(e.status===503)return notConfigured();if(e.status===401){sessionStorage.removeItem(KEY);return loginView(fromLogin?'كلمة المرور غلط':'')}
   if(e.status===429)return loginView('محاولات كثيرة، انتظر دقيقة');loginView('ما قدرنا نوصل للخادم')}}
@@ -293,19 +294,36 @@ function collectText(){if(!document.querySelector('.tx'))return;document.querySe
 function collectWs(){const AL=site.areas||D.AREAS;document.querySelectorAll('.ws').forEach(el=>{const w=wsWork[+el.dataset.i];if(!w)return;const v=f=>el.querySelector(`[data-wf=${f}]`);w.n=[v('na').value.trim(),v('ne').value.trim()||v('na').value.trim()];const ar=v('a').value,f=AL.find(a=>a[0]===ar);w.a=[ar,f?(f[1]||ar):ar];w.phone=v('phone').value.trim();w.cp=v('cp').value.trim();w.r=v('r').value;w.spec=v('spec').checked;w.active=v('active').checked})}
 function collectTows(){document.querySelectorAll('.tw').forEach(el=>{const t=tows[+el.dataset.i];if(!t)return;const v=f=>el.querySelector(`[data-tf=${f}]`);t.name=v('name').value.trim();t.cp=v('cp').value.trim();t.phone=v('phone').value.trim();t.active=v('active').checked;t.types=[...el.querySelectorAll('[data-tt]')].filter(x=>x.checked).map(x=>x.dataset.tt);t.areas=[...el.querySelectorAll('[data-ta]')].filter(x=>x.checked).map(x=>x.dataset.ta)})}
 function collectAll(){collectTows();collectWs();collectProvs();collectSvc();collectAreas();collectParts();collectDiag();collectText()}
-const NAV=[['orders','الطلبات'],['stats','الإحصائيات'],['partners','الشركاء'],['services','الخدمات والأسعار'],['parts','قطع الغيار'],['diag','فحص المشكلة'],['texts','النصوص والإعدادات'],['areas','الأحياء'],['shops','الورش'],['tows','السطحات']];
+const NAV=[['orders','الطلبات'],['joins','طلبات الانضمام'],['stats','الإحصائيات'],['partners','الشركاء'],['services','الخدمات والأسعار'],['parts','قطع الغيار'],['diag','فحص المشكلة'],['texts','النصوص والإعدادات'],['areas','الأحياء'],['shops','الورش'],['tows','السطحات'],['insp','الفاحصين المتنقلين']];
 function ordersView(){const c=counts(),list=visible();return `<div class="mh"><h1>الطلبات</h1><button class="btn sm ghost" id="rf">تحديث</button></div>
  <div class="stats"><div><b>${c.open}</b>شغّالة</div><div><b>${c.wait}</b>تنتظر موافقة</div><div><b>${c.done}</b>منتهية</div><div><b>${c.all}</b>الكل</div></div>
  <div class="bar"><input class="field" id="q" type="search" placeholder="ابحث برقم الطلب أو الاسم أو الجوال" value="${esc(q)}">
  ${[['open','الشغّالة'],['done','المنتهية'],['cx','الملغية'],['all','الكل']].map(f=>`<button class="chip${filter===f[0]?' sel':''}" data-filter="${f[0]}">${f[1]}</button>`).join('')}</div>
  <div class="list">${list.length?list.map(card).join(''):'<div class="empty">ما فيه طلبات هنا.</div>'}</div>`}
-function partnersView(){const c=pcat(provCat),l=provs.map((p,i)=>[p,i]).filter(x=>x[0].cat===c.k),all=provs.map((p,i)=>[p,i,PCATS.find(x=>x.k===p.cat)]).filter(x=>x[2]);return `<div class="mh"><h1>الشركاء</h1></div>${sbox('ابحث عن شركة باسمها أو رقمها')}
+function partnersView(){const ins=view==='insp',c=pcat(provCat),l=provs.map((p,i)=>[p,i]).filter(x=>x[0].cat===c.k),all=provs.map((p,i)=>[p,i,PCATS.find(x=>x.k===p.cat)]).filter(x=>x[2]&&(ins?x[2].k==='inspect':x[2].k!=='inspect'));return `<div class="mh"><h1>${ins?'الفاحصين المتنقلين':'الشركاء'}</h1></div>${sbox(ins?'ابحث عن فاحص باسمه أو رقمه':'ابحث عن شركة باسمها أو رقمها')}
  <p class="mute sm">اختر نوع الخدمة وأضف شركاتها. اكتب السعر اللي تعطيك إياه الشركة، والموقع يضيف 15% ويعرضه للعميل. سعر الغسيل للسيارة الصغيرة، ويزيد للمتوسطة والكبيرة تلقائياً. إذا الخدمة ما لها شركة مفعّلة، الطلب يمشي مثل قبل. الورش لها قسم «أرقام الورش».</p>
- <div class="pcats">${PCATS.map(x=>`<button class="chip${c.k===x.k?' sel':''}" data-pcat="${x.k}">${esc(x.n)} <span class="mute sm">${provs.filter(p=>p.cat===x.k).length||''}</span></button>`).join('')}</div>
- <div class="card">${l.length?'':'<p class="mute sm gempty" style="margin:0">ما فيه شركات هنا للحين.</p>'}${all.map(([p,i,c])=>`<div class="pv" data-pi="${i}" data-g="${esc(p.cat)}"${ds(p.name,p.cp,shopDisp(p.phone),c.n)}>
+ ${ins?'<p class="mute sm">الفاحصين اللي يروحون لبيت العميل ويفحصون سيارته. اكتب سعر كل فاحص لكل نوع فحص، والموقع يضيف نسبتك ويعرضه للعميل. لو ما فيه فاحص مفعّل، الطلب يمشي مثل قبل. اسم الشخص ورقمه يبانون لك بس.</p>':`<div class="pcats">${PCH.map(x=>`<button class="chip${c.k===x.k?' sel':''}" data-pcat="${x.k}">${esc(x.n)} <span class="mute sm">${provs.filter(p=>p.cat===x.k).length||''}</span></button>`).join('')}</div>`}
+ <div class="card">${l.length?'':`<p class="mute sm gempty" style="margin:0">${ins?'ما فيه فاحصين للحين.':'ما فيه شركات هنا للحين.'}</p>`}${all.map(([p,i,c])=>`<div class="pv" data-pi="${i}" data-g="${esc(p.cat)}"${ds(p.name,p.cp,shopDisp(p.phone),c.n)}>
   <div class="pvh"><input class="field" data-pf="name" maxlength="60" placeholder="اسم الشركة" value="${esc(p.name)}"><input class="field" data-pf="cp" maxlength="60" placeholder="اسم الشخص (يبان لك بس)" value="${esc(p.cp||'')}"><input class="field" data-pf="phone" type="tel" dir="ltr" inputmode="tel" maxlength="16" placeholder="واتساب 05xxxxxxxx" value="${esc(shopDisp(p.phone))}"><label class="pva"><input type="checkbox" data-pf="active"${p.active!==false?' checked':''}> مفعّلة</label><button class="btn sm warn" data-pv="del" type="button">احذف</button></div>
   <div class="pvp">${[...c.items.filter(it=>!(svcWork[it.k]&&svcWork[it.k].del)),...Object.entries(svcWork).filter(([k,w])=>w.custom&&w.cat===c.k&&w.mode!=='tow').map(([k,w])=>({k,n:w.n}))].map(it=>`<label><span>${esc((svcWork[it.k]&&svcWork[it.k].n[0])||it.n[0])}</span><input class="field" data-pp="${it.k}" type="number" min="0" inputmode="numeric" placeholder="سعرهم" value="${p.prices&&p.prices[it.k]!=null?p.prices[it.k]:''}"></label>`).join('')}</div></div>`).join('')}
- <div class="acts" style="margin-top:10px"><button class="btn sm ghost" data-pv="add" type="button">+ أضف شركة ${esc(c.n)}</button><button class="btn sm" data-pv="save" type="button">احفظ الشركاء</button></div></div>`}
+ <div class="acts" style="margin-top:10px"><button class="btn sm ghost" data-pv="add" type="button">${ins?'+ أضف فاحص':'+ أضف شركة '+esc(c.n)}</button><button class="btn sm" data-pv="save" type="button">${ins?'احفظ الفاحصين':'احفظ الشركاء'}</button></div></div>`}
+/* «انضم إلينا»: requests from the site. «قبول» adds them to their list, hidden until the owner turns them on (tow trucks start on). */
+const JT=k=>(D.JOIN||[]).find(t=>t.k===k);
+const JDEST={shop:'الورش',tow:'السطحات',insp:'الفاحصين المتنقلين',wash:'الشركاء ← الغسيل',road:'الشركاء ← خدمات الطريق',acc:'الشركاء ← الإكسسوارات'};
+const JCAT={wash:'wash',road:'road',acc:'acc',insp:'inspect'};
+function joinsView(){return `<div class="mh"><h1>طلبات الانضمام</h1><button class="btn sm ghost" id="jrf">تحديث</button></div>${sbox('ابحث بالاسم أو الرقم أو الحي')}
+ <p class="mute sm">اللي سجّلوا من «انضم إلينا» في الموقع. «قبول» يضيفه لقسمه: الورش والشركاء والفاحصين ينضافون مخفيين لين تكمّل بياناتهم وأسعارهم وتفعّلهم، والسطحات تنضاف مفعّلة.</p>
+ <div class="list">${joins.length?joins.map(j=>{const t=JT(j.type),wa=j.phone?'https://wa.me/966'+j.phone.replace(/^0/,''):'';return `<div class="card o" data-jid="${esc(j.id)}"${ds(j.biz,j.name,j.phone,j.area,t&&t.n[0])}>
+  <div class="oh"><b>${esc(j.biz)}</b><span class="pill wait">${esc(t?t.n[0]:j.type)}</span><span class="mute sm" style="margin-inline-start:auto">${fmt(j.createdAt)}</span></div>
+  <div class="oh"><span>${esc(j.name)}</span>${j.phone?`<a href="tel:${esc(j.phone)}" dir="ltr">${esc(j.phone)}</a> · <a href="${esc(wa)}" target="_blank" rel="noopener">واتساب</a>`:''}<span class="mute sm">· ${esc(j.area)}</span></div>
+  <div class="acts"><button class="btn sm" data-jn="ok" type="button">قبول</button><span class="mute xs">ينضاف لـ«${esc(JDEST[j.type]||'')}»</span><button class="btn sm warn" data-jn="del" type="button" style="margin-inline-start:auto">احذف</button></div></div>`}).join(''):'<div class="empty">ما فيه طلبات انضمام للحين.</div>'}</div>`}
+async function acceptJoin(j){
+ if(j.type==='shop'){const AL=site.areas||D.AREAS,f=AL.find(a=>a[0]===j.area);
+  const l=[...wsWork,{id:'',n:[j.biz,j.biz],a:[j.area,f?(f[1]||j.area):j.area],r:'',spec:false,phone:j.phone,cp:j.name,active:false}];
+  wsWork=((await API.admin.saveWorkshops(key,l)).workshops||[]).map(x=>({...x,n:[...x.n],a:[...x.a]}));wsSaved=true}
+ else if(j.type==='tow'){tows=(await API.admin.saveTows(key,[...tows,{id:'',name:j.biz,cp:j.name,phone:j.phone,types:[],areas:[],active:true}])).tows||[]}
+ else{const cat=JCAT[j.type];if(!cat)throw new Error('type');provs=(await API.admin.saveProviders(key,[...provs,{id:'',name:j.biz,cat,phone:j.phone,cp:j.name,active:false,prices:{}}])).providers||[]}
+ await API.admin.delJoin(key,j.id);joins=joins.filter(x=>x.id!==j.id)}
 function servicesView(){const c=SCATS.find(x=>x.k===svcCat)||SCATS[0],all=SCATS.flatMap(x=>svcItems(x.k).map(k=>[k,x]));return `<div class="mh"><h1>الخدمات والأسعار</h1></div>${sbox('ابحث عن خدمة')}
  <p class="mute sm">عدّل اسم الخدمة ووصفها وسعرها، أو أخفها من الموقع. سعر الغسيل للسيارة الصغيرة. الخدمات اللي بالورشة اتركها فاضية لو سعرها بعد الفحص. قطع الغيار وأسعارها بتجي في مرحلة جاية.</p>
  <div class="pcats">${SCATS.map(x=>`<button class="chip${c.k===x.k?' sel':''}" data-scat="${x.k}">${esc(x.n)}</button>`).join('')}</div>
@@ -372,13 +390,14 @@ function statsView(){const now=Date.now(),day=864e5,live=orders.filter(o=>!o.can
  <div class="grid" style="margin-top:12px"><div class="card"><h3 class="ch">أكثر الخدمات طلباً</h3>${bar(by(o=>A(o.details&&o.details.service)||A(o.title)))}</div><div class="card"><h3 class="ch">أكثر الأحياء</h3>${bar(by(o=>o.contact&&o.contact.area))}</div></div>
  <p class="mute sm" style="margin-top:10px">القيمة من السعر النهائي اللي حطيته، أو التقدير لو ما فيه سعر. الطلبات الملغية ما تنحسب.</p>`}
 function render(){const c=counts();
- const body=view==='tows'?towsView():view==='stats'?statsView():view==='texts'?textsView():view==='parts'?partsView():view==='diag'?diagView():view==='partners'?partnersView():view==='services'?servicesView():view==='areas'?areasView():view==='shops'?shopsView():ordersView();
+ const body=view==='joins'?joinsView():view==='insp'?partnersView():view==='tows'?towsView():view==='stats'?statsView():view==='texts'?textsView():view==='parts'?partsView():view==='diag'?diagView():view==='partners'?partnersView():view==='services'?servicesView():view==='areas'?areasView():view==='shops'?shopsView():ordersView();
  $('#root').innerHTML=`<div class="app"><aside class="side"><button class="mbtn" id="mb" type="button" aria-label="القائمة" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="brand" type="button" data-view="orders">ضبّطها<span>لوحة التحكم</span></button><div class="menu"><nav>${NAV.map(n=>`<button class="nv${view===n[0]?' sel':''}" data-view="${n[0]}">${n[1]}${n[0]==='orders'&&c.open?`<span class="cnt">${c.open}</span>`:''}</button>`).join('')}</nav>
  <div class="sfoot"><a href="/" target="_blank" rel="noopener">افتح الموقع</a>${API.live()?'<button class="lnk" id="lo">خروج</button>':''}</div></div></aside>
  <main class="main">${API.live()?'':'<div class="banner">وضع المعاينة: ما فيه خادم هنا، فاللوحة تحفظ في هذا الجهاز وبدون كلمة مرور.</div>'}${body}</main></div>`;
  const qq=$('#q');if(qq)qq.addEventListener('input',e=>{q=e.target.value;const pos=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)});
  const sx=$('#sx');if(sx)sx.addEventListener('input',e=>{sq[view]=e.target.value;applyFilter()});applyFilter();
  const rf=$('#rf');if(rf)rf.onclick=()=>{refresh();toast('تم التحديث')};
+ const jrf=$('#jrf');if(jrf)jrf.onclick=async()=>{try{joins=(await API.admin.joins(key)).joins||[];render();toast('تم التحديث')}catch(e){if(e.status===401)return loginView('انتهت الجلسة، ادخل مرة ثانية');toast('ما تحدّث، جرّب مرة ثانية')}};
  const ss=$('#shsave');if(ss)ss.onclick=async()=>{const p={};document.querySelectorAll('[data-shop]').forEach(i=>{p[i.dataset.shop]=i.value.trim()});try{phones=(await API.admin.saveShops(key,p)).phones||{};render();toast('انحفظت الأرقام')}catch(e){toast(e&&e.status===400?'فيه رقم مو صحيح، اكتبه مثل 0501234567':'ما انحفظت، جرّب مرة ثانية')}};
  const lo=$('#lo');if(lo)lo.onclick=()=>{sessionStorage.removeItem(KEY);key='';clearInterval(timer);loginView()};
 }
@@ -414,6 +433,9 @@ document.addEventListener('click',async e=>{
   if(a==='reset'){if(!sure(ab,'اضغط مرة ثانية للتأكيد'))return;try{await API.admin.saveAreas(key,null);site.areas=null;initAreas();render();toast('رجعت القائمة الأصلية')}catch{toast('ما انحفظ، جرّب مرة ثانية')}return}
   if(a==='save'){const l=areasWork.filter(x=>x[0]&&x[0].length>=2);if(!l.length){toast('لازم حي واحد على الأقل');return}ab.disabled=true;try{site.areas=(await API.admin.saveAreas(key,l)).areas;initAreas();render();toast('انحفظت الأحياء')}catch(err){ab.disabled=false;toast(err&&err.status===401?'انتهت الجلسة، ادخل مرة ثانية':'ما انحفظت، تأكد من الأسماء والأرقام')}return}
   return}
+ const jb=e.target.closest('[data-jn]');if(jb){const j=joins.find(x=>x.id===jb.closest('[data-jid]').dataset.jid);if(!j)return;
+  if(jb.dataset.jn==='del'){if(!sure(jb,'اضغط مرة ثانية للحذف'))return;try{await API.admin.delJoin(key,j.id);joins=joins.filter(x=>x.id!==j.id);render();toast('انحذف الطلب')}catch(err){if(err&&err.status===401)return loginView('انتهت الجلسة، ادخل مرة ثانية');toast('ما انحذف، جرّب مرة ثانية')}return}
+  jb.disabled=true;try{await acceptJoin(j);render();toast(`انضاف لـ«${JDEST[j.type]}»${j.type==='tow'?'':'، فعّله من هناك لما تجهز'}`)}catch(err){jb.disabled=false;if(err&&err.status===401)return loginView('انتهت الجلسة، ادخل مرة ثانية');toast(err&&err.status===400?'رقمه مو صحيح، عدّله بعد ما تضيفه بنفسك':'ما انضاف، جرّب مرة ثانية')}return}
  const pc=e.target.closest('[data-pcat]');if(pc){collectProvs();provCat=pc.dataset.pcat;sq[view]='';render();return}
  const pb=e.target.closest('[data-pv]');if(pb){collectProvs();const a=pb.dataset.pv;
   if(a==='add'){provs.push({id:'',name:'',cat:pcat(provCat).k,phone:'',active:true,prices:{}});render();const n=[...document.querySelectorAll('.pv [data-pf=name]')].pop();n&&n.focus();return}

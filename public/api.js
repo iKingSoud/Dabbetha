@@ -91,7 +91,8 @@ const API={
  async track(id,k){return this.live()?call('GET',`/api/track/${encodeURIComponent(id)}?k=${encodeURIComponent(k)}`):mock.track(id,k)},
  async up(id,u){return this.live()?call('GET',`/api/up/${encodeURIComponent(id)}?u=${encodeURIComponent(u)}`):mock.up(id,u)},
  async upFile(id,u,file,onp){if(!this.live()){const i=mock.up(id,u);if(i.order.closed){const e=new Error('closed');e.status=410;throw e}}return upload(`/api/up/${encodeURIComponent(id)}?u=${encodeURIComponent(u)}`,{},file,onp,this.live()?null:mockMedia(id,null,'shop'))},
- async site(){if(this.live())return call('GET','/api/site');return LS.get('dab_site_preview',{catalog:{},areas:null})},
+ async join(b){if(this.live())return call('POST','/api/join',b);const ph=String(b.phone||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-()+]/g,'').replace(/^00966|^966/,'0').replace(/^5(\d{8})$/,'05$1');const f=[];if(!b.type)f.push('type');if(!b.biz||b.biz.trim().length<2)f.push('biz');if(!b.name||b.name.trim().length<2)f.push('name');if(!/^05\d{8}$/.test(ph))f.push('phone');if(!b.area)f.push('area');if(f.length){const e=new Error('invalid');e.status=400;e.fields=f;throw e}const a=LS.get('dab_joins_preview',[]);a.unshift({id:rnd(12),type:b.type,biz:b.biz.trim(),name:b.name.trim(),phone:ph,area:b.area,createdAt:new Date().toISOString()});LS.set('dab_joins_preview',a);return {ok:true}},
+ async site(){if(this.live())return call('GET','/api/site');return {...LS.get('dab_site_preview',{catalog:{},areas:null}),biz:LS.get('dab_biz_preview','')}},
  admin:{
   async list(key){return API.live()?call('GET','/api/admin/orders',null,{'x-admin-key':key}):mock.list()},
   async update(key,id,p){return API.live()?call('PATCH',`/api/admin/orders/${encodeURIComponent(id)}`,p,{'x-admin-key':key}):mock.update(id,p)},
@@ -107,6 +108,8 @@ const API={
   async saveTows(key,tows){if(API.live())return call('PUT','/api/admin/tows',{tows},{'x-admin-key':key});const l=tows.filter(t=>t.name).map(t=>({...t,id:t.id||rnd(8)}));LS.set('dab_tows_preview',l);return {tows:l}},
   async upload(key,id,step,file,onp){return upload(`/api/admin/orders/${encodeURIComponent(id)}/media?s=${step}`,{'x-admin-key':key},file,onp,API.live()?null:mockMedia(id,step,'admin'))},
   async delMedia(key,id,k){return API.live()?call('DELETE',`/api/admin/orders/${encodeURIComponent(id)}/media/${encodeURIComponent(k)}`,null,{'x-admin-key':key}):mock.delMedia(id,k)},
+  async joins(key){return API.live()?call('GET','/api/admin/joins',null,{'x-admin-key':key}):{joins:LS.get('dab_joins_preview',[])}},
+  async delJoin(key,id){if(API.live())return call('DELETE',`/api/admin/joins/${encodeURIComponent(id)}`,null,{'x-admin-key':key});LS.set('dab_joins_preview',LS.get('dab_joins_preview',[]).filter(j=>j.id!==id));return {ok:true}},
   async biz(key){return API.live()?call('GET','/api/admin/biz',null,{'x-admin-key':key}):{wa:LS.get('dab_biz_preview','')}},
   async saveBiz(key,wa){if(API.live())return call('PUT','/api/admin/biz',{wa},{'x-admin-key':key});let d=String(wa||'').replace(/\D/g,'');if(/^05\d{8}$/.test(d))d='966'+d.slice(1);if(d&&!/^\d{8,15}$/.test(d)){const e=new Error('bad_phone');e.status=400;throw e}LS.set('dab_biz_preview',d);return {wa:d}},
   async saveShops(key,phones){if(API.live())return call('PUT','/api/admin/shops',{phones},{'x-admin-key':key});const o={};for(const [k,v] of Object.entries(phones)){let d=String(v||'').replace(/\D/g,'');if(/^05\d{8}$/.test(d))d='966'+d.slice(1);if(d)o[k]=d}LS.set('dab_shop_phones',o);return {phones:o}}

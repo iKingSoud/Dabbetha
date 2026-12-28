@@ -5,6 +5,7 @@ import {
   json, useEnv, readBody, createOrder, readMine, approve, adminConfigured,
   checkAdmin, adminList, adminUpdate, adminDelete, getShops, setShops,
   getProvidersAdmin, setProviders, getProvidersPublic, getSite, setCatalog, setAreas, getWorkshopsAdmin, setWorkshops, getTows, setTows,
+  createJoin, adminJoins, adminDeleteJoin,
 } from "../netlify/lib/core.mjs";
 import { d1Store } from "./d1-store.mjs";
 import { track, serveMedia, adminUpload, adminDeleteMedia, deleteAllMedia, upInfo, upPost, getBiz, setBiz } from "./media.mjs";
@@ -62,6 +63,13 @@ const ROUTES = [
     const b = await body(req, 2000); if (!b) return bad();
     return setBiz(store(env), b);
   })],
+  // «انضم إلينا» partner signup (same per-visitor limit as orders).
+  [/^\/api\/join$/, ["POST"], "RL_ORDERS", async (req, env) => {
+    const b = await body(req, 3000); if (!b) return bad();
+    return createJoin(store(env), b, req.headers.get("cf-connecting-ip") || "");
+  }],
+  [/^\/api\/admin\/joins$/, ["GET"], "RL_ADMIN", admin(async (req, env) => adminJoins(store(env)))],
+  [/^\/api\/admin\/joins\/([\w-]+)$/, ["DELETE"], "RL_ADMIN", admin(async (req, env, m) => adminDeleteJoin(store(env), m[1]))],
   [/^\/api\/providers$/, ["GET"], "RL_ORDERS", async (req, env) => getProvidersPublic(store(env))],
   [/^\/api\/admin\/providers$/, ["GET", "PUT"], "RL_ADMIN", admin(async (req, env) => {
     if (req.method === "GET") return getProvidersAdmin(store(env));

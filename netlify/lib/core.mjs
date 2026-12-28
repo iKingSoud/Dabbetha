@@ -333,8 +333,9 @@ function cleanAreas(src) {
 }
 async function readSetting(store, key) { return (await store.get(key, { type: "json" })) || null; }
 export async function getSite(store) {
-  const [c, a, w] = await Promise.all([readSetting(store, CAT_KEY), readSetting(store, AREAS_KEY), publicWorkshops(store)]);
-  return json({ catalog: (c && c.items) || {}, areas: (a && a.list) || null, workshops: w && w.length ? w : null });
+  const [c, a, w, z] = await Promise.all([readSetting(store, CAT_KEY), readSetting(store, AREAS_KEY), publicWorkshops(store), readSetting(store, "settings/biz")]);
+  // biz: the owner's business WhatsApp, shown under «انضم إلينا» when set.
+  return json({ catalog: (c && c.items) || {}, areas: (a && a.list) || null, workshops: w && w.length ? w : null, biz: (z && z.wa) || "" });
 }
 export async function setCatalog(store, body) {
   const items = cleanCatalog(body && body.catalog);
@@ -363,7 +364,7 @@ function cleanWorkshops(src) {
     const phone = w.phone ? waNumber(w.phone) : "";
     if (phone === null) return { error: "bad_phone", name: n[0] };
     const cp = clean(w.cp, 60);
-    const r = Number(w.r);
+    const r = w.r === "" || w.r == null ? NaN : Number(w.r);
     const id = typeof w.id === "string" && /^[\w-]{4,20}$/.test(w.id) ? w.id : randomBytes(6).toString("base64url");
     list.push({ id, n, a, r: Number.isFinite(r) && r >= 0 && r <= 5 ? String(Math.round(r * 10) / 10) : "", spec: w.spec === true || w.spec === 1, phone, cp, active: w.active !== false });
   }
@@ -414,4 +415,41 @@ export async function setTows(store, body) {
   if (r.error) return json({ error: r.error, name: r.name }, 400);
   await store.setJSON(TOW_KEY, { list: r.list, updatedAt: new Date().toISOString() });
   return json({ tows: r.list });
+}
+
+// «انضم إلينا»: workshops and service providers apply from the site, and the
+// owner accepts or deletes them in admin. Kept admin only (names and numbers).
+export const JOIN_TYPES = ["shop", "wash", "road", "acc", "tow", "insp"];
+const MAX_JOINS = 300;
+export async function createJoin(store, body, ip = "") {
+  const b = body && typeof body === "object" ? body : {};
+  const errors = [];
+  const type = JOIN_TYPES.includes(b.type) ? b.type : null;
+  if (!type) errors.push("type");
+  const biz = clean(b.biz, 60);
+  if (biz.length < 2) errors.push("biz");
+  const name = clean(b.name, 60);
+  if (name.length < 2) errors.push("name");
+  const phone = normPhone(b.phone);
+  if (!phone) errors.push("phone");
+  const area = clean(b.area, 40);
+  if (area.length < 2) errors.push("area");
+  if (errors.length) return json({ error: "invalid", fields: errors }, 400);
+  const { blobs } = await store.list({ prefix: "j/" });
+  if (blobs.length >= MAX_JOINS) return json({ error: "full" }, 503);
+  const id = randomBytes(9).toString("base64url");
+  const now = new Date().toISOString();
+  await store.setJSON(`j/${id}`, { id, type, biz, name, phone, area, createdAt: now, ip: ip ? hash(ip).slice(0, 16) : "" });
+  return json({ ok: true }, 201);
+}
+export async function adminJoins(store) {
+  const { blobs } = await store.list({ prefix: "j/" });
+  const list = (await Promise.all(blobs.slice(0, MAX_JOINS).map((b) => store.get(b.key, { type: "json" })))).filter(Boolean);
+  list.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  return json({ joins: list.map(({ ip, ...j }) => j) });
+}
+export async function adminDeleteJoin(store, id) {
+  if (typeof id !== "string" || !/^[\w-]{6,30}$/.test(id)) return json({ error: "not_found" }, 404);
+  await store.delete(`j/${id}`);
+  return json({ ok: true });
 }

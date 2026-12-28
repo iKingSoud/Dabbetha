@@ -135,7 +135,9 @@ const CATS=[
   S_('el2','فحص كهرباء السيارة','Electrical diagnosis','الدينمو والسلف والأسلاك','Alternator, starter and wiring',120,'bolt','home','كهرباء كهربائي دينمو سلف electrical'),
   S_('el3','تصليح الدينمو أو السلف','Alternator or starter repair','بالورشة، والسعر بعد الفحص','At the workshop, priced after inspection',0,'bolt','tow','دينمو دينامو سلف ستارتر alternator starter'),
   S_('el4','تصليح الأنوار','Lights repair','الأنوار الأمامية والخلفية والإشارات','Headlights, tail lights and indicators',90,'bulb','home','انوار اضاءة لمبة اشارات lights')]},
- {k:'inspect',n:['الفحص','Inspections'],d:['فحص كمبيوتر وفحص قبل الشراء وتجهيز للفحص الدوري','Diagnostics, pre-purchase checks and inspection prep'],i:'search',items:[
+ {k:'inspect',n:['الفحص','Inspections'],d:['فحص بالورشة، أو فاحص متنقل يجيك لين بيتك','At the workshop, or a mobile inspector who comes to your home'],i:'search',items:[
+  S_('in5','فحص متنقل','Mobile inspection','فاحص يجيك لين بيتك ويفحص السيارة كاملة، ويعطيك تقرير','An inspector comes to your home, checks the whole car and gives you a report',249,'search','home','فحص متنقل فاحص متنقل فاحص يجي البيت فحص بالبيت فحص عند البيت mobile inspection inspector'),
+  S_('in6','فحص شامل بالورشة','Full workshop inspection','نشيلها بالسطحة للورشة ونفحصها كاملة، ونقولك وش فيها قبل أي شغل','We tow it to the workshop, check it fully and tell you what is wrong before any work',149,'list','tow','فحص ورشة فحص بالورشة فحص شامل workshop inspection'),
   S_('in1','فحص كمبيوتر','Computer diagnostic','نقرأ أعطال السيارة ونشرحها لك','We read the fault codes and explain them',99,'search','home','فحص كمبيوتر كمبيوتر لمبة الطبلون obd diagnostic'),
   S_('in2','فحص قبل الشراء','Pre-purchase inspection','تشتري سيارة مستعملة؟ نفحصها لك كاملة بتقرير','Buying used? A full check with a report',299,'list','home','فحص قبل الشراء فحص سيارة مستعملة شراء سيارة pre purchase'),
   S_('in3','تجهيز للفحص الدوري','Periodic inspection prep','نجهّزها قبل موعد الفحص الدوري ونصلّح اللي يوقفها','We get it ready for the official inspection',199,'shield','tow','الفحص الدوري فحص دوري موعد الفحص mvpi inspection'),
@@ -350,5 +352,7 @@ const PLANS=[{k:'p4',n:['4 غسلات بالشهر','4 washes a month'],d:['غس
 const AREAS=[['الروضة','Al Rawdah'],['الصفا','Al Safa'],['السامر','Al Samer'],['النعيم','Al Naeem'],['الزهراء','Al Zahra'],['الشاطئ','Al Shati'],['الحمراء','Al Hamra'],['السلامة','Al Salamah'],['البوادي','Al Bawadi'],['الفيصلية','Al Faisaliyah'],['الربوة','Al Rabwah'],['المروة','Al Marwah'],['النسيم','Al Naseem'],['الأجاويد','Al Ajawid'],['أبحر الشمالية','North Obhur'],['أبحر الجنوبية','South Obhur'],['الحمدانية','Al Hamdaniyah'],['الرحاب','Al Rehab'],['العزيزية','Al Aziziyah'],['مشرفة','Mushrifah'],['النهضة','Al Nahdah'],['المحمدية','Al Mohammadiyah'],['الخالدية','Al Khalidiyah'],['الأندلس','Al Andalus'],['البساتين','Al Basateen'],['الصواري','Al Sawari'],['الياقوت','Al Yaqoot'],['الرياض','Al Riyadh'],['طيبة','Taibah'],['الأمير فواز','Prince Fawaz']];
 const POPULAR=['oil','tire','pr1','bat','w2','in2','ac1','in1'];
 
-window.DAB={GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG};
+/* «انضم إلينا»: the kinds of partner that can apply from the site */
+const JOIN=[{k:'shop',n:['ورشة','Workshop'],i:'wrench'},{k:'wash',n:['غسيل','Car wash'],i:'wash'},{k:'road',n:['خدمات الطريق (فتح سيارات وبطاريات)','Roadside (lockout and batteries)'],i:'key'},{k:'acc',n:['زينة وإكسسوارات','Accessories and styling'],i:'spark'},{k:'tow',n:['سطحة','Tow truck'],i:'tow'},{k:'insp',n:['فحص متنقل','Mobile inspection'],i:'search'}];
+window.DAB={JOIN,GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG};
 })();
