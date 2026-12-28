@@ -583,8 +583,8 @@ async function submitCO(){const c=readCO(),terms=$('#co-t').checked,f=[];
 let STAY=false;
 function success(t,lines,o,stay){STAY=!!stay;openSheet(`<div class="okw"><svg class="okc" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"/><path d="M15 27l7 7 15-15"/></svg><h2>${t}</h2>${lines.map(l=>`<p class="mute">${l}</p>`).join('')}${o?`<p class="code">#${esc(o.code)}</p><p class="mute sm">${esc(X(o.title))}</p><p class="mute sm">${L('تتابع حالته من «طلباتي»، وبنتواصل معك على جوالك.','Follow it in “My orders”. We will contact you on your phone.')}</p>`:''}<button class="btn" data-a="okDone" style="margin-top:10px">${o?L('شوف طلبي','See my order'):L('تمام','Done')}</button></div>`);SUCC=o}
 let SUCC=null;
-/* once an order is sent, leave the order form for good: go to the order's page, and back from there lands on «طلباتي», not the form */
-function afterOrder(){const o=SUCC;SUCC=null;if(STAY||!o)return;setTimeout(()=>{S.view=o.id;const from=cur();S.stack=['orders'];swap(from,'orders',0);setTimeout(()=>go('track'),300)},280)}
+/* once an order is sent, leave the order form for good: go to the order's page, and back from there lands on the home page, not the form */
+function afterOrder(){const o=SUCC;SUCC=null;if(STAY||!o)return;setTimeout(()=>{S.view=o.id;const from=cur();S.stack=['home'];swap(from,'home',0);setTimeout(()=>go('track'),300)},280)}
 
 /* ---------- where is the problem? guided check for people who don't know cars ---------- */
 let DG=null;
