@@ -9,7 +9,7 @@ body{background:#08090B;color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",s
 #app{position:relative;width:100%;max-width:440px;height:100dvh;background:var(--bg);overflow:hidden;isolation:isolate}
 @media(min-width:620px) and (max-width:899px) and (min-height:760px){#app{height:min(900px,94dvh);border-radius:34px;border:1px solid var(--line);box-shadow:0 30px 80px rgb(0 0 0/.5)}}
 #stage{position:absolute;inset:0}
-.scr{position:absolute;inset:0;display:none;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) 18px calc(112px + env(safe-area-inset-bottom));scrollbar-width:none;box-shadow:0 0 40px rgb(0 0 0/.3)}
+.scr{position:absolute;inset:0;display:none;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) 18px calc(112px + env(safe-area-inset-bottom));scrollbar-width:none;box-shadow:0 0 40px rgb(0 0 0/.3)}
 .scr::-webkit-scrollbar{display:none}
 .scr.on{display:block}
 .scr.sub{padding-top:0;padding-bottom:0}

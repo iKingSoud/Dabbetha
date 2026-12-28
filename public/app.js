@@ -458,14 +458,15 @@ function tabsUI(){const root=S.stack[0],i=TABS.findIndex(t=>t[0]===root);
 function swap(a,b,dir){
  R[b]&&R[b]();const A=$('#s-'+a),B=$('#s-'+b);tabsUI();
  B.classList.add('on');if(dir!==-1)B.scrollTop=0;
- if(RM.matches||!A||A===B){if(A&&A!==B)A.classList.remove('on');return}
+ const tidy=()=>$$('.scr.on').forEach(x=>x!==B&&x.classList.remove('on'));
+ if(RM.matches||!A||A===B){tidy();return}
  busy=true;const E='cubic-bezier(.22,.8,.24,1)',Dur=dir===0?260:380,far=ar()?'-100%':'100%',near=ar()?'26%':'-26%';let ka,kb;
  if(dir===1){ka=[{transform:`translateX(${far})`},{transform:'none'}];kb=[{transform:'none',opacity:1},{transform:`translateX(${near})`,opacity:.5}];B.style.zIndex=2;A.style.zIndex=1}
  else if(dir===-1){ka=[{transform:`translateX(${near})`,opacity:.5},{transform:'none',opacity:1}];kb=[{transform:'none'},{transform:`translateX(${far})`}];B.style.zIndex=1;A.style.zIndex=2}
  else{ka=[{opacity:0,transform:'translateY(12px) scale(.99)'},{opacity:1,transform:'none'}];kb=[{opacity:1},{opacity:0}];B.style.zIndex=2;A.style.zIndex=1}
  B.animate(ka,{duration:Dur,easing:E});
  const an=A.animate(kb,{duration:Dur,easing:E});
- const end=()=>{A.classList.remove('on');A.style.zIndex='';B.style.zIndex='';busy=false};
+ const end=()=>{A.classList.remove('on');tidy();A.style.zIndex='';B.style.zIndex='';busy=false};
  an.onfinish=end;an.oncancel=end}
 function go(n,rep){if(busy)return;if(n===cur()){R[n]&&R[n]();return}const from=cur();const at=S.stack.indexOf(n);if(at>=0&&!rep){S.stack=S.stack.slice(0,at+1);swap(from,n,-1);return}if(rep)S.stack.pop();S.stack.push(n);swap(from,n,1)}
 function back(){if(busy||S.stack.length<2)return;const from=S.stack.pop();swap(from,cur(),-1)}
@@ -478,7 +479,7 @@ let lastFocus=null;
 function openSheet(html){
  if(!sh.hidden&&sh.classList.contains('open')){sb.innerHTML=html;pn2.scrollTop=0;if(!RM.matches)sb.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});return}
  lastFocus=document.activeElement;sb.innerHTML=html;sh.hidden=false;void sh.offsetWidth;sh.classList.add('open');pn2.scrollTop=0;pn2.focus({preventScroll:true})}
-function closeSheet(){if(sh.hidden)return;sh.classList.remove('open');pn2.style.transform='';setTimeout(()=>{if(!sh.classList.contains('open'))sh.hidden=true},420);lastFocus&&lastFocus.focus&&lastFocus.id!=='sq'&&lastFocus.focus({preventScroll:true})}
+function closeSheet(){if(sh.hidden)return;if(SUCC)afterOrder();sh.classList.remove('open');pn2.style.transform='';setTimeout(()=>{if(!sh.classList.contains('open'))sh.hidden=true},420);lastFocus&&lastFocus.focus&&lastFocus.id!=='sq'&&lastFocus.focus({preventScroll:true})}
 let y0=null;
 pn2.addEventListener('pointerdown',e=>{if(!e.target.closest('.grab'))return;y0=e.clientY;pn2.setPointerCapture(e.pointerId);pn2.style.transition='none'});
 pn2.addEventListener('pointermove',e=>{if(y0==null)return;pn2.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`});
@@ -582,6 +583,8 @@ async function submitCO(){const c=readCO(),terms=$('#co-t').checked,f=[];
 let STAY=false;
 function success(t,lines,o,stay){STAY=!!stay;openSheet(`<div class="okw"><svg class="okc" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25"/><path d="M15 27l7 7 15-15"/></svg><h2>${t}</h2>${lines.map(l=>`<p class="mute">${l}</p>`).join('')}${o?`<p class="code">#${esc(o.code)}</p><p class="mute sm">${esc(X(o.title))}</p><p class="mute sm">${L('تتابع حالته من «طلباتي»، وبنتواصل معك على جوالك.','Follow it in “My orders”. We will contact you on your phone.')}</p>`:''}<button class="btn" data-a="okDone" style="margin-top:10px">${o?L('شوف طلبي','See my order'):L('تمام','Done')}</button></div>`);SUCC=o}
 let SUCC=null;
+/* once an order is sent, leave the order form for good: go to the order's page, and back from there lands on «طلباتي», not the form */
+function afterOrder(){const o=SUCC;SUCC=null;if(STAY||!o)return;setTimeout(()=>{S.view=o.id;const from=cur();S.stack=['orders'];swap(from,'orders',0);setTimeout(()=>go('track'),300)},280)}
 
 /* ---------- where is the problem? guided check for people who don't know cars ---------- */
 let DG=null;
@@ -783,7 +786,7 @@ const A={
  rwhen:v=>{const r=S.rep;if(v==='now'){r.wnow=true;r.wd=null;r.wh=null}else{const [g,x]=v.split(':');if(g==='day'){r.wnow=false;r.wd=+x;r.wh=null}else r.wh=+x}$('#rw').innerHTML=whenHTML('rwhen','shop',r.wd,r.wh,false,false)},
  swhen:v=>{const [g,x]=v.split(':');if(g==='day'){S.day=+x;S.time=null}else S.time=+x;$('#sw').innerHTML=whenHTML('swhen','home',S.day,S.time,false,false);const o=$('#slotok');if(o)o.disabled=S.time==null},
  slotOk:()=>{if(S.time==null)return;const f=PEND;PEND=null;f&&f()},
- okDone:()=>{const o=SUCC;SUCC=null;closeSheet();if(STAY)return;if(o){setTimeout(()=>{S.view=o.id;S.stack=['orders'];swap(cur(),'orders',0);setTimeout(()=>go('track'),300)},280)}},
+ okDone:()=>closeSheet(),
  subscribe:()=>{if(!hasCar()){needCar(()=>{closeSheet();A.subscribe()});return}const pl=PLANS.find(x=>x.k===S.plan);slotSheet(L('موعد غسيلك الأسبوعي','Your weekly wash time'),L('نفس اليوم والوقت كل أسبوع، وتقدر تغيّره بعدين','Same day and time every week, change it any time'),()=>{const day=both(()=>dayAt(S.day).toLocaleDateString(ar()?'ar-u-ca-gregory':'en',{weekday:'long'})),time=both(()=>hourLbl(S.time));
   checkout({type:'sub',title:pl.n,estimate:washP(pl.p),summary:[cname(),X(SZN[wsz()]),slotPair()[ar()?0:1]],details:{...carDetails(),size:SZN[wsz()],service:pl.n,when:slotPair()},
    after:o=>{S.sub={plan:pl.k,left:pl.c,day,time,id:o.id};save();if(S.stack.includes('wash'))R.wash()}})})},
