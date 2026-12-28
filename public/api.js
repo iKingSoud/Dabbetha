@@ -111,6 +111,7 @@ const API={
   async joins(key){return API.live()?call('GET','/api/admin/joins',null,{'x-admin-key':key}):{joins:LS.get('dab_joins_preview',[])}},
   async delJoin(key,id){if(API.live())return call('DELETE',`/api/admin/joins/${encodeURIComponent(id)}`,null,{'x-admin-key':key});LS.set('dab_joins_preview',LS.get('dab_joins_preview',[]).filter(j=>j.id!==id));return {ok:true}},
   async biz(key){return API.live()?call('GET','/api/admin/biz',null,{'x-admin-key':key}):{wa:LS.get('dab_biz_preview','')}},
+  async telegramTest(key){if(API.live())return call('POST','/api/admin/telegram-test',{},{'x-admin-key':key});return {ok:false,why:'preview'}},
   async saveBiz(key,wa){if(API.live())return call('PUT','/api/admin/biz',{wa},{'x-admin-key':key});let d=String(wa||'').replace(/\D/g,'');if(/^05\d{8}$/.test(d))d='966'+d.slice(1);if(d&&!/^\d{8,15}$/.test(d)){const e=new Error('bad_phone');e.status=400;throw e}LS.set('dab_biz_preview',d);return {wa:d}},
   async saveShops(key,phones){if(API.live())return call('PUT','/api/admin/shops',{phones},{'x-admin-key':key});const o={};for(const [k,v] of Object.entries(phones)){let d=String(v||'').replace(/\D/g,'');if(/^05\d{8}$/.test(d))d='966'+d.slice(1);if(d)o[k]=d}LS.set('dab_shop_phones',o);return {phones:o}}
  },

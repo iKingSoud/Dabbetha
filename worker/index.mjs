@@ -8,7 +8,7 @@ import {
   createJoin, adminJoins, adminDeleteJoin,
 } from "../netlify/lib/core.mjs";
 import { d1Store } from "./d1-store.mjs";
-import { notifyNewOrder } from "./notify.mjs";
+import { notifyNewOrder, telegramTest } from "./notify.mjs";
 import { track, serveMedia, adminUpload, adminDeleteMedia, deleteAllMedia, upInfo, upPost, getBiz, setBiz } from "./media.mjs";
 
 const admin = (fn) => async (req, env, m) => {
@@ -61,6 +61,7 @@ const ROUTES = [
     if (req.method === "GET") return upInfo(store(env), m[1], q(req, "u"));
     return upPost(store(env), env.MEDIA, req, m[1], q(req, "u"));
   }],
+  [/^\/api\/admin\/telegram-test$/, ["POST"], "RL_ADMIN", admin(async (req, env) => json(await telegramTest(env)))],
   [/^\/api\/admin\/biz$/, ["GET", "PUT"], "RL_ADMIN", admin(async (req, env) => {
     if (req.method === "GET") return getBiz(store(env));
     const b = await body(req, 2000); if (!b) return bad();
