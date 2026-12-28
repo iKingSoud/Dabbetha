@@ -111,6 +111,7 @@ button.brand{text-align:start;padding:0;cursor:pointer}
 .mbtn{display:none}
 .menu{display:contents}
 .main.srch .gempty{display:none}
+.nores{margin:0 0 12px}
 .main.srch .pcats .chip.sel{border-color:var(--line);color:inherit;background:var(--card);font-weight:400}
 /* phone layout: only below 900px, desktop untouched */
 @media(max-width:899px){
@@ -188,14 +189,15 @@ const norm=s=>String(s??'').toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦�
 const stripAl=t=>t.length>3&&t.startsWith('ال')?t.slice(2):t;
 const ds=(...a)=>` data-s="${esc(norm(a.filter(x=>x!=null&&x!=='').join(' ')))}"`;
 const hit=(s,qt)=>{const tk=s.split(' ');return qt.every(w=>{const w2=stripAl(w);return tk.some(t=>t.startsWith(w)||t.startsWith(w2)||stripAl(t).startsWith(w2))||s.includes(w)})};
-const sbox=ph=>`<div class="bar"><input class="field" id="sx" type="search" enterkeyhint="search" autocomplete="off" placeholder="${ph}" value="${esc(sq[view]||'')}"></div>`;
+const sbox=ph=>`<div class="bar"><input class="field" id="sx" type="search" enterkeyhint="search" autocomplete="off" placeholder="${ph}" value="${esc(sq[view]||'')}"></div><p class="mute sm nores" id="nores" hidden>ما لقينا شي بهالكلمة.</p>`;
 /* which side of the car each part is on, for the parts filter */
 const PZ={oil:'front',bf:'front',disc:'front',bat:'front',tire:'front mid rear',air:'front',acf:'mid',plug:'front',wip:'front',shk:'front',rad:'front',belt:'front',brp:'rear',cal:'front rear',thm:'front',wp:'front',fan:'front',hose:'front',coil:'front',gsk:'front',mnt:'front',clu:'mid',gfl:'mid',gmt:'mid',rshk:'rear',arm:'front',tie:'front',stb:'front',muf:'rear',cat:'mid',o2:'mid',comp:'front',cond:'front',alt:'front',str:'front',blb:'front',bmp:'front rear',hl:'front',mir:'mid'};
 const PZN=[['all','الكل'],['front','أمامية'],['mid','النص'],['rear','خلفية']];
 function curG(){return view==='services'?(SCATS.find(x=>x.k===svcCat)||SCATS[0]).k:view==='partners'?pcat(provCat).k:view==='diag'?dgSym:view==='parts'?pz:''}
-function applyFilter(){const m=$('.main');if(!m||!$('#sx'))return;const q=norm(sq[view]||''),qt=q?q.split(' '):[],g=curG();
+function applyFilter(){const m=$('.main');if(!m||!$('#sx'))return;const q=norm(sq[view]||''),qt=q?q.split(' '):[],g=curG();let n=0;
  m.classList.toggle('srch',!!q);
- m.querySelectorAll('[data-s]').forEach(el=>{const s=el.dataset.s,gs=el.dataset.g;const show=q?(!s||hit(s,qt)):(!gs||g==='all'||gs.split(' ').includes(g));el.hidden=!show})}
+ m.querySelectorAll('[data-s]').forEach(el=>{const s=el.dataset.s,gs=el.dataset.g;const show=q?(!s||hit(s,qt)):(!gs||g==='all'||gs.split(' ').includes(g));el.hidden=!show;if(show&&s)n++});
+ $('#nores').hidden=!q||n>0}
 const TYPE={repair:'صيانة بالورشة',part:'قطعة غيار',service:'خدمة عند العميل',sub:'اشتراك غسيل'};
 const KEY='dab_admin_key';
 let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null,partsWork=null,diagWork=null,dgSym='sound',textWork=null,cfgWork=null,wsWork=null,wsSaved=false,tows=[],biz='',upBusy=false,sq={},pz='all';
