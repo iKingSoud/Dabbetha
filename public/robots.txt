@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /track
+Disallow: /track.html
+Disallow: /up
+Disallow: /up.html
+
+Sitemap: https://dabbetha.com/sitemap.xml

@@ -841,7 +841,7 @@ document.addEventListener('change',e=>{if(e.target.id==='j-area'&&S.join)S.join.
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSearch();closeSheet();closeDrawer()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mine.length)refreshOrders(false)});
 
-function applyLang(){const h=document.documentElement;h.lang=S.lang;h.dir=ar()?'rtl':'ltr';document.title=L('ضبّطها','Dabbetha');closeSheet();closeDrawer();buildTabs();S.stack.forEach(n=>R[n]&&R[n]());tabsUI();if(!RM.matches)$('#stage').animate([{opacity:.3},{opacity:1}],{duration:320,easing:'ease-out'})}
+function applyLang(){const h=document.documentElement;h.lang=S.lang;h.dir=ar()?'rtl':'ltr';document.title=L('ضبّطها (ضبطها) | صيانة سيارتك بالسطحة وخدمات السيارات في جدة','Dabbetha | Car service in Jeddah');closeSheet();closeDrawer();buildTabs();S.stack.forEach(n=>R[n]&&R[n]());tabsUI();if(!RM.matches)$('#stage').animate([{opacity:.3},{opacity:1}],{duration:320,easing:'ease-out'})}
 async function start(){load();applySite(LS.get('dab_site',null));buildIndex();$$('.scr').forEach(s=>s.classList.remove('on'));applyLang();$('#s-home').classList.add('on');
  try{const C=window.Capacitor;C&&C.Plugins&&C.Plugins.SplashScreen&&C.Plugins.SplashScreen.hide()}catch{}
  await API.init();loadProviders();loadSite();if(S.mine.length)refreshOrders(true);else S.loaded=true;startPolling()}
