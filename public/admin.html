@@ -106,6 +106,37 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px}
 .mi .by{position:absolute;bottom:4px;inset-inline-end:4px;font-size:11px;background:rgb(0 0 0/.65);color:#fff;border-radius:6px;padding:0 5px}
 .upb{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border-radius:14px;background:var(--soft);color:var(--pri);font-weight:600;font-size:14px;cursor:pointer}
 .pbar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;width:0;background:var(--pri)}
+/* phone layout: only below 900px, desktop untouched */
+@media(max-width:899px){
+ .app{grid-template-rows:auto 1fr}
+ .side{overflow:hidden;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top))}
+ .side nav{flex:1 1 auto;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
+ .side nav::-webkit-scrollbar{display:none}
+ .nv{flex:none;gap:6px;min-height:40px;padding:0 14px;border-radius:99px;background:var(--card)}
+ .nv.sel{background:var(--soft)}
+ .field{font-size:16px}
+ .btn.sm,.chip{min-height:42px}
+ .pva{min-height:40px}
+ .acts .field,.acts select{max-width:100%}
+ .wsg,.svg,.pvp{align-items:end}
+ .ar{padding-bottom:10px;border-bottom:1px solid var(--line)}
+ .ar .btn{justify-self:start}
+ .pt:not(.pth){padding-bottom:10px;border-bottom:1px solid var(--line)}
+ .mi .x{width:32px;height:32px;line-height:32px}
+}
+@media(max-width:600px){
+ .main{padding:14px 12px 70px}
+ .card{padding:12px}
+ .bar .field{flex:1 1 100%}
+ .bar .chip{flex:1 1 0;padding:0 6px}
+ .o>.grid{grid-template-columns:1fr 1fr}
+ .kv{overflow-wrap:anywhere}
+ .edit{grid-template-columns:1fr}
+ .pvh [data-pf=name]{grid-column:1/-1}
+ .svg .wide{grid-column:1/-1}
+ .col span{white-space:normal;text-align:center;line-height:1.25;font-size:10px}
+ .col:nth-child(odd) span{visibility:hidden}
+}
 </style>
 </head>
 <body>
@@ -321,6 +352,7 @@ function render(){const c=counts();
  const qq=$('#q');if(qq)qq.addEventListener('input',e=>{q=e.target.value;const pos=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)});
  const rf=$('#rf');if(rf)rf.onclick=()=>{refresh();toast('تم التحديث')};
  const ss=$('#shsave');if(ss)ss.onclick=async()=>{const p={};document.querySelectorAll('[data-shop]').forEach(i=>{p[i.dataset.shop]=i.value.trim()});try{phones=(await API.admin.saveShops(key,p)).phones||{};render();toast('انحفظت الأرقام')}catch(e){toast(e&&e.status===400?'فيه رقم مو صحيح، اكتبه مثل 0501234567':'ما انحفظت، جرّب مرة ثانية')}};
+ const sn=document.querySelector('.side nav .nv.sel');if(sn&&innerWidth<900)sn.scrollIntoView({block:'nearest',inline:'center'});
  const lo=$('#lo');if(lo)lo.onclick=()=>{sessionStorage.removeItem(KEY);key='';clearInterval(timer);loginView()};
 }
 document.addEventListener('click',async e=>{
