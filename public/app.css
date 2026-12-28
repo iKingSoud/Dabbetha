@@ -461,9 +461,10 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .emg.open .emgch{transform:rotate(90deg)}
 .emgbody{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--e)}
 .emg.open .emgbody{grid-template-rows:1fr}
-.emgin{overflow:hidden;min-height:0}
+.emgin{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .35s}
+.emg.open .emgin{visibility:visible;transition:none}
 .emg.open .emgin{padding-top:14px}
-.emgh span:last-child{display:flex;flex-direction:column;gap:3px}
+.emgtx{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
 .emgh b{font-size:18px;font-weight:700;line-height:1.35}
 .emgh small{font-size:13.5px;color:var(--mute);line-height:1.5}
 .emgdot{width:10px;height:10px;border-radius:50%;background:var(--warn);margin-top:9px;flex:none;animation:epulse 1.6s infinite}
