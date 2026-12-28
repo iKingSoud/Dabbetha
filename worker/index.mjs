@@ -159,6 +159,9 @@ const withCors = (req, res) => {
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // dabbetha.com/join opens the site straight on «انضم إلينا».
+    if (url.pathname === "/join/") return Response.redirect(url.origin + "/join" + url.search, 301);
+    if (url.pathname === "/join") return env.ASSETS.fetch(new Request(new URL("/" + url.search, url), req));
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     const o = req.headers.get("origin");
     if (req.method === "OPTIONS") {

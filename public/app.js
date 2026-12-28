@@ -979,6 +979,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.mine.le
 
 function applyLang(){const h=document.documentElement;h.lang=S.lang;h.dir=ar()?'rtl':'ltr';document.title=L('ضبّطها (ضبطها) | صيانة سيارتك بالسطحة وخدمات السيارات في جدة','Dabbetha | Car service in Jeddah');closeSheet();closeDrawer();buildTabs();S.stack.forEach(n=>R[n]&&R[n]());tabsUI();if(!RM.matches)$('#stage').animate([{opacity:.3},{opacity:1}],{duration:320,easing:'ease-out'})}
 async function start(){load();applySite(LS.get('dab_site',null));buildIndex();$$('.scr').forEach(s=>s.classList.remove('on'));applyLang();$('#s-home').classList.add('on');
+ if(/^\/join\/?$/.test(location.pathname))go('join');
  try{const C=window.Capacitor;C&&C.Plugins&&C.Plugins.SplashScreen&&C.Plugins.SplashScreen.hide()}catch{}
  await API.init();loadProviders();loadSite();if(S.mine.length)refreshOrders(true);else S.loaded=true;startPolling();
  const qh=/^#q=([\w-]{10,40})\.([\w-]{16,40})$/.exec(location.hash);if(qh){try{history.replaceState(null,'',location.pathname+location.search)}catch{}quoteOrder(qh[1],qh[2])}}

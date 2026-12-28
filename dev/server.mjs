@@ -26,6 +26,7 @@ createServer(async (req, res) => {
     res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer())); return;
   }
   let p = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
+  if (/^[/\\]join[/\\]?$/.test(p)) p = "/index.html";
   if (p.endsWith("/")) p += "index.html";
   try { const f = await readFile(join(root, "public", p)); res.writeHead(200, { "content-type": types[extname(p)] || "application/octet-stream" }); res.end(f); }
   catch { res.writeHead(404); res.end("not found"); }

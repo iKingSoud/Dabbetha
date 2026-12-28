@@ -8,7 +8,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/join", "/join/"]
   },
   // Orders database. Left without an id, `wrangler deploy` creates it the
   // first time and keeps using it after that.
