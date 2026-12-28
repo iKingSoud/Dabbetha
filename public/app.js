@@ -583,7 +583,9 @@ let PEND=null;
 const dayAt=i=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);return d};
 const dayName=i=>i===0?L('اليوم','Today'):i===1?L('بكرة','Tomorrow'):dayAt(i).toLocaleDateString(ar()?'ar-u-ca-gregory':'en',{weekday:'long'});
 const dayDate=i=>dayAt(i).toLocaleDateString(ar()?'ar-u-nu-latn-ca-gregory':'en',{day:'numeric',month:'short'});
-const hourLbl=h=>{const x=h%24,n=x%12||12;return ar()?`${n}:00 ${x<12?'ص':'م'}`:`${n}:00 ${x<12?'AM':'PM'}`};
+/* a slot is a one-hour window, e.g. 1:00 - 2:00 م, so the provider has an hour to arrive */
+const hourLbl=h=>{const a=h%24,b=(h+1)%24,n=x=>x%12||12,m=x=>ar()?(x<12?'ص':'م'):(x<12?'AM':'PM');
+ return m(a)===m(b)?`${n(a)}:00 - ${n(b)}:00 ${m(b)}`:`${n(a)}:00 ${m(a)} - ${n(b)}:00 ${m(b)}`};
 const HRS={shop:[8,21],home:[8,25]};
 const ksaHour=()=>{try{return +new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Asia/Riyadh'}).format(new Date())}catch(e){return new Date().getHours()}};
 const hoursFor=(d,ctx)=>{const [a,b]=HRS[ctx],nh=ksaHour(),o=[];for(let h=a;h<=b;h++){if(d===0&&h<=nh+1)continue;o.push(h)}return o};
