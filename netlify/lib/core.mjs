@@ -284,8 +284,12 @@ export async function adminUpdate(store, id, body) {
     }
   }
   if (body && "adminPrice" in body) {
-    const p = Number(body.adminPrice);
+    const p = Number(body.adminPrice), before = o.adminPrice;
     o.adminPrice = body.adminPrice === null || body.adminPrice === "" || !Number.isFinite(p) ? null : Math.max(0, Math.min(Math.round(p), 1e6));
+    // a final price saved on a repair order: it now waits for the customer's OK (step 4)
+    if (before == null && o.adminPrice != null && o.type === "repair" && o.step < 4 && !o.cancelled) {
+      o.step = 4; o.history.push({ step: 4, at: now, by: "auto" });
+    }
   }
   // the owner sends the inspection report with his prices: items[0] is the problem the
   // customer asked about, its price is the repair price; the others are extras to tick.

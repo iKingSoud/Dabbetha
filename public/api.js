@@ -62,7 +62,7 @@ const mock={
   if(Number.isInteger(p.step)){const s=Math.max(0,Math.min(p.step,(STEPCOUNT[o.type]||5)-1));if(s!==o.step){o.step=s;o.history.push({step:s,at:now,by:'admin'})}}
   if(typeof p.cancelled==='boolean')o.cancelled=p.cancelled;
   if(typeof p.adminNote==='string')o.adminNote=p.adminNote.slice(0,400);
-  if('adminPrice' in p){const n=Number(p.adminPrice);o.adminPrice=p.adminPrice===null||p.adminPrice===''||!isFinite(n)?null:Math.round(n)}
+  if('adminPrice' in p){const n=Number(p.adminPrice),b=o.adminPrice;o.adminPrice=p.adminPrice===null||p.adminPrice===''||!isFinite(n)?null:Math.round(n);if(b==null&&o.adminPrice!=null&&o.type==='repair'&&o.step<4&&!o.cancelled){o.step=4;o.history.push({step:4,at:now,by:'auto'})}}
   if(p.paid&&o.pay)['first','fix'].forEach(w=>{if(typeof p.paid[w]==='boolean'&&o.pay[w]){o.pay[w].paid=p.paid[w];o.pay[w].at=p.paid[w]?now:null;if(w==='first'&&p.paid[w]&&o.type==='repair'&&o.step===0&&!o.cancelled&&!Number.isInteger(p.step)){o.step=1;o.history.push({step:1,at:now,by:'auto'})}}});
   if(p.offer&&Array.isArray(p.offer.items)){const it=p.offer.items.slice(0,10).map((x,i)=>({d:String(x.d||'').trim().slice(0,300),p:Math.max(0,Math.round(+x.p||0)),adv:i===0?'now':['now','soon','later'].includes(x.adv)?x.adv:'soon'})).filter(x=>x.d);if(it.length){o.offer={items:it};o.adminPrice=it[0].p;delete o.picked;delete o.later;delete o.approvedTotal}}
   if(p.release===true){(o.media||[]).forEach(m=>{if(m.hold&&(!m.sheet||p.shareSheet===true))delete m.hold});if(o.report)o.report.sent=now}

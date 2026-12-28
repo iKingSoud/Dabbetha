@@ -304,7 +304,7 @@ function card(o){const c=o.contact||{},d=o.details||{},st=steps(o);
   <input class="field" data-f="price" type="number" min="0" inputmode="numeric" placeholder="${o.type==='repair'?'السعر النهائي (ر.س)':'السعر (اختياري)'}" value="${o.adminPrice??''}">
   <textarea class="field" data-f="note" maxlength="400" placeholder="رسالة تظهر للعميل في صفحة الطلب (اختياري)">${esc(o.adminNote)}</textarea>
  </div>
- ${o.type==='repair'?'<p class="mute sm" style="margin:0">لما توصل للخطوة 5 «السعر بانتظار موافقتك»، حط السعر النهائي عشان يقدر العميل يوافق عليه أو يرفضه من جواله. لو رفض، الطلب ينتقل لـ«سيارتك راجعة لك».</p>':''}
+ ${o.type==='repair'?'<p class="mute sm" style="margin:0">لما تحفظ السعر النهائي، الطلب ينتقل لحاله لخطوة 5 «السعر بانتظار موافقتك»، والعميل يوافق عليه أو يرفضه من جواله. لو رفض، الطلب ينتقل لـ«سيارتك راجعة لك».</p>':''}
  <div class="acts">${o.type==='repair'&&d.mode!=='self'&&A(d.tow)&&!isMobO(o)?(()=>{const l=towsFor(o);return l.length?`<div class="acts"><select class="field" data-towsel style="width:auto;min-height:38px">${l.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.cp?' ('+esc(t.cp)+')':''}</option>`).join('')}</select><a class="btn sm wa" data-towsend href="${esc(towLink(o,l[0]))}" target="_blank" rel="noopener">أرسل للسطحة</a></div>`:'<div class="acts"><span class="mute xs">ما فيه سطحات محفوظة، أضفها من قسم «السطحات»</span></div>'})():''}${(()=>{const pv=provOf(o),who=isMobO(o)?'للفاحص':d.pid?'للشركة':o.type==='repair'?'للورشة':'لمقدّم الخدمة',has=pv?pv.phone:shopPhone(o);return `<a class="btn sm wa" href="${esc(waLink(o))}" target="_blank" rel="noopener">أرسل ${who}</a>${has?'':`<span class="mute xs">ما فيه رقم محفوظ ${who}، تختار الجهة في واتساب</span>`}`})()}</div>
  ${reportBox(o)}
  ${payBox(o)}
