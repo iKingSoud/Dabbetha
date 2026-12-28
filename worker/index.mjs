@@ -10,6 +10,7 @@ import {
 import { d1Store } from "./d1-store.mjs";
 import { notifyNewOrder, notifyNewQuote, notifyReport, telegramTest } from "./notify.mjs";
 import { track, serveMedia, adminUpload, adminDeleteMedia, deleteAllMedia, upInfo, upPost, upAct, getBiz, setBiz, customerUpload } from "./media.mjs";
+import { ping, liveCount } from "./presence.mjs";
 import { createQuote, quoteUpload, quoteSend, quoteGet, quoteMedia, adminQuotes, adminReplyQuote, adminDeleteQuote, quoteLink } from "./quotes.mjs";
 
 const admin = (fn) => async (req, env, m) => {
@@ -100,6 +101,12 @@ const ROUTES = [
     const origin = new URL(req.url).origin;
     return upAct(store(env), m[1], q(req, "u"), b, (o, again) => ctx?.waitUntil(notifyReport(env, o, origin, again)));
   }],
+  // Live visitor count: anonymous pings from the public pages.
+  [/^\/api\/ping$/, ["POST"], "RL_PING", async (req, env) => {
+    const b = await body(req, 200); if (!b) return bad();
+    return ping(env.DB, b.s);
+  }],
+  [/^\/api\/admin\/live$/, ["GET"], "RL_ADMIN", admin(async (req, env) => liveCount(env.DB))],
   [/^\/api\/admin\/telegram-test$/, ["POST"], "RL_ADMIN", admin(async (req, env) => json(await telegramTest(env)))],
   [/^\/api\/admin\/biz$/, ["GET", "PUT"], "RL_ADMIN", admin(async (req, env) => {
     if (req.method === "GET") return getBiz(store(env));

@@ -164,6 +164,7 @@ const API={
   async joins(key){return API.live()?call('GET','/api/admin/joins',null,{'x-admin-key':key}):{joins:LS.get('dab_joins_preview',[])}},
   async delJoin(key,id){if(API.live())return call('DELETE',`/api/admin/joins/${encodeURIComponent(id)}`,null,{'x-admin-key':key});LS.set('dab_joins_preview',LS.get('dab_joins_preview',[]).filter(j=>j.id!==id));return {ok:true}},
   async biz(key){return API.live()?call('GET','/api/admin/biz',null,{'x-admin-key':key}):{wa:LS.get('dab_biz_preview','')}},
+  async live(key){return API.live()?call('GET','/api/admin/live',null,{'x-admin-key':key}):{now:null,minutes:5}},
   async telegramTest(key){if(API.live())return call('POST','/api/admin/telegram-test',{},{'x-admin-key':key});return {ok:false,why:'preview'}},
   async saveBiz(key,wa){if(API.live())return call('PUT','/api/admin/biz',{wa},{'x-admin-key':key});let d=String(wa||'').replace(/\D/g,'');if(/^05\d{8}$/.test(d))d='966'+d.slice(1);if(d&&!/^\d{8,15}$/.test(d)){const e=new Error('bad_phone');e.status=400;throw e}LS.set('dab_biz_preview',d);return {wa:d}},
   async saveShops(key,phones){if(API.live())return call('PUT','/api/admin/shops',{phones},{'x-admin-key':key});const o={};for(const [k,v] of Object.entries(phones)){let d=String(v||'').replace(/\D/g,'');if(/^05\d{8}$/.test(d))d='966'+d.slice(1);if(d)o[k]=d}LS.set('dab_shop_phones',o);return {phones:o}}
@@ -171,4 +172,15 @@ const API={
  LS
 };
 window.DabAPI=API;
+
+/* «فاتحين الموقع الحين»: an open page of the public site says it is open every
+   2 minutes, with a random id for this browser only (no name, phone or IP).
+   Admin and the workshop upload page don't count. */
+if(!/\/(admin|up)(\.html)?$/.test(location.pathname)){
+ let sid=LS.get('dab_sid','');if(!/^[A-Za-z0-9]{16,32}$/.test(sid)){sid=rnd(20);LS.set('dab_sid',sid)}
+ let last=0;
+ const ping=()=>{if(document.hidden||Date.now()-last<60000)return;last=Date.now();
+  fetch(BASE+'/api/ping',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({s:sid}),keepalive:true,cache:'no-store'}).catch(()=>{})};
+ ping();setInterval(ping,120000);document.addEventListener('visibilitychange',ping);
+}
 })();

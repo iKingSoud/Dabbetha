@@ -36,6 +36,7 @@ header h1{font-size:20px;margin:0;flex:1}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center}
 .stats b{display:block;font-size:22px;color:var(--pri)}
+.live{display:flex;align-items:center;gap:12px;margin-bottom:12px}.live i{width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 5px var(--okbg)}.live b{font-size:26px;color:var(--ok)}.live span{display:grid;gap:2px}.live small{font-size:12.5px}
 .list{display:grid;gap:10px}
 .o{display:grid;gap:10px}
 .oh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -205,7 +206,7 @@ function applyFilter(){const m=$('.main');if(!m||!$('#sx'))return;const q=norm(s
  $('#nores').hidden=!q||n>0}
 const TYPE={repair:'صيانة بالورشة',part:'قطعة غيار',service:'خدمة عند العميل',sub:'اشتراك غسيل'};
 const KEY='dab_admin_key';
-let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null,partsWork=null,diagWork=null,dgSym='sound',textWork=null,cfgWork=null,wsWork=null,wsSaved=false,tows=[],biz='',upBusy=false,joins=[],quotes=[],sq={},pz='all';
+let key=sessionStorage.getItem(KEY)||'',orders=[],filter='open',q='',timer=null,phones={},shopsOpen=false,provs=[],provOpen=false,provCat='',view=sessionStorage.getItem('dab_admin_view')||'orders',site={catalog:{},areas:null},svcCat='',svcWork=null,areasWork=null,partsWork=null,diagWork=null,dgSym='sound',textWork=null,cfgWork=null,wsWork=null,wsSaved=false,tows=[],biz='',upBusy=false,joins=[],quotes=[],sq={},pz='all',liveN=null,liveMin=5;
 const shopDisp=n=>n&&/^9665\d{8}$/.test(n)?'0'+n.slice(3):(n||'');
 const shopNames=()=>{const s=new Set((D.SHOPS||[]).map(x=>x.n[0]));orders.forEach(o=>{const n=o.details&&A(o.details.shop);if(n)s.add(n)});return [...s]};
 const ORIGIN=/^https:/.test(location.origin)?location.origin:'https://dabbetha.com';
@@ -257,9 +258,10 @@ function notConfigured(){
 
 async function load(fromLogin){
  try{const r=await API.admin.list(key);orders=r.orders||[];try{phones=(await API.admin.shops(key)).phones||{}}catch{}try{provs=(await API.admin.providers(key)).providers||[]}catch{}try{site=await API.site()}catch{}try{tows=(await API.admin.tows(key)).tows||[]}catch{}try{biz=(await API.admin.biz(key)).wa||''}catch{}try{joins=(await API.admin.joins(key)).joins||[]}catch{}try{quotes=(await API.admin.quotes(key)).quotes||[]}catch{}try{const w=(await API.admin.workshops(key)).workshops;wsSaved=!!w;wsWork=w?w.map(x=>({...x,n:[...x.n],a:[...x.a]})):(D.SHOPS||[]).map(x=>({id:'',n:[...x.n],a:[...x.a],r:x.r||'',spec:!!x.spec,phone:phones[x.n[0]]||'',active:true}))}catch{wsWork=wsWork||[]}initSvc();initAreas();initParts();initDiag();initText();if(fromLogin&&API.live())sessionStorage.setItem(KEY,key);render();
-  clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&(view==='orders'||view==='quotes')&&!upBusy&&!document.activeElement.closest('.o,.qt')&&![...document.querySelectorAll('.o video,.qt video')].some(v=>!v.paused))refresh()},30000)}
+  loadLive();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&view==='stats')loadLive();if(!document.hidden&&(view==='orders'||view==='quotes')&&!upBusy&&!document.activeElement.closest('.o,.qt')&&![...document.querySelectorAll('.o video,.qt video')].some(v=>!v.paused))refresh()},30000)}
  catch(e){if(e.status===503)return notConfigured();if(e.status===401){sessionStorage.removeItem(KEY);return loginView(fromLogin?'كلمة المرور غلط':'')}
   if(e.status===429)return loginView('محاولات كثيرة، انتظر دقيقة');loginView('ما قدرنا نوصل للخادم')}}
+async function loadLive(){try{const r=await API.admin.live(key);liveN=r.now;liveMin=r.minutes||5;if(view==='stats')render()}catch{}}
 async function refresh(){try{const r=await API.admin.list(key);orders=r.orders||[];try{joins=(await API.admin.joins(key)).joins||[]}catch{}try{quotes=(await API.admin.quotes(key)).quotes||[]}catch{}render()}catch{}}
 
 function counts(){return {all:orders.length,open:orders.filter(o=>!o.cancelled&&!done(o)).length,wait:orders.filter(o=>o.type==='repair'&&o.step===4&&!o.cancelled).length,done:orders.filter(o=>done(o)&&!o.cancelled).length}}
@@ -446,6 +448,7 @@ function statsView(){const now=Date.now(),day=864e5,live=orders.filter(o=>!o.can
  const days=[...Array(14)].map((_,i)=>{const d=new Date(now-(13-i)*day);const key=d.toDateString();return [d.toLocaleDateString('ar-SA',{day:'numeric',month:'short'}),live.filter(o=>new Date(o.createdAt).toDateString()===key).length]});
  const mx=Math.max(1,...days.map(x=>x[1]));
  return `<div class="mh"><h1>الإحصائيات</h1></div>
+ <div class="card live"><i></i><b>${liveN==null?'-':liveN}</b><span>فاتحين الموقع الحين<small class="mute">خلال آخر ${liveMin} دقايق</small></span></div>
  <div class="stats"><div><b>${since(1)}</b>طلبات اليوم</div><div><b>${since(7)}</b>آخر 7 أيام</div><div><b>${since(30)}</b>آخر 30 يوم</div><div><b>${orders.filter(o=>o.cancelled).length}</b>ملغية</div></div>
  <div class="stats"><div><b>${sum(live).toLocaleString('en-US')}</b>قيمة الطلبات (ر.س)</div><div><b>${sum(fin).toLocaleString('en-US')}</b>قيمة المنتهية (ر.س)</div><div><b>${live.length?Math.round(sum(live)/live.length):0}</b>متوسط الطلب (ر.س)</div><div><b>${live.length?Math.round(fin.length/live.length*100):0}%</b>نسبة الإنجاز</div></div>
  <div class="card"><h3 class="ch">الطلبات آخر 14 يوم</h3><div class="cols">${days.map(([l,n])=>`<div class="col" title="${n}"><i style="height:${n/mx*100}%"></i><span>${l}</span></div>`).join('')}</div></div>
@@ -467,7 +470,7 @@ function render(){const c=counts();
 document.addEventListener('click',async e=>{
  const mb=e.target.closest('#mb');if(mb){const op=mb.closest('.side').classList.toggle('open');mb.setAttribute('aria-expanded',op);return}
  const so=$('.side.open');if(so&&!e.target.closest('.side')){so.classList.remove('open');$('#mb').setAttribute('aria-expanded','false');return}
- const nv=e.target.closest('[data-view]');if(nv){collectAll();view=nv.dataset.view;sessionStorage.setItem('dab_admin_view',view);render();window.scrollTo(0,0);return}
+ const nv=e.target.closest('[data-view]');if(nv){collectAll();view=nv.dataset.view;sessionStorage.setItem('dab_admin_view',view);render();if(view==='stats')loadLive();window.scrollTo(0,0);return}
   const wb=e.target.closest('[data-wv]');if(wb){collectWs();const a=wb.dataset.wv;
   if(a==='add'){const AL=site.areas||D.AREAS;wsWork.push({id:'',n:['',''],a:[AL[0][0],AL[0][1]||AL[0][0]],r:'',spec:false,phone:'',cp:'',active:true});render();const n=[...document.querySelectorAll('.ws [data-wf=na]')].pop();n&&n.focus();return}
   if(a==='del'){if(!sure(wb,'اضغط مرة ثانية للحذف'))return;wsWork.splice(+wb.closest('.ws').dataset.i,1);render();toast('انشالت، اضغط «احفظ الورش»');return}
