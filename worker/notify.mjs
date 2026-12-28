@@ -41,6 +41,20 @@ export async function notifyNewOrder(env, rec, origin) {
   await sendTelegram(env, info.join("\n") + `\n\nافتح الأدمن: ${origin}/admin`);
 }
 
+// «تقرير الفحص»: a workshop or mobile inspector sent its report; it waits for the owner. No name or phone.
+export async function notifyReport(env, o, origin, again) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
+  const d = o.details || {}, pick = (v) => (Array.isArray(v) ? v[0] : v || "");
+  const mob = pick(d.mode) === "mobile", n = (o.report && o.report.items || []).length;
+  const info = [
+    `🔧 ${again ? "تعدّل" : "وصل"} تقرير الفحص ${mob ? "من الفني المتنقل" : "من الورشة"}`,
+    `رقم الطلب: #${o.code}`,
+    pick(d.car) && `السيارة: ${pick(d.car)}`,
+    `المشاكل: ${n}`,
+  ].filter(Boolean);
+  await sendTelegram(env, info.join("\n") + `\n\nاعتمده وأرسله للعميل من الأدمن: ${origin}/admin`);
+}
+
 // Admin «جرّب الإشعار» button.
 export const telegramTest = (env) =>
   sendTelegram(env, "✅ تجربة من ضبّطها: الإشعارات شغّالة، وكل طلب جديد بيوصلك هنا.");

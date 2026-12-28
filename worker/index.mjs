@@ -8,7 +8,7 @@ import {
   createJoin, adminJoins, adminDeleteJoin,
 } from "../netlify/lib/core.mjs";
 import { d1Store } from "./d1-store.mjs";
-import { notifyNewOrder, notifyNewQuote, telegramTest } from "./notify.mjs";
+import { notifyNewOrder, notifyNewQuote, notifyReport, telegramTest } from "./notify.mjs";
 import { track, serveMedia, adminUpload, adminDeleteMedia, deleteAllMedia, upInfo, upPost, upAct, getBiz, setBiz, customerUpload } from "./media.mjs";
 import { createQuote, quoteUpload, quoteSend, quoteGet, quoteMedia, adminQuotes, adminReplyQuote, adminDeleteQuote, quoteLink } from "./quotes.mjs";
 
@@ -95,9 +95,10 @@ const ROUTES = [
     if (req.method === "GET") return upInfo(store(env), m[1], q(req, "u"));
     return upPost(store(env), env.MEDIA, req, m[1], q(req, "u"), q(req, "r"));
   }],
-  [/^\/api\/up\/([\w-]+)\/act$/, ["POST"], "RL_APPROVE", async (req, env, m) => {
-    const b = await body(req, 3000); if (!b) return bad();
-    return upAct(store(env), m[1], q(req, "u"), b);
+  [/^\/api\/up\/([\w-]+)\/act$/, ["POST"], "RL_APPROVE", async (req, env, m, ctx) => {
+    const b = await body(req, 8000); if (!b) return bad();
+    const origin = new URL(req.url).origin;
+    return upAct(store(env), m[1], q(req, "u"), b, (o, again) => ctx?.waitUntil(notifyReport(env, o, origin, again)));
   }],
   [/^\/api\/admin\/telegram-test$/, ["POST"], "RL_ADMIN", admin(async (req, env) => json(await telegramTest(env)))],
   [/^\/api\/admin\/biz$/, ["GET", "PUT"], "RL_ADMIN", admin(async (req, env) => {

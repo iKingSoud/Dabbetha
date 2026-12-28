@@ -220,7 +220,7 @@ export function reportItems(list) {
   });
   return error.length ? { error } : { items };
 }
-export async function upAct(store, id, u, body) {
+export async function upAct(store, id, u, body, onReport = null) {
   const o = await load(store, id);
   const role = roleOf(o, u);
   if (!role) return json({ error: "not_found" }, 404);
@@ -236,7 +236,9 @@ export async function upAct(store, id, u, body) {
     // each with the workshop's advice.
     const v = reportItems(body.items);
     if (v.error) return json({ error: "invalid", fields: v.error }, 400);
+    const again = !!o.report;
     o.report = { items: v.items, at, sent: false };
+    if (onReport) { try { onReport(o, again); } catch {} }
     if (o.step < 3) setStep(o, 3, at, "shop");
     o.updatedAt = at;
   }
