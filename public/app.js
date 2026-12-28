@@ -668,7 +668,7 @@ const emgHrs=()=>EMGH[0]===EMGH[1]?L('طول اليوم','All day'):L(`من ${hL
 const emgOpts=e=>e.o.map(([k,n])=>{const it=resolve(k);if(!it)return null;return {k,it,n:n||itemName(it),p:itemFrom(it),t:EMGT[k]}}).filter(Boolean);
 const emgTiles=()=>EMG.map(e=>({...e,opts:emgOpts(e)})).filter(e=>e.opts.length);
 const emgMin=l=>{const ps=l.map(x=>x.p).filter(x=>x>0),ts=l.map(x=>x.t).filter(x=>x>0);return {p:ps.length?Math.min(...ps):null,t:ts.length?Math.min(...ts):null}};
-const minsTxt=t=>t>=60&&t%60===0?L(t===60?'ساعة':t===120?'ساعتين':`${t/60} ساعات`,`${t/60} h`):L(`${t} دقيقة`,`${t} min`);
+const minsTxt=t=>t===90?L('ساعة ونص','1.5 h'):t>=60&&t%60===0?L(t===60?'ساعة':t===120?'ساعتين':`${t/60} ساعات`,`${t/60} h`):L(`${t} دقيقة`,`${t} min`);
 const emgCard=()=>{if(EMGOFF)return '';const l=emgTiles();if(!l.length)return '';const on=emgOpen();
  return `<section class="card emg${on?'':' shut'}"><div class="emgh"><span class="emgdot"></span><span><b>${TX('emg','واقف بالطريق؟ نجيك الحين','Stuck on the road? We come to you now')}</b><small>${on?TX('emgs','اختر وش صار، وتشوف السعر ووقت الوصول قبل تطلب','Pick what happened, see the price and arrival time before you order'):L(`مقفلين الحين، نستقبل الطوارئ ${emgHrs()}. تقدر تحجز أقرب وقت.`,`Closed now, emergencies ${emgHrs()}. You can book the next slot.`)}</small></span></div>
  <div class="emgg">${l.map(e=>{const m=emgMin(e.opts);return `<button class="emgb" data-a="emg" data-v="${e.k}"><i>${ic(e.i,26)}</i><b>${X(e.n)}</b><small>${m.p?L('من ','From ')+P(m.p):L('السعر بعد الفحص','Priced after check')}</small>${on&&m.t?`<small class="emgt">${L('يوصلك خلال ','In ')}${minsTxt(m.t)}</small>`:''}</button>`}).join('')}</div>
