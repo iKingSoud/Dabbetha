@@ -441,7 +441,7 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .joinc{margin-top:16px}
 
 /* customer photos and videos (repair order, price request) */
-.cfiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cfiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-width:560px}
 .cf{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:var(--card2);border:1px solid var(--line)}
 .cf img,.cf video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
 .cfv{position:absolute;inset-inline-start:6px;bottom:6px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff}
@@ -452,3 +452,4 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .qcard>span{display:grid;gap:4px;color:var(--ink);min-width:0}
 .payc{display:grid;gap:8px;margin-top:12px}
 .pok{color:var(--ok);font-weight:600}.pwait{color:var(--mute)}
+.seg.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
