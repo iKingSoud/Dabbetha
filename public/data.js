@@ -298,7 +298,7 @@ const ZONES=[
   {n:['هدير من تحت','Rumble underneath'],snd:'hum',r:[250,900]},
   {n:['خشخشة تحت السيارة','Rattle underneath'],snd:'rattle',r:[150,500]},
   {n:['رجّة على السرعة','Shaking at speed'],snd:'wobble',r:[150,600]}]},
- {k:'rear',n:['المؤخرة','Rear'],i:'car',iss:[
+ {k:'rear',n:['الخلف','Rear'],i:'car',iss:[
   {n:['صفير الفرامل الخلفية','Rear brake squeal'],snd:'squeal',r:[180,400]},
   {n:['طقة بالمطبات من ورا','Rear knock over bumps'],snd:'clunk',r:[300,1000]},
   {n:['هدير من الكفر الخلفي','Rear wheel hum'],snd:'hum',r:[250,700]},
