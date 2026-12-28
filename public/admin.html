@@ -70,6 +70,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:13px}
 .sh{display:grid;grid-template-columns:1fr 160px;gap:8px;align-items:center;margin-top:6px;font-size:14px}
 .app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px;padding:20px 14px;border-inline-end:1px solid var(--line);background:#0C0E11}
+@media(min-width:900px){.side{overflow-y:auto;overscroll-behavior:contain}}
 .brand{font-size:20px;font-weight:700;color:var(--pri);display:flex;flex-direction:column;line-height:1.2}.brand span{font-size:13px;color:var(--mute);font-weight:500}
 .side nav{display:grid;gap:4px}
 .nv{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border-radius:12px;color:var(--mute);font-weight:600;text-align:start}
