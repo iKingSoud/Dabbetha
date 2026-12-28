@@ -435,6 +435,16 @@ function cleanCatalog(src) {
     if (v.v) o.v = pair(v.v, 120);
     if (Array.isArray(v.r)) o.r = [num(v.r[0]) ?? 0, num(v.r[1]) ?? 0];
     if ("warn" in v) o.warn = v.warn === true;
+    // emergency section (c_emg): hours [from, to] and arrival minutes per service
+    if (Array.isArray(v.h)) o.h = [0, 1].map((i) => Math.min(23, Math.max(0, Math.round(num(v.h[i]) ?? 0))));
+    if (v.t && typeof v.t === "object" && !Array.isArray(v.t)) {
+      const t = {};
+      for (const [tk, tv] of Object.entries(v.t).slice(0, 40)) {
+        const kk = clean(tk, 12).replace(/[^a-zA-Z0-9_]/g, ""), m = num(tv);
+        if (kk && m != null) t[kk] = Math.min(600, Math.max(0, Math.round(m)));
+      }
+      o.t = t;
+    }
     if (o.c && !o.c[0]) delete o.c;
     if (o.v && !o.v[0]) delete o.v;
     if (o.n && !o.n[0]) delete o.n;
