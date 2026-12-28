@@ -1,7 +1,7 @@
 /* ضبّطها: app screens and behaviour */
 (function(){
 const D=window.DAB, API=window.DabAPI, LS=API.LS;
-let {JOIN,GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG}=D;
+let {EMG,EMGT,EMGH,JOIN,GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG}=D;
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -106,7 +106,7 @@ const ITEMS={};
 CATS.forEach(c=>c.items.forEach(x=>{if(typeof x==='string'){if(!ITEMS[x])ITEMS[x]={part:1,k:x,cat:c.k}}else if(!ITEMS[x.k])ITEMS[x.k]={...x,cat:c.k}}));
 Object.entries(FIX).forEach(([k,f])=>{const c=ITEMS[k]&&ITEMS[k].cat;f.parts.forEach(p=>{if(PT[p]&&!ITEMS[p])ITEMS[p]={part:1,k:p,cat:c}})});
 /* owner's edits from admin (names, descriptions, prices, hidden services, districts), applied over data.js */
-let SITE_T={},BIZ='';const TX=(k,a,e)=>{const o=SITE_T[k];return o&&o[ar()?0:1]?o[ar()?0:1]:L(a,e)};
+let SITE_T={},BIZ='',EMGOFF=false;const TX=(k,a,e)=>{const o=SITE_T[k];return o&&o[ar()?0:1]?o[ar()?0:1]:L(a,e)};
 function applySite(st){if(!st)return;const cat=st.catalog||{};
  Object.entries(cat).forEach(([k,o])=>{if(!o.cat||o.del||ITEMS[k])return;const c=CATS.find(x=>x.k===o.cat);if(!c)return;const it={k,n:o.n||['',''],d:o.d||['',''],p:o.p??null,mode:o.mode||'home',i:c.i};c.items.push(it);ITEMS[k]={...it,cat:c.k}});
  CATS.forEach(c=>{c.items=c.items.filter(x=>{if(typeof x!=='object')return true;const o=cat[x.k];if(!o)return true;if(o.del){delete ITEMS[x.k];return false}
@@ -118,6 +118,7 @@ function applySite(st){if(!st)return;const cat=st.catalog||{};
   else if(k==='c_insp'&&o.p!=null)INSPECT=o.p;
   else if(k==='c_markup'&&o.p!=null)MARKUP=1+o.p/100;
   else if(k==='c_minp'&&o.p!=null)MINP=o.p;
+  else if(k==='c_emg'){if(Array.isArray(o.h))EMGH=o.h;if(o.t)EMGT={...EMGT,...o.t};EMGOFF=!!o.off}
   else if(k.startsWith('c_tow_')&&TOWRATE[k.slice(6)]&&o.pp){TOWRATE[k.slice(6)].b=o.pp[0];TOWRATE[k.slice(6)].k=o.pp[1]}
   else if(/^g\d+$/.test(k)&&DIAG[+k.slice(1)]){const d=DIAG[+k.slice(1)];if(o.c)d.c=o.c;if(o.v)d.v=o.v;if(o.r)d.r=o.r;if('warn' in o)d.warn=o.warn?1:0;d.off=!!o.off}});
  if(Array.isArray(st.workshops)&&st.workshops.length){SHOPS.length=0;st.workshops.forEach(w=>SHOPS.push({n:w.n,a:w.a,r:w.r,gn:w.gn,gs:w.gs,cr:w.cr,spec:w.spec?1:0}));if(S.rep&&S.rep.shop>=SHOPS.length)S.rep.shop=0}
@@ -227,6 +228,7 @@ $('#s-home').innerHTML=`<header class="top">${MB()}<div class="brand">${LOGO}</d
 <div class="search" id="search"><div class="sbox">${ic('search',22)}<input id="sq" type="search" enterkeyhint="search" autocomplete="off" placeholder="${L('ابحث: زيت، كفرات، تظليل، كامري…','Search: oil, tyres, tint, Camry…')}" aria-label="${L('ابحث عن خدمة أو قطعة أو سيارة','Search for a service, part or car')}" value="${esc(S.sq)}" role="combobox" aria-expanded="false" aria-controls="sres"><button class="sx" data-a="sclear" aria-label="${L('امسح','Clear')}" ${S.sq?'':'hidden'}>${ic('x',18)}</button></div><div class="sres" id="sres" role="listbox"></div></div>
 
 ${activeCard()}
+${emgCard()}
 ${dzCard()}
 <h3 class="sec">${L('وش تبي لسيارتك؟','What does your car need?')}<button class="seeall" data-a="go" data-v="allcats">${L('كل الخدمات','All services')}</button></h3>
 <div class="groups">${GROUPS.map(g=>`<button class="grp tn t-${g.k}" data-a="grp" data-v="${g.k}" aria-expanded="false" aria-controls="gpanel"><i>${ic(g.i,30)}</i><b>${X(g.n)}</b>${ic('chev',18,'dn')}</button>`).join('')}</div>
@@ -358,7 +360,7 @@ ${r.mode==='tow'&&hasCar()?`<h3 class="sec">${L('نوع السطحة','Tow truck
 <p class="mute sm" style="margin:-4px 0 10px">${L('اخترنا لك المناسب لسيارتك، وتقدر تغيّر.','We picked the right one for your car. You can change it.')}</p>
 <div id="tows" class="stack">${towsHTML()}</div>`:''}
 <h3 class="sec">${L('متى؟','When?')}</h3>
-<div id="rw">${whenHTML('rwhen','shop',r.wd,r.wh,false,false)}</div>
+<div id="rw">${whenHTML('rwhen','shop',r.wd,r.wh,!!r.emg,r.wnow)}</div>
 ${r.mode==='mobile'?'':`<h3 class="sec">${L('الورشة','Workshop')}</h3>
 <div class="stack">${SHOPS.map((s,i)=>`<button class="opt${r.shop===i?' sel':''}" data-a="rpick" data-v="shop:${i}" aria-pressed="${r.shop===i}"><span class="opt-h"><b>${X(s.n)}</b>${i===nearShop()?`<span class="badge">${L('الأقرب لك','Closest')}</span>`:''}</span><span class="mute sm">${X(s.a)} · ${s.spec&&hasCar()?`${L('متخصصة في','Specialist in')} ${esc(X(brand(car()).n))}`:L('كل الماركات','All brands')}${S.contact.area?` · ${towKm(i)} ${L('كم','km')}`:''}</span>${(()=>{const t=rateTxt({cr:s.cr,gr:s.r?+s.r:0,gn:s.gn,gs:s.gs});return t?`<span class="mute sm">${t}</span>`:''})()}</button>`).join('')}</div>`}
 <div class="card gets"><b>${L('وش يوصلك معنا','What you get')}</b>${GETS.map(g=>`<span>${ic('check',18)}${X(g)}</span>`).join('')}</div>
@@ -658,6 +660,28 @@ let DG=null;
 const DZ=ZONES.filter(z=>z.k!=='idk');
 const zN=k=>X((ZONES.find(z=>z.k===k)||{n:['','']}).n);
 const dzCard=()=>`<section class="card dz"><div class="dzh"><i>${ic('search',20)}</i><span><b>${TX('dz','حدد مكان المشكلة في المركبة','Where is the problem on your car?')}</b><span class="mute xs">${L('اختر من وين تحس بالمشكلة، ونساعدك تعرف وش فيها','Pick where you notice it, and we help you find out what it is')}</span></span></div><div class="zseg" role="group">${ZONES.map(z=>`<button data-a="dz" data-v="${z.k}">${X(z.n)}</button>`).join('')}</div><button class="lnk dhelp" data-a="quoteGo">${ic('cam',16)}${L('ما لقيت مشكلتي؟ صوّرها واطلب تسعيرة','Cannot find your problem? Film it and ask for a price')}</button></section>`;
+
+/* ---------- emergency: «واقف بالطريق؟» big buttons, then a short second choice with price and arrival time ---------- */
+const hLbl=h=>{const x=((h%24)+24)%24,n=x%12||12;return ar()?`${n} ${x<12?'ص':'م'}`:`${n} ${x<12?'AM':'PM'}`};
+const emgOpen=()=>{const [a,b]=EMGH,h=ksaHour();if(a===b)return true;return a<b?h>=a&&h<b:h>=a||h<b};
+const emgHrs=()=>EMGH[0]===EMGH[1]?L('طول اليوم','All day'):L(`من ${hLbl(EMGH[0])} لين ${hLbl(EMGH[1])}`,`${hLbl(EMGH[0])} to ${hLbl(EMGH[1])}`);
+const emgOpts=e=>e.o.map(([k,n])=>{const it=resolve(k);if(!it)return null;return {k,it,n:n||itemName(it),p:itemFrom(it),t:EMGT[k]}}).filter(Boolean);
+const emgTiles=()=>EMG.map(e=>({...e,opts:emgOpts(e)})).filter(e=>e.opts.length);
+const emgMin=l=>{const ps=l.map(x=>x.p).filter(x=>x>0),ts=l.map(x=>x.t).filter(x=>x>0);return {p:ps.length?Math.min(...ps):null,t:ts.length?Math.min(...ts):null}};
+const minsTxt=t=>t>=60&&t%60===0?L(t===60?'ساعة':t===120?'ساعتين':`${t/60} ساعات`,`${t/60} h`):L(`${t} دقيقة`,`${t} min`);
+const emgCard=()=>{if(EMGOFF)return '';const l=emgTiles();if(!l.length)return '';const on=emgOpen();
+ return `<section class="card emg${on?'':' shut'}"><div class="emgh"><span class="emgdot"></span><span><b>${TX('emg','واقف بالطريق؟ نجيك الحين','Stuck on the road? We come to you now')}</b><small>${on?TX('emgs','اختر وش صار، وتشوف السعر ووقت الوصول قبل تطلب','Pick what happened, see the price and arrival time before you order'):L(`مقفلين الحين، نستقبل الطوارئ ${emgHrs()}. تقدر تحجز أقرب وقت.`,`Closed now, emergencies ${emgHrs()}. You can book the next slot.`)}</small></span></div>
+ <div class="emgg">${l.map(e=>{const m=emgMin(e.opts);return `<button class="emgb" data-a="emg" data-v="${e.k}"><i>${ic(e.i,26)}</i><b>${X(e.n)}</b><small>${m.p?L('من ','From ')+P(m.p):L('السعر بعد الفحص','Priced after check')}${on&&m.t?` · ${minsTxt(m.t)}`:''}</small></button>`}).join('')}</div>
+ ${on?`<p class="mute xs emgf">${ic('moon',13)}${L(`نستقبل الطوارئ ${emgHrs()}`,`Emergencies ${emgHrs()}`)}</p>`:''}</section>`};
+function emgSheet(k){const e=emgTiles().find(x=>x.k===k);if(!e)return;const on=emgOpen();
+ openSheet(`<h2>${X(e.n)}</h2><p class="mute">${e.opts.length>1?L('وش تحتاج بالضبط؟','What do you need exactly?'):L('هذا السعر ووقت الوصول المتوقع','Price and expected arrival time')}</p>
+ <div class="stack" style="margin-top:12px">${e.opts.map((o,i)=>`<button class="opt emgo" data-a="emgGo" data-v="${k}:${i}"><span class="opt-h"><b>${X(o.n)}</b><span class="pr2">${o.p?P(o.p):L('بعد الفحص','After check')}</span></span><span class="mute sm">${on&&o.t?`${ic('repeat',14)} ${L('يوصلك خلال','Arrives within')} ${minsTxt(o.t)} ${L('تقريباً','approx.')}`:esc(X(itemDesc(o.it)))}</span></button>`).join('')}</div>
+ ${on?'':`<p class="note" style="margin-top:12px">${L(`مقفلين الحين، نستقبل الطوارئ ${emgHrs()}. اختر الخدمة وتحجز أقرب موعد.`,`Closed now, emergencies ${emgHrs()}. Pick a service to book the next slot.`)}</p>`}`)}
+function emgGo(v){const [k,i]=v.split(':'),e=emgTiles().find(x=>x.k===k),o=e&&e.opts[+i];if(!o)return;const it=o.it;
+ if(it.mode==='tow'&&emgOpen()){closeSheet();S.pre=it;S.rep=newRep();S.rep.emg=true;S.rep.wnow=true;S.rep.wd=null;go('repair');return}
+ if(it.part||it.mode!=='home'||!emgOpen()){closeSheet();setTimeout(()=>openItem(it.k),it.part||it.mode!=='home'?0:260);return}
+ const nm=o.n,now=both(()=>L('الحين (طوارئ)','Now (emergency)'));
+ S.prov=null;needCar(()=>pickProv(it,()=>checkout({type:'service',title:it.n,estimate:(S.prov?S.prov.price:itemFrom(it))||null,summary:[cname()].concat(nm!==it.n?[X(nm)]:[],S.prov?[S.prov.name]:[],[X(now)]),details:{...carDetails(),...(S.prov?{provider:[S.prov.name,S.prov.name],pid:[S.prov.id,S.prov.id]}:{}),service:it.n,...(nm!==it.n?{need:nm}:{}),when:now}})))}
 const dCands=()=>{const g=DG;let l=DIAG.filter(d=>!d.off&&d.s===g.s&&d.z.includes(g.z)&&(!g.w||!d.w||d.w.includes(g.w)));if(!l.length&&g.w)l=DIAG.filter(d=>!d.off&&d.s===g.s&&d.z.includes(g.z));return l};
 /* dashboard warning lights, drawn here: red = stop soon, amber = check soon */
 const LR='#E8705F',LA='#F2A33A',LG='#86D3A6',LB='#86BEEB';
@@ -788,6 +812,8 @@ const A={
  sres:v=>{const e=SR[+v];if(e)pickResult(e)},
  sclear:()=>{S.sq='';const i=$('#sq');if(i){i.value='';i.focus()}$('.sx').hidden=true;renderSearch()},
  issue:(v,b)=>{const i=+v,k=S.rep.issues.indexOf(i);if(k<0)S.rep.issues.push(i);else S.rep.issues.splice(k,1);b.classList.toggle('sel',k<0);b.setAttribute('aria-pressed',k<0);const pc=b.closest('.pc');if(pc)pc.classList.toggle('sel',k<0);const zl=$('#zl');if(zl&&!S.pre)zl.innerHTML=zLine()},
+ emg:v=>emgSheet(v),
+ emgGo:v=>emgGo(v),
  dz:v=>{if(v==='idk'){S.pre=null;S.rep=newRep();S.rep.zone='idk';go('repair');return}diagOpen(v)},
  dS:v=>{DG.s=v;DG.w=null;diagShow()},
  dW:v=>{DG.w=v;diagShow()},
@@ -811,7 +837,7 @@ const A={
  ackNo:()=>{S.rep.tow='hyd';closeSheet();$('#tows').innerHTML=towsHTML();repFoot()},
  confirmRepair:()=>{const r=S.rep,n=$('#note');if(n)r.note=n.value.trim();if(!hasCar()){needCar(()=>{closeSheet();R.repair()});return}
   if(r.mode==='tow'&&isLow()&&curTow()==='flat'&&!r.ack){openSheet(ackHTML());return}
-  if(r.wh==null){toast(L('اختر اليوم والساعة','Pick a day and time'));const w=$('#rw');w&&w.scrollIntoView({behavior:'smooth',block:'center'});return}
+  if(r.wh==null&&!r.wnow){toast(L('اختر اليوم والساعة','Pick a day and time'));const w=$('#rw');w&&w.scrollIntoView({behavior:'smooth',block:'center'});return}
   if((r.mode==='tow'||r.mode==='mobile')&&!S.contact.area){toast(r.mode==='mobile'?L('اختر حيّك عشان يجيك الفني','Pick your district for the inspector'):L('اختر الحي اللي تاخذ منه السطحة السيارة','Pick the pickup district'));const ta=$('#tw-a');ta&&ta.focus();return}
   if(!S.pre&&!r.zone&&!r.note&&!r.q){toast(L('اختر وين المشكلة، أو اختر «ما أدري»','Pick where the problem is, or choose Not sure'));return}
   const T=TOW.find(x=>x.k===curTow()),sh=SHOPS[r.shop],pre=S.pre;
@@ -861,7 +887,7 @@ const A={
  bookPart:()=>{if(!hasCar()){needCar(()=>{closeSheet();R.tiers()});return}const p=PT[S.part],t=curTier(),k=S.part,inst=S.inst;slotSheet(inst?L('موعد التركيب','Fitting time'):L('موعد التوصيل','Delivery time'),inst?L('الفني يجيب القطعة ويركّبها عند بيتك','The technician brings the part and fits it at home'):L('نوصّل لك القطعة لين البيت','We deliver the part to your home'),()=>{const tot=partTotal();
   checkout({type:'part',title:p.s,estimate:tot,summary:[cname(),`${X(p.n)} · ${X(TN[t])}`,inst?L('مع التركيب','With fitting'):L('توصيل بس','Delivery only'),slotPair()[ar()?0:1]],
    details:{...carDetails(),service:p.n,tier:TN[t],fitting:inst,when:slotPair(),part:[k,k]}})})},
- rwhen:v=>{const r=S.rep;if(v==='now'){r.wnow=true;r.wd=null;r.wh=null}else{const [g,x]=v.split(':');if(g==='day'){r.wnow=false;r.wd=+x;r.wh=null}else r.wh=+x}$('#rw').innerHTML=whenHTML('rwhen','shop',r.wd,r.wh,false,false)},
+ rwhen:v=>{const r=S.rep;if(v==='now'){r.wnow=true;r.wd=null;r.wh=null}else{const [g,x]=v.split(':');if(g==='day'){r.wnow=false;r.wd=+x;r.wh=null}else r.wh=+x}$('#rw').innerHTML=whenHTML('rwhen','shop',r.wd,r.wh,!!r.emg,r.wnow)},
  swhen:v=>{const [g,x]=v.split(':');if(g==='day'){S.day=+x;S.time=null}else S.time=+x;$('#sw').innerHTML=whenHTML('swhen','home',S.day,S.time,false,false);const o=$('#slotok');if(o)o.disabled=S.time==null},
  slotOk:()=>{if(S.time==null)return;const f=PEND;PEND=null;f&&f()},
  okDone:()=>closeSheet(),

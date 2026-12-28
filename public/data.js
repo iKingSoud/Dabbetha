@@ -184,7 +184,8 @@ const CATS=[
   'el1',
   S_('rd2','توصيل بنزين','Fuel delivery','خلص البنزين؟ نجيب لك لين مكانك','Out of fuel? We bring it to you',60,'fuel','home','بنزين وقود خلص البنزين fuel'),
   S_('rd3','فتح السيارة','Car lockout','نسيت المفتاح داخل السيارة؟','Keys locked inside?',120,'key','home','فتح سيارة مفتاح نسيت المفتاح lockout'),
-  S_('rd4','تركيب الكفر الاحتياط','Spare tyre change','نركّب الاحتياط مكان المبنشر','We fit your spare in place of the flat',50,'tire','home','احتياط سبير كفر احتياطي spare')]}
+  S_('rd4','تركيب الكفر الاحتياط','Spare tyre change','نركّب الاحتياط مكان المبنشر','We fit your spare in place of the flat',50,'tire','home','احتياط سبير كفر احتياطي spare'),
+  S_('rd5','تعبئة هواء الكفرات','Tyre air fill','نجيك ونعبّي هواء الكفرات ونضبط الضغط','We come and set your tyre pressure',35,'tire','home','هواء كفر تعبئة هواء ضغط الكفر نفس tyre air pressure')]}
 ];
 
 
@@ -368,5 +369,20 @@ const JOIN=[{k:'shop',n:['ورشة','Workshop'],i:'wrench'},{k:'wash',n:['غسي
 const stepsOf=o=>{const m=o&&o.details&&o.details.mode,mm=Array.isArray(m)?m[0]:m;return o&&o.type==='repair'&&mm==='mobile'?STEPS.mobile:(STEPS[o&&o.type]||STEPS.service)};
 /* the workshop's advice on each problem in the inspection report */
 const ADV={now:['ضبّطها الحين','Fix it now'],soon:['ضبّطها في أقرب وقت','Fix it soon'],later:['تقدر تمشي عليها فترة بسيطة','It can wait a little']};
-window.DAB={ADV,JOIN,GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,stepsOf,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG};
+/* emergency section on the home page: each problem opens a short second choice.
+   o = [service key, own label or null]. t = arrival time in minutes (sample guess, the owner sets it in admin). */
+const EMG=[
+ {k:'tire',n:['كفرك بنشر','Flat tyre'],i:'tire',o:[['rd5',null],['rd4',null],['tr2',['رقعة للكفر','Patch the tyre']],['tr2',['ما أدري، خل الفني يشوف','Not sure, let the technician check']]]},
+ {k:'bat',n:['البطارية خلصت','Dead battery'],i:'bat',o:[['el1',null],['bat',['تغيير البطارية','Replace the battery']]]},
+ {k:'fuel',n:['خلص البنزين','Out of fuel'],i:'fuel',o:[['rd2',null]]},
+ {k:'lock',n:['المفتاح داخلها','Keys locked in'],i:'key',o:[['rd3',null]]},
+ {k:'dead',n:['ما تشتغل','Will not start'],i:'bolt',o:[['el1',['يمكن البطارية: اشتراك','Maybe the battery: jump start']],['in5',['فني يجيك يفحصها','A technician comes to check it']],['rd1',['سطحة توديها للورشة','Tow it to a workshop']]]},
+ {k:'hot',n:['تسخّنت','Overheating'],i:'temp',o:[['in5',['فني يجيك يفحصها','A technician comes to check it']],['rd1',['سطحة توديها للورشة','Tow it to a workshop']]]},
+ {k:'light',n:['طلعت لمبة','Warning light on'],i:'alert',o:[['in1',['فحص كمبيوتر مكانك','Computer check where you are']],['in5',['فني يجيك يفحصها','A technician comes to check it']],['rd1',['سطحة توديها للورشة','Tow it to a workshop']]]},
+ {k:'crash',n:['صار حادث','Accident'],i:'car',o:[['rd1',['سطحة تنقلها','Tow it away']],['bd5',['سطحة لورشة تصلّحها','Tow to a workshop for repair']]]},
+ {k:'tow',n:['أبي سطحة بس','Just a tow'],i:'tow',o:[['rd1',null]]}
+];
+const EMGT={rd5:30,rd4:40,tr2:45,el1:40,bat:60,rd2:45,rd3:40,in5:90,rd1:60,in1:60,bd5:60};
+const EMGH=[8,2];
+window.DAB={EMG,EMGT,EMGH,ADV,JOIN,GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,stepsOf,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG};
 })();

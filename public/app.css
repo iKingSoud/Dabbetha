@@ -453,3 +453,24 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .payc{display:grid;gap:8px;margin-top:12px}
 .pok{color:var(--ok);font-weight:600}.pwait{color:var(--mute)}
 .seg.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* emergency: «واقف بالطريق؟» card on the home page */
+.emg{margin-top:16px;padding:14px;border:1.5px solid #4A2A24;background:linear-gradient(180deg,var(--warnbg),var(--card) 70%)}
+.emgh{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}
+.emgh span:last-child{display:flex;flex-direction:column;gap:3px}
+.emgh b{font-size:18px;font-weight:700;line-height:1.35}
+.emgh small{font-size:13.5px;color:var(--mute);line-height:1.5}
+.emgdot{width:10px;height:10px;border-radius:50%;background:var(--warn);margin-top:9px;flex:none;animation:epulse 1.6s infinite}
+.emg.shut .emgdot{background:var(--mute);animation:none}
+@keyframes epulse{0%{box-shadow:0 0 0 0 rgb(242 165 149/.55)}70%,100%{box-shadow:0 0 0 9px transparent}}
+.emgg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.emgb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:104px;padding:12px 6px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);text-align:center}
+.emgb i{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--warnbg);color:var(--warn)}
+.emgb b{font-size:14.5px;font-weight:600;line-height:1.3}
+.emgb small{font-size:12px;color:var(--mute);line-height:1.35}
+.emgb:active{background:var(--warnbg);border-color:#4A2A24}
+.emgf{display:flex;align-items:center;gap:6px;margin:10px 2px 0}
+.emgo .mute{display:inline-flex;align-items:center;gap:5px}
+.emgo .pr2{margin-inline-start:auto}
+@media(min-width:900px){.emg{padding:18px;max-width:760px}}
+@media(prefers-reduced-motion:reduce){.emgdot{animation:none}}
