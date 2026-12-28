@@ -54,8 +54,9 @@ function newCode() {
 
 // Strip private fields before sending to a customer.
 function forCustomer(o) {
-  const { tokenHash, contact, ip, uk, ...rest } = o;
-  return { ...rest, contact: { name: contact?.name } };
+  // report: the workshop's own price stays with the owner; held files wait for him.
+  const { tokenHash, contact, ip, uk, dk, report, ...rest } = o;
+  return { ...rest, contact: { name: contact?.name }, media: (o.media || []).filter((m) => !m.hold) };
 }
 
 export function validateNew(body) {
@@ -114,6 +115,7 @@ export async function createOrder(store, body, ip = "", after = null, prep = nul
     tokenHash: hash(token),
     tk: randomBytes(18).toString("base64url"), // tracking page link
     uk: randomBytes(18).toString("base64url"), // workshop upload link
+    dk: randomBytes(18).toString("base64url"), // tow driver link
     media: [],
     ip: ip ? hash(ip).slice(0, 16) : "",
   };
@@ -154,15 +156,27 @@ export const isMobile = (o) => o.type === "repair" && modeOf(o) === "mobile";
 const waitingPrice = (o) => o.type === "repair" && o.step === 4 && !o.cancelled && o.adminPrice != null;
 
 // Customer approves the final price on a repair order that waits for it (step 4).
-export async function approve(store, id, token, k) {
+// With an inspection report, the customer approves the problem they asked about and may
+// tick other problems the workshop found (pick: their indexes); the total follows.
+export async function approve(store, id, token, k, pick, later) {
   const o = await ownOrder(store, id, token, k);
   if (!o) return json({ error: "not_found" }, 404);
   if (!waitingPrice(o)) return json({ error: "not_waiting" }, 409);
   const now = new Date().toISOString();
+  let total = o.adminPrice;
+  if (o.offer && Array.isArray(o.offer.items) && o.offer.items.length) {
+    const n = o.offer.items.length;
+    const picks = [...new Set(Array.isArray(pick) ? pick : [])].filter((i) => Number.isInteger(i) && i > 0 && i < n).sort((a, b) => a - b);
+    o.picked = picks;
+    // «ضبّطها قريب»: less urgent problems the customer wants fixed later (nothing to pay now)
+    o.later = [...new Set(Array.isArray(later) ? later : [])].filter((i) => Number.isInteger(i) && i > 0 && i < n && !picks.includes(i) && o.offer.items[i].adv !== "now").sort((a, b) => a - b);
+    total = o.offer.items[0].p + picks.reduce((t, i) => t + o.offer.items[i].p, 0);
+    o.approvedTotal = total;
+  }
   o.step = 5;
   o.approvedAt = now;
   o.updatedAt = now;
-  o.pay = { ...(o.pay || {}), fix: { a: o.adminPrice, paid: false } };
+  o.pay = { ...(o.pay || {}), fix: { a: total, paid: false } };
   o.history.push({ step: 5, at: now, by: "customer" });
   await store.setJSON(`o/${id}`, o);
   return json({ order: forCustomer(o) });
@@ -232,9 +246,10 @@ export async function adminList(store) {
   const keys = blobs.map((b) => b.key).slice(0, MAX_LIST);
   const orders = (await Promise.all(keys.map((k) => store.get(k, { type: "json" })))).filter(Boolean);
   // Orders made before the tracking page get their link keys here.
-  await Promise.all(orders.filter((o) => !o.tk || !o.uk || !Array.isArray(o.media)).map((o) => {
+  await Promise.all(orders.filter((o) => !o.tk || !o.uk || !o.dk || !Array.isArray(o.media)).map((o) => {
     o.tk ||= randomBytes(18).toString("base64url");
     o.uk ||= randomBytes(18).toString("base64url");
+    o.dk ||= randomBytes(18).toString("base64url");
     if (!Array.isArray(o.media)) o.media = [];
     return store.setJSON(`o/${o.id}`, o);
   }));
@@ -262,11 +277,32 @@ export async function adminUpdate(store, id, body) {
       if (typeof body.paid[w] !== "boolean" || !o.pay || !o.pay[w]) continue;
       o.pay[w].paid = body.paid[w];
       o.pay[w].at = body.paid[w] ? now : null;
+      // tow and inspection paid: the tow truck sets off
+      if (w === "first" && body.paid[w] && o.type === "repair" && o.step === 0 && !o.cancelled && !Number.isInteger(body.step)) {
+        o.step = 1; o.history.push({ step: 1, at: now, by: "auto" });
+      }
     }
   }
   if (body && "adminPrice" in body) {
     const p = Number(body.adminPrice);
     o.adminPrice = body.adminPrice === null || body.adminPrice === "" || !Number.isFinite(p) ? null : Math.max(0, Math.min(Math.round(p), 1e6));
+  }
+  // the owner sends the inspection report with his prices: items[0] is the problem the
+  // customer asked about, its price is the repair price; the others are extras to tick.
+  if (body && body.offer && typeof body.offer === "object") {
+    const list = Array.isArray(body.offer.items) ? body.offer.items.slice(0, 10) : [];
+    const items = list.map((x, i) => ({
+      d: clean(x && x.d, 300),
+      p: Math.max(0, Math.min(Math.round(Number(toLatinDigits(String((x && x.p) ?? "")))) || 0, 1e6)),
+      adv: i === 0 ? "now" : ["now", "soon", "later"].includes(x && x.adv) ? x.adv : "soon",
+    })).filter((x) => x.d);
+    if (items.length) { o.offer = { items }; o.adminPrice = items[0].p; delete o.picked; delete o.later; delete o.approvedTotal; }
+  }
+  // the owner approved the workshop's inspection report: its files show to the customer,
+  // and the photo of the workshop's own sheet only if he chose to share it
+  if (body && body.release === true) {
+    (o.media || []).forEach((m) => { if (m.hold && (!m.sheet || body.shareSheet === true)) delete m.hold; });
+    if (o.report) o.report.sent = now;
   }
   o.history = o.history.slice(-40);
   o.updatedAt = now;

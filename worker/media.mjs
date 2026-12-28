@@ -23,6 +23,7 @@ export function ensureKeys(o) {
   let changed = false;
   if (!o.tk) { o.tk = rnd(18); changed = true; }
   if (!o.uk) { o.uk = rnd(18); changed = true; }
+  if (!o.dk) { o.dk = rnd(18); changed = true; } // tow driver link
   if (!Array.isArray(o.media)) { o.media = []; changed = true; }
   return changed;
 }
@@ -39,11 +40,12 @@ function trackView(o) {
   return {
     id: o.id, code: o.code, type: o.type, title: o.title, step: o.step, cancelled: !!o.cancelled,
     adminNote: o.adminNote || "", adminPrice: o.type === "repair" && o.step === 4 ? o.adminPrice : null,
-    rejected: !!o.rejected, pay: o.pay || null, quote: o.quote ? { code: o.quote.code, min: o.quote.min, max: o.quote.max } : null,
+    rejected: !!o.rejected, pay: o.pay || null,
+    offer: o.offer && o.step >= 4 ? o.offer : null, picked: o.picked || null, later: o.later || null, approvedTotal: o.approvedTotal ?? null, quote: o.quote ? { code: o.quote.code, min: o.quote.min, max: o.quote.max } : null,
     rating: o.rating || null,
     createdAt: o.createdAt, updatedAt: o.updatedAt,
     details: { car: pick(d.car), service: pick(d.service), shop: pick(d.shop), when: pick(d.when), mode: pick(d.mode), provider: pick(d.provider) },
-    media: (o.media || []).map(({ k, s, t, at }) => ({ k, s, t, at })),
+    media: (o.media || []).filter((m) => !m.hold).map(({ k, s, t, at }) => ({ k, s, t, at })),
   };
 }
 
@@ -79,10 +81,12 @@ const kvKeyOf = (orderId, m) => `m/${m.src || orderId}/${m.k}`;
 // GET /api/track/<id>/m/<mk>?k=<tk>  (tk, or uk for the workshop page). Supports Range for video.
 export async function serveMedia(store, kv, req, id, mk, k) {
   const o = await load(store, id);
-  if (!o || !MK.test(mk) || !((o.tk && eq(o.tk, k || "")) || (o.uk && eq(o.uk, k || ""))))
+  const cust = !!(o && o.tk && eq(o.tk, k || ""));
+  if (!o || !MK.test(mk) || !(cust || roleOf(o, k)))
     return new Response("not found", { status: 404 });
   const meta = (o.media || []).find((m) => m.k === mk);
-  if (!meta) return new Response("not found", { status: 404 });
+  // the workshop's inspection report files wait for the owner before the customer sees them
+  if (!meta || (cust && meta.hold)) return new Response("not found", { status: 404 });
   return sendFile(kv, req, kvKeyOf(id, meta), meta.ct);
 }
 
@@ -100,7 +104,7 @@ export async function readUpload(req) {
 }
 export const newMediaKey = () => rnd(9);
 
-async function putFile(store, kv, o, req, step, by) {
+async function putFile(store, kv, o, req, step, by, extra = null, after = null) {
   if (!kv) return json({ error: "no_storage" }, 503);
   if ((o.media || []).length >= MAX_FILES) return json({ error: "too_many", max: MAX_FILES }, 409);
   const up = await readUpload(req);
@@ -112,8 +116,9 @@ async function putFile(store, kv, o, req, step, by) {
   const cur = (await load(store, o.id)) || o;
   ensureKeys(cur);
   const s = Math.max(0, Math.min(Number.isInteger(step) ? step : cur.step, lastStep(cur)));
-  const item = { k: mk, s, t, ct, sz: buf.byteLength, at: new Date().toISOString(), by };
+  const item = { k: mk, s, t, ct, sz: buf.byteLength, at: new Date().toISOString(), by, ...(extra || {}) };
   cur.media.push(item);
+  if (after) after(cur, item.at);
   cur.updatedAt = item.at;
   await store.setJSON(`o/${cur.id}`, cur);
   return json({ media: item }, 201);
@@ -145,28 +150,98 @@ export async function deleteAllMedia(store, kv, id) {
   await Promise.all((o.media || []).filter((m) => !m.src).map((m) => kv.delete(`m/${id}/${m.k}`)));
 }
 
-// Workshop / tow upload link: GET shows the order without customer details,
-// POST adds a file to the current step. Stops working once the order is done or cancelled.
+// Workshop / tow links: GET shows the order without customer details,
+// POST adds a file. The workshop link uses uk, the tow driver link uses dk.
+// Both stop working once the order is done or cancelled.
 const BIZ_KEY = "settings/biz";
+export function roleOf(o, u) {
+  if (!o || typeof u !== "string" || !u) return "";
+  if (o.uk && eq(o.uk, u)) return "shop";
+  if (o.dk && eq(o.dk, u)) return "tow";
+  return "";
+}
+const repairOpen = (o) => o.type === "repair" && !isClosed(o);
+// What each partner can press now: {a: action}. Steps (repair): 1 tow on the way,
+// 2 car picked up, 3 inspection, 4 price waiting, 5 repair, 6 car going back.
+function actionsFor(o, role) {
+  if (!repairOpen(o)) return [];
+  if (role === "tow") return [o.step < 1 && "onway", o.step < 2 && "picked"].filter(Boolean);
+  if (role === "shop") return [o.step <= 3 && !(o.report && o.report.sent) && "report", o.step === 5 && "fixed"].filter(Boolean);
+  return [];
+}
+const setStep = (o, s, at, by) => { o.step = s; o.history = [...(o.history || []), { step: s, at, by }].slice(-40); o.updatedAt = at; };
+
 export async function upInfo(store, id, u) {
   const o = await load(store, id);
-  if (!o || !o.uk || !eq(o.uk, u || "")) return json({ error: "not_found" }, 404);
+  const role = roleOf(o, u);
+  if (!role) return json({ error: "not_found" }, 404);
   const d = o.details || {};
   const biz = (await store.get(BIZ_KEY, { type: "json" })) || {};
+  const r = o.report;
   return json({
     order: {
-      code: o.code, type: o.type, title: o.title, step: o.step, closed: isClosed(o), mode: pick(d.mode),
-      car: pick(d.car), mine: (o.media || []).filter((m) => m.by === "shop").map(({ k, t, at }) => ({ k, t, at })),
-      cust: (o.media || []).filter((m) => m.by === "customer").map(({ k, t, at }) => ({ k, t, at })),
+      code: o.code, type: o.type, title: o.title, step: o.step, closed: isClosed(o), role, mode: pick(d.mode),
+      car: pick(d.car), mine: (o.media || []).filter((m) => m.by === role).map(({ k, t, at, hold, sheet }) => ({ k, t, at, hold: !!hold, sheet: !!sheet })),
+      cust: role === "shop" ? (o.media || []).filter((m) => m.by === "customer").map(({ k, t, at }) => ({ k, t, at })) : [],
+      acts: actionsFor(o, role),
+      // after the customer answers, the workshop sees which items were approved
+      report: role === "shop" && r ? { items: r.items, at: r.at, sent: !!r.sent, approved: o.approvedAt ? [0, ...(o.picked || [])] : null, later: o.approvedAt ? o.later || [] : null } : null,
     },
     biz: biz.wa || "",
   });
 }
-export async function upPost(store, kv, req, id, u) {
+// POST /api/up/<id>?u=<key>[&r=1|2]  raw file body. r=1: a video or photo for the inspection
+// report, r=2: a photo of the workshop's inspection sheet (both held for the owner; the sheet
+// stays his unless he shares it). A tow driver's photos before pickup mean the car is picked up.
+export async function upPost(store, kv, req, id, u, r) {
   const o = await load(store, id);
-  if (!o || !o.uk || !eq(o.uk, u || "")) return json({ error: "not_found" }, 404);
+  const role = roleOf(o, u);
+  if (!role) return json({ error: "not_found" }, 404);
   if (isClosed(o)) return json({ error: "closed" }, 410);
-  return putFile(store, kv, o, req, null, "shop");
+  const forReport = role === "shop" && (r === "1" || r === "2") && actionsFor(o, role).includes("report");
+  const after = role === "tow" && o.type === "repair" ? (cur, at) => { if (cur.step < 2 && !cur.cancelled) setStep(cur, 2, at, "auto"); } : null;
+  return putFile(store, kv, o, req, forReport ? 3 : null, role, forReport ? (r === "2" ? { hold: true, sheet: true } : { hold: true }) : null, after);
+}
+// POST /api/up/<id>/act?u=<key>  {a: "onway"|"picked"|"report"|"fixed", note, price}
+export const ADVICE = ["now", "soon", "later"]; // fix it now / as soon as you can / it can wait a little
+const digits = (v) => String(v ?? "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).trim();
+// [{d, p, adv}] -> {items} or {error: [field names]}
+export function reportItems(list) {
+  if (!Array.isArray(list) || !list.length || list.length > 10) return { error: ["items"] };
+  const items = [], error = [];
+  list.forEach((x, i) => {
+    const d = String((x && x.d) ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 300);
+    const raw = digits(x && x.p), p = Number(raw);
+    const adv = i === 0 ? "now" : x && x.adv;
+    if (d.length < 3) error.push(`d${i}`);
+    if (raw === "" || !Number.isFinite(p) || p < 0 || p > 1e6) error.push(`p${i}`);
+    if (!ADVICE.includes(adv)) error.push(`a${i}`);
+    items.push({ d, p: Math.round(p), adv });
+  });
+  return error.length ? { error } : { items };
+}
+export async function upAct(store, id, u, body) {
+  const o = await load(store, id);
+  const role = roleOf(o, u);
+  if (!role) return json({ error: "not_found" }, 404);
+  if (isClosed(o)) return json({ error: "closed" }, 410);
+  const a = body && body.a;
+  if (!actionsFor(o, role).includes(a)) return json({ error: "not_now" }, 409);
+  const at = new Date().toISOString();
+  if (a === "onway") setStep(o, 1, at, "tow");
+  else if (a === "picked") setStep(o, 2, at, "tow");
+  else if (a === "fixed") setStep(o, 6, at, "shop");
+  else if (a === "report") {
+    // items[0] is the problem the customer asked about; the rest are other problems found,
+    // each with the workshop's advice.
+    const v = reportItems(body.items);
+    if (v.error) return json({ error: "invalid", fields: v.error }, 400);
+    o.report = { items: v.items, at, sent: false };
+    if (o.step < 3) setStep(o, 3, at, "shop");
+    o.updatedAt = at;
+  }
+  await store.setJSON(`o/${o.id}`, o);
+  return upInfo(store, id, u);
 }
 
 // POST /api/orders/<id>/media  (header x-order-token: the customer's order token)

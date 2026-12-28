@@ -366,5 +366,7 @@ const POPULAR=['oil','tire','pr1','bat','w2','in2','ac1','in1'];
 const JOIN=[{k:'shop',n:['ورشة','Workshop'],i:'wrench'},{k:'wash',n:['غسيل','Car wash'],i:'wash'},{k:'road',n:['خدمات الطريق (فتح سيارات وبطاريات)','Roadside (lockout and batteries)'],i:'key'},{k:'acc',n:['زينة وإكسسوارات','Accessories and styling'],i:'spark'},{k:'tow',n:['سطحة','Tow truck'],i:'tow'},{k:'insp',n:['فحص متنقل','Mobile inspection'],i:'search'}];
 /* the steps of an order: repair orders with a mobile inspector use their own wording */
 const stepsOf=o=>{const m=o&&o.details&&o.details.mode,mm=Array.isArray(m)?m[0]:m;return o&&o.type==='repair'&&mm==='mobile'?STEPS.mobile:(STEPS[o&&o.type]||STEPS.service)};
-window.DAB={JOIN,GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,stepsOf,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG};
+/* the workshop's advice on each problem in the inspection report */
+const ADV={now:['ضبّطها الحين','Fix it now'],soon:['ضبّطها في أقرب وقت','Fix it soon'],later:['تقدر تمشي عليها فترة بسيطة','It can wait a little']};
+window.DAB={ADV,JOIN,GEO,TOWRATE,BR,YEARS,TOW,PT,FIX,ZONES,INSPECT,SZ,SZF,TN,TD,TB,CATS,ISS,WHEN,GETS,FLOW,SHOPS,STEPS,stepsOf,TIMES,PLANS,AREAS,POPULAR,DSYM,DWHEN,DIAG};
 })();
