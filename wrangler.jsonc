@@ -28,5 +28,8 @@
   "kv_namespaces": [
     { "binding": "MEDIA" }
   ],
+  // Telegram chat that gets a message for every new order (not a secret).
+  // The bot token stays a Worker secret: TELEGRAM_BOT_TOKEN.
+  "vars": { "TELEGRAM_CHAT_ID": "1035961764" },
   "observability": { "enabled": true }
 }
