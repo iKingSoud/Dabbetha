@@ -249,7 +249,7 @@ async function load(fromLogin){
   clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&view==='orders'&&!upBusy&&!document.activeElement.closest('.o')&&![...document.querySelectorAll('.o video')].some(v=>!v.paused))refresh()},30000)}
  catch(e){if(e.status===503)return notConfigured();if(e.status===401){sessionStorage.removeItem(KEY);return loginView(fromLogin?'كلمة المرور غلط':'')}
   if(e.status===429)return loginView('محاولات كثيرة، انتظر دقيقة');loginView('ما قدرنا نوصل للخادم')}}
-async function refresh(){try{const r=await API.admin.list(key);orders=r.orders||[];render()}catch{}}
+async function refresh(){try{const r=await API.admin.list(key);orders=r.orders||[];try{joins=(await API.admin.joins(key)).joins||[]}catch{}render()}catch{}}
 
 function counts(){return {all:orders.length,open:orders.filter(o=>!o.cancelled&&!done(o)).length,wait:orders.filter(o=>o.type==='repair'&&o.step===4&&!o.cancelled).length,done:orders.filter(o=>done(o)&&!o.cancelled).length}}
 function visible(){const n=q.trim();return orders.filter(o=>{
@@ -391,7 +391,7 @@ function statsView(){const now=Date.now(),day=864e5,live=orders.filter(o=>!o.can
  <p class="mute sm" style="margin-top:10px">القيمة من السعر النهائي اللي حطيته، أو التقدير لو ما فيه سعر. الطلبات الملغية ما تنحسب.</p>`}
 function render(){const c=counts();
  const body=view==='joins'?joinsView():view==='insp'?partnersView():view==='tows'?towsView():view==='stats'?statsView():view==='texts'?textsView():view==='parts'?partsView():view==='diag'?diagView():view==='partners'?partnersView():view==='services'?servicesView():view==='areas'?areasView():view==='shops'?shopsView():ordersView();
- $('#root').innerHTML=`<div class="app"><aside class="side"><button class="mbtn" id="mb" type="button" aria-label="القائمة" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="brand" type="button" data-view="orders">ضبّطها<span>لوحة التحكم</span></button><div class="menu"><nav>${NAV.map(n=>`<button class="nv${view===n[0]?' sel':''}" data-view="${n[0]}">${n[1]}${n[0]==='orders'&&c.open?`<span class="cnt">${c.open}</span>`:''}</button>`).join('')}</nav>
+ $('#root').innerHTML=`<div class="app"><aside class="side"><button class="mbtn" id="mb" type="button" aria-label="القائمة" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="brand" type="button" data-view="orders">ضبّطها<span>لوحة التحكم</span></button><div class="menu"><nav>${NAV.map(n=>`<button class="nv${view===n[0]?' sel':''}" data-view="${n[0]}">${n[1]}${n[0]==='orders'&&c.open?`<span class="cnt">${c.open}</span>`:''}${n[0]==='joins'&&joins.length?`<span class="cnt">${joins.length}</span>`:''}</button>`).join('')}</nav>
  <div class="sfoot"><a href="/" target="_blank" rel="noopener">افتح الموقع</a>${API.live()?'<button class="lnk" id="lo">خروج</button>':''}</div></div></aside>
  <main class="main">${API.live()?'':'<div class="banner">وضع المعاينة: ما فيه خادم هنا، فاللوحة تحفظ في هذا الجهاز وبدون كلمة مرور.</div>'}${body}</main></div>`;
  const qq=$('#q');if(qq)qq.addEventListener('input',e=>{q=e.target.value;const pos=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)});
