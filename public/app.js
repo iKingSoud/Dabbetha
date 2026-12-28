@@ -670,9 +670,9 @@ const emgTiles=()=>EMG.map(e=>({...e,opts:emgOpts(e)})).filter(e=>e.opts.length)
 const emgMin=l=>{const ps=l.map(x=>x.p).filter(x=>x>0),ts=l.map(x=>x.t).filter(x=>x>0);return {p:ps.length?Math.min(...ps):null,t:ts.length?Math.min(...ts):null}};
 const minsTxt=t=>t===90?L('ساعة ونص','1.5 h'):t>=60&&t%60===0?L(t===60?'ساعة':t===120?'ساعتين':`${t/60} ساعات`,`${t/60} h`):L(`${t} دقيقة`,`${t} min`);
 const emgCard=()=>{if(EMGOFF)return '';const l=emgTiles();if(!l.length)return '';const on=emgOpen();
- return `<section class="card emg${on?'':' shut'}"><div class="emgh"><span class="emgdot"></span><span><b>${TX('emg','واقف بالطريق؟ نجيك الحين','Stuck on the road? We come to you now')}</b><small>${on?TX('emgs','اختر وش صار، وتشوف السعر ووقت الوصول قبل تطلب','Pick what happened, see the price and arrival time before you order'):L(`مقفلين الحين، نستقبل الطوارئ ${emgHrs()}. تقدر تحجز أقرب وقت.`,`Closed now, emergencies ${emgHrs()}. You can book the next slot.`)}</small></span></div>
- <div class="emgg">${l.map(e=>{const m=emgMin(e.opts);return `<button class="emgb" data-a="emg" data-v="${e.k}"><i>${ic(e.i,26)}</i><b>${X(e.n)}</b><small>${m.p?L('من ','From ')+P(m.p):L('السعر بعد الفحص','Priced after check')}</small>${on&&m.t?`<small class="emgt">${L('يوصلك خلال ','In ')}${minsTxt(m.t)}</small>`:''}</button>`}).join('')}</div>
- ${on?`<p class="mute xs emgf">${ic('moon',13)}${L(`نستقبل الطوارئ ${emgHrs()}`,`Emergencies ${emgHrs()}`)}</p>`:''}</section>`};
+ const x=!!S.emgx;return `<section class="card emg${on?'':' shut'}${x?' open':''}" id="emg"><button class="emgh" data-a="emgT" aria-expanded="${x}" aria-controls="emgbody"><span class="emgdot"></span><span><b>${TX('emg','واقف بالطريق؟ نضبطك الحين','Stuck on the road? We sort you out now')}</b><small>${on?TX('emgs','اختر وش صار، وتشوف السعر ووقت الوصول قبل تطلب','Pick what happened, see the price and arrival time before you order'):L(`مقفلين الحين، نستقبل الطوارئ ${emgHrs()}. تقدر تحجز أقرب وقت.`,`Closed now, emergencies ${emgHrs()}. You can book the next slot.`)}</small></span>${ic('chev',20,'emgch')}</button>
+ <div class="emgbody" id="emgbody"><div class="emgin"><div class="emgg">${l.map(e=>{const m=emgMin(e.opts);return `<button class="emgb" data-a="emg" data-v="${e.k}"><i>${ic(e.i,26)}</i><b>${X(e.n)}</b><small>${m.p?L('من ','From ')+P(m.p):L('السعر بعد الفحص','Priced after check')}</small>${on&&m.t?`<small class="emgt">${L('يوصلك خلال ','In ')}${minsTxt(m.t)}</small>`:''}</button>`}).join('')}</div>
+ ${on?`<p class="mute xs emgf">${ic('moon',13)}${L(`نستقبل الطوارئ ${emgHrs()}`,`Emergencies ${emgHrs()}`)}</p>`:''}</div></div></section>`};
 function emgSheet(k){const e=emgTiles().find(x=>x.k===k);if(!e)return;const on=emgOpen();
  openSheet(`<h2>${X(e.n)}</h2><p class="mute">${e.opts.length>1?L('وش تحتاج بالضبط؟','What do you need exactly?'):L('هذا السعر ووقت الوصول المتوقع','Price and expected arrival time')}</p>
  <div class="stack" style="margin-top:12px">${e.opts.map((o,i)=>`<button class="opt emgo" data-a="emgGo" data-v="${k}:${i}"><span class="opt-h"><b>${X(o.n)}</b><span class="pr2">${o.p?P(o.p):L('بعد الفحص','After check')}</span></span><span class="mute sm">${on&&o.t?`${ic('repeat',14)} ${L('يوصلك خلال','Arrives within')} ${minsTxt(o.t)} ${L('تقريباً','approx.')}`:esc(X(itemDesc(o.it)))}</span></button>`).join('')}</div>
@@ -813,6 +813,7 @@ const A={
  sclear:()=>{S.sq='';const i=$('#sq');if(i){i.value='';i.focus()}$('.sx').hidden=true;renderSearch()},
  issue:(v,b)=>{const i=+v,k=S.rep.issues.indexOf(i);if(k<0)S.rep.issues.push(i);else S.rep.issues.splice(k,1);b.classList.toggle('sel',k<0);b.setAttribute('aria-pressed',k<0);const pc=b.closest('.pc');if(pc)pc.classList.toggle('sel',k<0);const zl=$('#zl');if(zl&&!S.pre)zl.innerHTML=zLine()},
  emg:v=>emgSheet(v),
+ emgT:()=>{S.emgx=!S.emgx;const e=$('#emg');if(!e)return;e.classList.toggle('open',S.emgx);const b=e.querySelector('.emgh');b&&b.setAttribute('aria-expanded',S.emgx)},
  emgGo:v=>emgGo(v),
  dz:v=>{if(v==='idk'){S.pre=null;S.rep=newRep();S.rep.zone='idk';go('repair');return}diagOpen(v)},
  dS:v=>{DG.s=v;DG.w=null;diagShow()},
